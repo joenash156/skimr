@@ -35,6 +35,9 @@ class Settings(BaseModel):
     openalex_api_key: SecretStr = SecretStr("")
     semantic_scholar_api_key: SecretStr = SecretStr("")
     llm_provider_order: tuple[ProviderName, ...] = Field(default=("gemini", "groq"), min_length=1)
+    # Optional overrides; the defaults are what the providers use (app/llm/gemini.py, groq.py).
+    gemini_model: str = Field(default="gemini-flash-latest", min_length=1, max_length=100)
+    groq_model: str = Field(default="openai/gpt-oss-120b", min_length=1, max_length=100)
 
     @field_validator("ai_service_secret")
     @classmethod

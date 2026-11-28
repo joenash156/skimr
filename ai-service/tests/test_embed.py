@@ -1,12 +1,22 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.pipeline.embed import EMBEDDING_DIM, embed_texts
+from app.pipeline.embed import (
+    EMBEDDING_DIM,
+    MAX_WINDOWS_PER_TEXT,
+    MODEL_NAME,
+    WINDOW_CHARS,
+    FastEmbedder,
+    windows,
+)
 
 from .conftest import signed_headers
 
@@ -49,6 +59,47 @@ def test_requires_signature(client: TestClient) -> None:
     assert client.post("/v1/embed", json={"texts": ["x"]}).status_code == 401
 
 
-def test_stub_returns_zero_vectors() -> None:
-    vectors = embed_texts(["a", "b"])
-    assert vectors == [[0.0] * EMBEDDING_DIM, [0.0] * EMBEDDING_DIM]
+def test_text_over_10000_characters_is_rejected(client: TestClient) -> None:
+    assert post_embed(client, {"texts": ["x" * 10_001]}).status_code == 422
+
+
+def test_short_text_is_one_window() -> None:
+    assert windows("  AI   adoption in SMEs ") == ["AI adoption in SMEs"]
+
+
+def test_long_text_is_split_into_overlapping_windows_at_spaces() -> None:
+    text = " ".join(f"word{i}" for i in range(400))  # about 3,000 characters
+    parts = windows(text)
+    assert len(parts) > 5
+    assert all(len(p) <= WINDOW_CHARS for p in parts)
+    assert all(not p.startswith(" ") and not p.endswith(" ") for p in parts)
+    words = text.split()
+    assert all(w in words for p in parts for w in p.split())  # never cut inside a word
+    assert parts[0].split()[-1] in parts[1]  # consecutive windows overlap
+    assert parts[-1].endswith("word399")  # the whole text is covered
+
+
+def test_windows_are_capped() -> None:
+    assert len(windows("abcdefghi " * 5000)) == MAX_WINDOWS_PER_TEXT
+
+
+@pytest.mark.skipif(
+    os.environ.get("SKIMR_REAL_MODEL") != "1",
+    reason="downloads the 220 MB model; run with SKIMR_REAL_MODEL=1",
+)
+def test_real_model_is_multilingual_and_normalised() -> None:
+    embedder = FastEmbedder()
+    long_es = "La adopción de la inteligencia artificial en las pymes de Ghana. " * 30
+    vectors = np.array(
+        embedder.embed(
+            ["AI adoption among SMEs in Ghana", "L'adoption de l'IA par les PME", long_es, ""]
+        )
+    )
+    assert vectors.shape == (4, EMBEDDING_DIM)
+    assert np.allclose(np.linalg.norm(vectors[:3], axis=1), 1.0, atol=1e-4)
+    assert vectors[0] @ vectors[1] > 0.6  # same meaning, different language
+
+
+def test_docker_image_bakes_in_the_same_model() -> None:
+    dockerfile = (Path(__file__).parent.parent / "Dockerfile").read_text(encoding="utf-8")
+    assert f"ARG EMBED_MODEL={MODEL_NAME}" + chr(10) in dockerfile.replace(chr(13), "")

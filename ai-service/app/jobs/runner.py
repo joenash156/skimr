@@ -8,6 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
+from pydantic import BaseModel, ValidationError
+
 from app.errors import ServiceError
 from app.jobs.store import JobStore
 from app.schemas.jobs import UsageRecord
@@ -43,21 +45,36 @@ class JobContext:
 Handler = Callable[[dict[str, Any], JobContext], dict[str, Any]]
 
 
+def _first_error(exc: ValidationError) -> str:
+    """``payload.<field>: <message>``; never the rejected value (it may be source text)."""
+    first = exc.errors(include_input=False, include_url=False)[0]
+    where = ".".join(str(part) for part in first.get("loc", ()))
+    return f"payload.{where}: {first.get('msg', 'invalid')}" if where else "payload: invalid"
+
+
 class JobRunner:
     def __init__(
         self,
         store: JobStore,
         handlers: Mapping[str, Handler],
         max_workers: int = MAX_WORKERS,
+        payload_models: Mapping[str, type[BaseModel]] | None = None,
     ) -> None:
         self.store = store
         self._handlers = dict(handlers)
+        self._payload_models = dict(payload_models or {})
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="job")
 
     def submit(self, job_type: str, payload: dict[str, Any]) -> str:
         handler = self._handlers.get(job_type)
         if handler is None:
             raise ServiceError(422, "unknown_job_type", f"Unknown job type: {job_type}")
+        model = self._payload_models.get(job_type)
+        if model is not None:
+            try:
+                model.model_validate(payload)
+            except ValidationError as exc:
+                raise ServiceError(422, "invalid_request", _first_error(exc)) from exc
         job_id = self.store.create(job_type, payload)
         self._executor.submit(self._run, job_id, job_type, handler)
         return job_id

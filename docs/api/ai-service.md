@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Draft v0.1**, waiting for P2's sign-off. It is frozen at the end of B0. |
+| **Status** | **Draft v0.2**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` are implemented as described here (B2). |
 | **Owners** | P3 (Kwantsimah) and P2 (Prince); changes need both (see `.github/CODEOWNERS`). |
 | **Source of truth** | Master spec §6, §10.3, §11.2 and §9.2. If this file and the spec disagree, the spec wins; tell P1. |
 | **Code** | Pydantic models in `ai-service/app/schemas/` mirror this file. |
@@ -138,7 +138,8 @@ Failed calls are listed too; that is how fallback shows up.
 
 - 1–32 texts. `vectors[i]` belongs to `texts[i]`. Each vector has 384 floats and is L2-normalised, so cosine similarity is a dot product.
 - ❓ Each text is at most **10,000 characters** (queries, or title + abstract).
-- B0–B2 return **zero vectors** (a stub). The real model arrives in B3, with the same contract.
+- Since B2 these are real vectors from `paraphrase-multilingual-MiniLM-L12-v2` (EN/FR/ES and ~50 other languages, so a French query finds an English chunk). The model reads at most 128 tokens (about 500 characters), so a longer text is embedded as overlapping windows whose vectors are averaged.
+- Chunk embeddings in `extract_source` come from the same model, so query and chunk vectors can be compared directly.
 
 ## 5. Shared types
 
@@ -231,6 +232,7 @@ Python sends a multipart POST to `url` with every entry of `fields` plus `file`.
     "data_collection": "…", "analysis": "…", "population": "…",
     "evidence": {"design": {"chunk_ordinal": 7, "quote": "…"}, "sample_size": {"chunk_ordinal": 7, "quote": "…"}}
   },
+  "methods_status": "ok",
   "findings": [{"text": "…", "chunk_ordinal": 12, "quote": "…", "kind": "key_finding"}],
   "dropped_count": 0
 }
@@ -246,12 +248,18 @@ Python sends a multipart POST to `url` with every entry of `fields` plus `file`.
 | `metadata` | Any field may be `null`, or `""` / `[]`. OpenAlex/Crossref values replace values guessed from the PDF. `page_count` counts images for `images` sources. |
 | `ocr` | `used: false` with `pages: []` for text PDFs, links and pasted text. Otherwise there is one entry per page or image: `confidence` is 0–1 (the mean word confidence), `engine` is `tesseract` or `gemini`, and `text` goes into `source_files.ocr_text`. `mean_confidence` goes into `sources.ocr_confidence`. |
 | `sections[].page_*` | 1-based pages (or image numbers). Pasted text uses page 1. |
-| `chunks` | About 1,800 characters each, 15% overlap, never crossing a section; `page` is where the chunk starts. `embedding` is 384 floats (store as float32: 1,536 bytes). |
-| `methods` | `null` when no method is described (common for web pages and pasted text). Any field whose quote fails verification is `null` and counted in `dropped_count`. `evidence` holds only the fields that have a value. |
+| `chunks` | About 1,800 characters each, 15% overlap, never crossing a section; `page` is where the chunk starts. `embedding` is 384 floats (store as float32: 1,536 bytes). The reference list is **not** chunked (it is in `references`). Text before the first heading (title page, authors) is a chunk with `section_kind: "other"`. At most 600 chunks. |
+| `methods` | `null` when no method is described (common for web pages and pasted text), or when no field passed verification. Any field whose quote fails verification is `null` and counted in `dropped_count`. `evidence` holds only the fields that have a value. Only the Methods and Results chunks are sent to the LLM (Methods first, at most 20 chunks / 24,000 characters), and the step is skipped (no LLM call) when there is no Methods section. |
+| `methods_status` | ❓ **New in v0.2.** `ok`: the LLM ran and something verified. `not_found`: no Methods section, the LLM found no method, or nothing verified. `failed`: every LLM provider failed (see `usage`); the source is still `ready` with chunks, and PHP can run `compare_methods` for it later instead of losing the whole extraction. |
+| `prompt_version` | `null` when no LLM call was made. |
 | `findings[].kind` | `key_finding` |
 | `dropped_count` | The number of items removed because their quote didn't verify. The UI shows "N unsupported statements were removed". |
 
 Progress: download 10, extract 30, embed 60, LLM 90, done 100.
+
+**Until B5**, a scanned PDF (under 200 text characters per page) returns `status: "unreadable"` with `error_code: "ocr_unreadable"`; B5 adds OCR. Until B4, `input.kind` other than `pdf` is rejected with `422 invalid_request`.
+
+**Payloads are validated when the job is submitted** (`extract_source`, `compare_methods`): a bad payload gets `422 invalid_request` straight away, and the message names the field (`payload.input.file_url: Field required`) without echoing its value.
 
 ### 6.2 `compare_methods`
 
@@ -270,7 +278,7 @@ Re-runs method extraction only, for sources that are missing it.
               "dropped_count": 0}]}
 ```
 
-The fields are the same as in `extract_source`, but evidence uses `chunk_id` instead of `chunk_ordinal`. PHP sends only the Methods and Results chunks, at most 20 per source.
+The fields are the same as in `extract_source` (including `methods_status`), but evidence uses `chunk_id` instead of `chunk_ordinal`. PHP sends only the Methods and Results chunks, at most 20 per source and 30 sources per job. A source whose chunks include no `methods` chunk is skipped (`methods_status: "not_found"`, no LLM call). If every LLM provider fails, the job **fails** with `provider_unavailable`, because method extraction is the whole job.
 
 ### 6.3 `cluster_project`
 
@@ -399,9 +407,11 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 3. Should `text` sources send a `citation` object, or will PHP keep the typed citation itself and ignore our `metadata`?
 4. `cluster_project.samples`: will PHP pick the 5 chunks closest to each source vector, or should Python pick them, in which case PHP sends all chunk vectors (much bigger)?
 5. Anything PHP needs in the results that isn't listed above?
+6. `methods_status` (§6.1, new in v0.2): OK to add? Without it PHP can't tell "this paper describes no method" from "Gemini and Groq were both down", and the second case should be retried with `compare_methods`.
 
 ## 8. Changelog
 
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-11-26 | First draft by P3, for review with P2 |
+| 0.2 | 2026-11-28 | B2: real embeddings in `/v1/embed`; `extract_source` (pdf) and `compare_methods` implemented; ❓ `methods_status`; references not chunked; scanned PDFs `unreadable` until B5; payloads validated on submit |

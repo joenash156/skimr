@@ -26,7 +26,8 @@ os.environ.update(
     }
 )
 
-from app.main import app  # noqa: E402  (must come after the environment is set)
+from app.config import load_settings  # noqa: E402  (must come after the environment is set)
+from app.main import create_app  # noqa: E402
 from app.security import sign  # noqa: E402
 
 
@@ -44,4 +45,7 @@ def signed_headers(
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(app)
+    """The real app with fake services: no model download, no network."""
+    from .fakes import fake_services
+
+    return TestClient(create_app(load_settings(env_file=None), services=fake_services()))

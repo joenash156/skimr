@@ -100,6 +100,30 @@ def test_real_model_is_multilingual_and_normalised() -> None:
     assert vectors[0] @ vectors[1] > 0.6  # same meaning, different language
 
 
-def test_docker_image_bakes_in_the_same_model() -> None:
+def test_docker_image_bakes_in_the_trimmed_model() -> None:
+    from app.tools import trim_model
+
+    assert trim_model.MODEL_NAME == MODEL_NAME  # the build trims the model the service uses
     dockerfile = (Path(__file__).parent.parent / "Dockerfile").read_text(encoding="utf-8")
-    assert f"ARG EMBED_MODEL={MODEL_NAME}" + chr(10) in dockerfile.replace(chr(13), "")
+    assert "trim_model.py --out /model --check" in dockerfile
+    assert "COPY --from=model /model /srv/model" in dockerfile
+    assert "EMBED_MODEL_PATH=/srv/model" in dockerfile
+
+
+def test_embedder_loads_the_model_from_embed_model_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: dict[str, object] = {}
+
+    class FakeTextEmbedding:
+        def __init__(self, **kwargs: object) -> None:
+            seen.update(kwargs)
+
+    import fastembed
+
+    monkeypatch.setattr(fastembed, "TextEmbedding", FakeTextEmbedding)
+    monkeypatch.setenv("EMBED_MODEL_PATH", str(tmp_path))
+    FastEmbedder().warm()
+    assert seen["specific_model_path"] == str(tmp_path)
+    assert seen["model_name"] == MODEL_NAME
+    assert seen["enable_cpu_mem_arena"] is False

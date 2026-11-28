@@ -138,7 +138,7 @@ Failed calls are listed too; that is how fallback shows up.
 
 - 1–32 texts. `vectors[i]` belongs to `texts[i]`. Each vector has 384 floats and is L2-normalised, so cosine similarity is a dot product.
 - ❓ Each text is at most **10,000 characters** (queries, or title + abstract).
-- Since B2 these are real vectors from `paraphrase-multilingual-MiniLM-L12-v2` (EN/FR/ES and ~50 other languages, so a French query finds an English chunk). The model reads at most 128 tokens (about 500 characters), so a longer text is embedded as overlapping windows whose vectors are averaged.
+- Since B2 these are real vectors from `paraphrase-multilingual-MiniLM-L12-v2` (English, French and Spanish, and other Latin-script languages, so a French query finds an English chunk). To fit in 512 MB the service uses a copy trimmed to Latin and Greek tokens, which gives the same vectors for that text; words in other scripts (Chinese, Arabic, Cyrillic) are not understood. The model reads at most 128 tokens (about 500 characters), so a longer text is embedded as overlapping windows whose vectors are averaged.
 - Chunk embeddings in `extract_source` come from the same model, so query and chunk vectors can be compared directly.
 
 ## 5. Shared types

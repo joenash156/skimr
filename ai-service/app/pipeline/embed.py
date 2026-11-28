@@ -8,6 +8,10 @@ a dot product.
 
 The model is loaded once (at startup, ``warm()``) and calls are serialised with a lock,
 so two jobs never hold two sets of activations at once (512 MB limit, spec 17.3).
+
+In the Docker image ``EMBED_MODEL_PATH`` points to a copy trimmed to Latin and Greek
+tokens (``app/tools/trim_model.py``): the same vectors for EN/FR/ES text with about
+half the memory. Without it, the full model is downloaded and used.
 """
 
 from __future__ import annotations
@@ -81,6 +85,7 @@ class FastEmbedder:
 
             self._model = TextEmbedding(
                 model_name=self._model_name,
+                specific_model_path=os.environ.get("EMBED_MODEL_PATH") or None,
                 cache_dir=os.environ.get("FASTEMBED_CACHE_PATH") or None,
                 threads=THREADS,
                 # No memory arena: about 80 MB less while embedding, about 15% slower.

@@ -1,5 +1,17 @@
 # Skimr AI service. Runs on Render (Docker runtime, root directory ai-service).
 # Secrets are NOT baked in: Render injects them as environment variables.
+
+# ---- Stage 1: download the embedding model, trim it to Latin/Greek tokens and check
+# it gives the same vectors (app/tools/trim_model.py). Only its output is kept.
+FROM python:3.11-slim AS model
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /build
+COPY requirements.txt requirements-model.txt ./
+RUN pip install -r requirements-model.txt
+COPY app/tools/trim_model.py ./trim_model.py
+RUN python trim_model.py --out /model --check
+
+# ---- Stage 2: the service.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -7,7 +19,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PORT=8000 \
-    FASTEMBED_CACHE_PATH=/srv/models
+    EMBED_MODEL_PATH=/srv/model \
+    HF_HUB_OFFLINE=1
 
 # Tesseract is a program, not a Python package (spec 8). eng ships with tesseract-ocr.
 RUN apt-get update \
@@ -17,20 +30,16 @@ RUN apt-get update \
 
 WORKDIR /srv
 
-# Run as an unprivileged user (created early so it can own the model cache).
+# Run as an unprivileged user.
 RUN useradd --system --uid 10001 --no-create-home skimr
 
 # Dependencies first, so code changes don't reinstall them.
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# The embedding model (about 220 MB) is baked into the image, so Render never downloads
-# it at startup. Must match MODEL_NAME in app/pipeline/embed.py (a test checks this).
-ARG EMBED_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding('${EMBED_MODEL}')" \
-    && chown -R skimr /srv/models
-# From here on the model is only read from the cache, never fetched.
-ENV HF_HUB_OFFLINE=1
+# The trimmed embedding model (about 140 MB) is baked in, so Render never downloads it
+# and it fits in 512 MB. Read-only: nothing writes to it at run time.
+COPY --from=model /model /srv/model
 
 COPY app ./app
 

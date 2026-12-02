@@ -3,3 +3,4 @@ ruff==0.17.6
 mypy==2.4.1
 pytest==9.2.0
 pip-audit==2.10.1
+onnx==1.23.2  # tests for app/tools/trim_model.py (build-time tool)

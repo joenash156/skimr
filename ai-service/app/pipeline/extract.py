@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from app.pipeline.chunk import SectionText
 from app.pipeline.intake.pdf import Line, PdfDocument, join_hyphenated
 from app.pipeline.textnorm import clean_line, fold
 from app.schemas.extract import (
@@ -140,6 +141,36 @@ def detect_sections(doc: PdfDocument) -> list[Section]:
                 ordinal=ordinal,
             )
         )
+    return sections
+
+
+def section_texts(doc: PdfDocument) -> list[SectionText]:
+    """Each section's paragraphs with their pages, for chunking (B2).
+
+    Text before the first heading (title page, authors, an unlabelled abstract) is an
+    ``other`` section, or ``body`` when the document has no headings at all. Heading lines
+    themselves and running headers/footers are left out.
+    """
+    lines = doc.lines()
+    headings = _find_headings(doc)
+    bounds: list[tuple[SectionKind, int, int]] = []
+    first = headings[0].index if headings else len(lines)
+    if first > 0:
+        bounds.append(("other" if headings else "body", 0, first))
+    for position, found in enumerate(headings):
+        end = headings[position + 1].index if position + 1 < len(headings) else len(lines)
+        bounds.append((found.kind, found.index + 1, end))
+    sections: list[SectionText] = []
+    for kind, start, end in bounds:
+        paragraphs: dict[tuple[int, int], list[str]] = {}
+        for ln in lines[start:end]:
+            if not ln.repeated:
+                paragraphs.setdefault((ln.page, ln.block), []).append(ln.text)
+        pieces = [
+            (page, join_hyphenated("\n".join(rows)).replace("\n", " "))
+            for (page, _), rows in paragraphs.items()
+        ]
+        sections.append(SectionText(kind=kind, pieces=pieces))
     return sections
 
 

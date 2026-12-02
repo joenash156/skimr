@@ -13,6 +13,7 @@ from app.main import create_app
 from app.security import SIGNED, sign
 
 from .conftest import TEST_SECRET, signed_headers
+from .fakes import fake_services
 
 PATH = "/v1/_signed-echo"
 
@@ -20,7 +21,10 @@ PATH = "/v1/_signed-echo"
 @pytest.fixture
 def signed_client() -> TestClient:
     """An app with one signed test route that echoes its JSON body."""
-    app = create_app(load_settings(environ={"AI_SERVICE_SECRET": TEST_SECRET}, env_file=None))
+    app = create_app(
+        load_settings(environ={"AI_SERVICE_SECRET": TEST_SECRET}, env_file=None),
+        services=fake_services(),
+    )
     router = APIRouter(prefix="/v1", dependencies=SIGNED)
 
     @router.post("/_signed-echo")

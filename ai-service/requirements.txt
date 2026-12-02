@@ -1,7 +1,14 @@
 # Runtime packages, pinned with == (master spec section 8).
-# Dev tools live in requirements-dev.txt. Later batches add pymupdf, fastembed, etc.
+# Dev tools live in requirements-dev.txt.
 fastapi==0.165.0
 uvicorn==0.54.0
 pydantic==2.14.4
 httpx==0.28.1
 pymupdf==2.2
+fastembed==0.9.1
+numpy==2.4.6
+google-genai==3.6.1
+openai==3.60.0
+# httpx2 is the next major version of httpx. google-genai and openai run on it, and the
+# LLM providers import it directly to handle its errors, so it is pinned here too.
+httpx2==2.16.2

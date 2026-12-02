@@ -20,6 +20,10 @@ SectionKind = Literal[
     "other",
 ]
 WorkType = Literal["journal_article", "book", "chapter", "report", "web_page", "thesis", "other"]
+Design = Literal[
+    "survey", "case_study", "mixed_methods", "experiment", "quasi_experiment",
+    "qualitative", "review", "meta_analysis", "secondary_data", "other",
+]
 
 
 class Author(BaseModel):

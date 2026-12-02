@@ -15,6 +15,7 @@ from app.main import create_app
 from app.schemas.jobs import UsageRecord
 
 from .conftest import TEST_SECRET, signed_headers
+from .fakes import fake_services
 
 release = threading.Event()
 
@@ -56,6 +57,7 @@ def jobs_client() -> Iterator[TestClient]:
     app = create_app(
         load_settings(environ={"AI_SERVICE_SECRET": TEST_SECRET}, env_file=None),
         handlers=HANDLERS,
+        services=fake_services(),
     )
     with TestClient(app) as client:  # runs the lifespan, so the pool shuts down
         yield client

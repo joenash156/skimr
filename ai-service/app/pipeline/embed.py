@@ -28,7 +28,8 @@ MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 WINDOW_CHARS = 500
 WINDOW_OVERLAP = 100
 MAX_WINDOWS_PER_TEXT = 24  # 10,000 characters of title + abstract
-BATCH_SIZE = 16
+# 8 windows per ONNX run: 16 added a ~57 MB activation spike that broke the 512 MB limit.
+BATCH_SIZE = 8
 THREADS = 2
 
 

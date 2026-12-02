@@ -20,7 +20,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PORT=8000 \
     EMBED_MODEL_PATH=/srv/model \
-    HF_HUB_OFFLINE=1
+    HF_HUB_OFFLINE=1 \
+    # glibc: fewer per-thread arenas, and hand freed memory back to the OS (512 MB limit).
+    MALLOC_ARENA_MAX=2 \
+    MALLOC_TRIM_THRESHOLD_=131072 \
+    MALLOC_MMAP_THRESHOLD_=131072
 
 # Tesseract is a program, not a Python package (spec 8). eng ships with tesseract-ocr.
 RUN apt-get update \

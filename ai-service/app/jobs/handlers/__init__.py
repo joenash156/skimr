@@ -7,8 +7,10 @@ from pydantic import BaseModel
 from app.jobs.handlers.cluster_project import make_cluster_project
 from app.jobs.handlers.compare_methods import make_compare_methods
 from app.jobs.handlers.extract_source import make_extract_source
+from app.jobs.handlers.suggest_queries import make_suggest_queries
 from app.jobs.handlers.synthesize import make_synthesize
 from app.jobs.runner import Handler
+from app.schemas.queries import SuggestQueriesPayload
 from app.schemas.sources import CompareMethodsPayload, ExtractSourcePayload
 from app.schemas.themes import ClusterProjectPayload, SynthesizePayload
 from app.services import Services
@@ -19,6 +21,7 @@ PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "compare_methods": CompareMethodsPayload,
     "cluster_project": ClusterProjectPayload,
     "synthesize": SynthesizePayload,
+    "suggest_queries": SuggestQueriesPayload,
 }
 
 
@@ -28,4 +31,5 @@ def build_handlers(services: Services) -> dict[str, Handler]:
         "compare_methods": make_compare_methods(services),
         "cluster_project": make_cluster_project(services),
         "synthesize": make_synthesize(services),
+        "suggest_queries": make_suggest_queries(services),
     }

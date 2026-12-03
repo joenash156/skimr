@@ -1309,6 +1309,8 @@ skimr/
 
 Five roles each own separate folders, and work moves forward in 7 batches over about 12 weeks. Every batch ends with something working on staging.
 
+> **Revised 3 Dec 2026:** P1 now builds the remaining P2, P4 and P5 work, and B2–B6 for those roles are replaced by batches R1–R6 in `01-REVISED-PLAN.md`. P3 keeps `ai-service/`. The table below is kept for history.
+
 | Role | Member | Owns | Best fit |
 | --- | --- | --- | --- |
 | P1 – Tech lead and backend core | @joenash156 | Slim skeleton, config, middleware, security, auth, OAuth, Turnstile, JWT, OpenAPI contract, CI, deployment | Strongest in PHP; careful, security-minded; comfortable with Git |

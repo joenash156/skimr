@@ -11,6 +11,11 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from app.schemas.extract import Language
+
+# How the user message names the output language (spec 6.5: the interface language).
+LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "fr": "French", "es": "Spanish"}
+
 _DIR = Path(__file__).resolve().parent
 _HEADER = re.compile(r"^PROMPT_VERSION:\s*([a-z_]+@\d+)\s*\n---\s*\n")
 _SOURCE_TAG = re.compile(r"<\s*/?\s*source_excerpt", re.IGNORECASE)

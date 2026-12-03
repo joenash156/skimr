@@ -366,7 +366,7 @@ def test_compare_methods_bad_payloads(api: TestClient, change: dict[str, Any]) -
 
 
 def test_unknown_job_types_still_get_422(api: TestClient) -> None:
-    response = submit(api, "synthesize", {})
+    response = submit(api, "gap_report", {})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "unknown_job_type"
 

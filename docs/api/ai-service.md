@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Draft v0.2**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` are implemented as described here (B2). |
+| **Status** | **Draft v0.3**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` (B2), and `cluster_project` and `synthesize` (B3), are implemented as described here. |
 | **Owners** | P3 (Kwantsimah) and P2 (Prince); changes need both (see `.github/CODEOWNERS`). |
 | **Source of truth** | Master spec §6, §10.3, §11.2 and §9.2. If this file and the spec disagree, the spec wins; tell P1. |
 | **Code** | Pydantic models in `ai-service/app/schemas/` mirror this file. |
@@ -295,11 +295,18 @@ The fields are the same as in `extract_source` (including `methods_status`), but
  "unclustered": [60]}
 ```
 
-- Needs at least 2 sources; at most 30.
-- `samples` holds up to 5 chunks per source, the ones PHP finds closest to the source vector.
-- `scores[i]` (0–1) belongs to `source_ids[i]` and goes into `theme_sources.score`.
+- Needs at least 2 sources; at most 30. `source_id`s must be unique.
+- `vector` has exactly 384 finite numbers (any length; Python normalises it).
+- `samples` holds 1–5 chunks per source, the ones PHP finds closest to the source vector, most similar first. Each `text` is at most 20,000 characters.
+- `scores[i]` (0–1) belongs to `source_ids[i]` and goes into `theme_sources.score`. It is the cosine similarity between the source and its theme's centre. Within a theme, sources are listed most typical first; themes are listed largest first.
 - Each `name` is at most 6 words.
 - There are 2–6 themes. A source appears in at most one theme, or in `unclustered`.
+- How sources are grouped (spec §6.3):
+  - 8 or more sources: HDBSCAN (`min_cluster_size=2`). Its noise points go to `unclustered`.
+  - Fewer than 8 sources, or HDBSCAN found fewer than 2 or more than 6 groups: k-means with k = 2–6 by the best silhouette score. Nothing is unclustered.
+  - 2 sources give 2 themes of one source each. If every vector is identical, there is 1 theme.
+- The LLM names all themes in one call, from the samples of each theme's 3 most typical sources. A name over 6 words or a missing name is retried once. After that, a long name is cut to 6 words, and a missing one becomes "Theme n" / "Thème n" / "Tema n" with an empty `description`.
+- If every LLM provider fails, the job **fails** with `provider_unavailable` (themes without names are no use).
 
 ### 6.4 `synthesize`
 
@@ -319,15 +326,18 @@ The fields are the same as in `extract_source` (including `methods_status`), but
  "dropped_count": 0}
 ```
 
-- At most 12 chunks per theme.
+- 1–6 themes, with unique `theme_id`s. `research_question` is at most 1,000 characters and may be `""`; `description` may be left out.
+- 1–12 chunks per theme, with unique `chunk_id`s within a theme, in the order PHP ranks them. Each `text` is at most 20,000 characters. If a theme's chunks exceed about 24,000 characters in total, the last ones are left out of the prompt, and findings can't cite them.
 - `source_type` is the source's `WorkType`.
+- One LLM call per theme. At most 8 findings and 4 interpretations per theme.
 - Checks follow spec §6.4:
   - every `chunk_id` must be one that was sent
   - every quote must verify
-  - every `supported_by` key must point to a finding that passed
-  - if more than 30% of items fail, Python retries once
+  - every `supported_by` key must point to a finding that passed; an interpretation with any bad key, or none, is dropped
+  - if more than 30% of items fail, Python retries once and keeps whichever answer kept more items
 - Finding `key`s are unique within a theme.
 - The top-level `dropped_count` is the total across themes.
+- If every LLM provider fails, the job **fails** with `provider_unavailable`.
 
 ### 6.5 `suggest_queries` (F21)
 
@@ -415,3 +425,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | --- | --- | --- |
 | 0.1 | 2026-11-26 | First draft by P3, for review with P2 |
 | 0.2 | 2026-11-28 | B2: real embeddings in `/v1/embed`; `extract_source` (pdf) and `compare_methods` implemented; ❓ `methods_status`; references not chunked; scanned PDFs `unreadable` until B5; payloads validated on submit |
+| 0.3 | 2026-12-03 | B3: `cluster_project` and `synthesize` implemented; their payload limits, grouping rules, naming fallback and `provider_unavailable` failure written down |

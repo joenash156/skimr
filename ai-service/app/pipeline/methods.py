@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.llm.router import LLMRouter, ProviderUnavailable
 from app.pipeline.evidence import normalize, verify
-from app.prompts import excerpt, load_prompt
+from app.prompts import LANGUAGE_NAMES, excerpt, load_prompt
 from app.schemas.extract import Design, Language, SectionKind
 from app.schemas.jobs import UsageRecord
 
@@ -39,7 +39,6 @@ FIELDS = (
     "data_collection", "analysis", "population",
 )
 _COUNTRY = re.compile(r"^[A-Z]{2}$")
-_LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "fr": "French", "es": "Spanish"}
 
 
 # ---------------------------------------------------------------- what the LLM returns
@@ -226,7 +225,7 @@ def check_reply(reply: MethodsReply, chunks: dict[int, str]) -> _Checked:
 
 
 def _user_message(chunks: Sequence[InputChunk], chosen: Sequence[int], language: Language) -> str:
-    parts = [f"Output language: {_LANGUAGE_NAMES[language]}.", "", "Excerpts:"]
+    parts = [f"Output language: {LANGUAGE_NAMES[language]}.", "", "Excerpts:"]
     for ordinal, position in enumerate(chosen):
         chunk = chunks[position]
         parts.append(

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.1.0
+  version: 0.2.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -36,6 +36,12 @@ tags:
     description: Sign-up, login, sessions, email verification, password reset, Google OAuth (P1).
   - name: Me
     description: The signed-in user's own profile, preferences and account (P1).
+  - name: Projects
+    description: Research workspaces (F05).
+  - name: Sources
+    description: Sources inside a project, of every type (F06, F22, F23).
+  - name: Jobs
+    description: Background AI jobs and the AI service's wake-up call.
   - name: Public
     description: Endpoints used by the public website, no account needed (P5).
 security:
@@ -520,6 +526,367 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List my projects and the projects shared with me
+      description: Newest activity first by default. Deleted projects never appear.
+      operationId: listProjects
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: status
+          in: query
+          description: Defaults to `active`.
+          schema: { type: string, enum: [active, archived], default: active }
+        - name: q
+          in: query
+          description: Matches the title or research question.
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [updated, created, title], default: updated }
+        - name: scope
+          in: query
+          description: "`mine` (owned), `shared` (member of), or `all`."
+          schema: { type: string, enum: [all, mine, shared], default: all }
+      responses:
+        '200':
+          description: A page of projects.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Project' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Projects]
+      summary: Create a project
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+            example:
+              title: AI adoption in Ghanaian SMEs
+              research_question: What stops small firms in Ghana from adopting AI tools?
+              discipline: Business
+              language: en
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      summary: One project
+      operationId: getProject
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Projects]
+      summary: Edit, archive or restore a project (owner or editor)
+      description: Send only the fields to change. `status` archives (`archived`) or restores (`active`); only the owner may change it.
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProjectInput'
+                - type: object
+                  properties:
+                    status: { type: string, enum: [active, archived] }
+              required: []
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Projects]
+      summary: Delete a project (owner only)
+      description: Soft delete. The project disappears at once; its files are removed by the purge job.
+      operationId: deleteProject
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Sources]
+      summary: List a project's sources
+      description: Oldest first (the order they were added). At most 30 per project, so this is not paginated.
+      operationId: listSources
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/SourceType' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/SourceStatus' }
+      responses:
+        '200':
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Source' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sources]
+      summary: Add a source (owner or editor)
+      description: |
+        R1 accepts `type=pdf` (multipart, one `file`, at most 10 MB, must start with `%PDF-`).
+        Links, pasted text and images follow in later batches and answer 422 until then.
+        The source starts as `processing` with an `extract_source` job; poll `GET /jobs/{jobId}`.
+        Quotas (spec 6.6): 30 sources per project, 100 per user, 200 MB of storage.
+      operationId: addSource
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, file]
+              properties:
+                type: { type: string, enum: [pdf] }
+                file: { type: string, format: binary, description: The PDF. }
+      responses:
+        '201':
+          description: Created and queued for processing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`DUPLICATE_SOURCE`: the same file is already in this project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/sources/{sourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Sources]
+      summary: One source
+      operationId: getSource
+      responses:
+        '200':
+          description: The source.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Source' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Sources]
+      summary: Correct a source's citation details (owner or editor)
+      operationId: updateSource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SourceMetadataInput' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Source' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Sources]
+      summary: Delete a source and its stored files (owner or editor)
+      operationId: deleteSource
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/files:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Sources]
+      summary: The source's stored files, with download links valid 10 minutes
+      operationId: listSourceFiles
+      responses:
+        '200':
+          description: The files in page order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SourceFile' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    post:
+      tags: [Sources]
+      summary: Process a failed or unreadable source again (owner or editor)
+      operationId: retrySource
+      responses:
+        '202':
+          description: Queued again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`CONFLICT`: the source is ready or still processing."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    get:
+      tags: [Jobs]
+      summary: Job status and progress (poll every 3 seconds while running)
+      description: Each call may check the AI service (at most once every 3 seconds per job) and save a finished result.
+      operationId: getJob
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /ai/warmup:
+    get:
+      tags: [Jobs]
+      summary: Wake the AI service (call when a project opens)
+      description: The free AI host sleeps after 15 idle minutes and takes about a minute to wake. `ready` is false while it starts; call again after a few seconds.
+      operationId: warmUpAi
+      responses:
+        '200':
+          description: Whether the AI service answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ready]
+                    properties:
+                      ready: { type: boolean }
+              example: { data: { ready: true } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/usage:
+    get:
+      tags: [Me]
+      summary: My quota meters (spec 6.6, F20)
+      description: Daily counters reset at midnight UTC (`resets_at`).
+      operationId: getMyUsage
+      responses:
+        '200':
+          description: Usage against each limit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Usage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -533,6 +900,16 @@ components:
       name: __Secure-rt
 
   parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    SourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
     XRequestedWith:
       name: X-Requested-With
       in: header
@@ -754,7 +1131,179 @@ components:
         citation_style: { type: string, enum: [apa7, mla9, harvard] }
         notification_prefs: { $ref: '#/components/schemas/NotificationPrefs' }
 
+    ProjectRole:
+      type: string
+      enum: [owner, editor, viewer]
+      description: The signed-in user's role in the project. Viewers read only.
+
+    ProjectInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        research_question: { type: [string, 'null'], maxLength: 2000 }
+        discipline: { type: [string, 'null'], maxLength: 160 }
+        language: { $ref: '#/components/schemas/Locale' }
+
+    Project:
+      type: object
+      required: [id, title, research_question, discipline, language, status, role, source_count, ready_count, processing_count, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        research_question: { type: [string, 'null'] }
+        discipline: { type: [string, 'null'] }
+        language: { $ref: '#/components/schemas/Locale' }
+        status: { type: string, enum: [active, archived] }
+        role: { $ref: '#/components/schemas/ProjectRole' }
+        source_count: { type: integer, minimum: 0 }
+        ready_count: { type: integer, minimum: 0 }
+        processing_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SourceType:
+      type: string
+      enum: [pdf, images, url, text, discovered]
+
+    SourceStatus:
+      type: string
+      enum: [uploaded, processing, ready, failed, unreadable, abstract_only]
+
+    WorkType:
+      type: string
+      enum: [journal_article, book, chapter, report, web_page, thesis, other]
+
+    Author:
+      type: object
+      required: [given, family]
+      properties:
+        given: { type: string, maxLength: 120 }
+        family: { type: string, maxLength: 120 }
+
+    Source:
+      type: object
+      required: [id, project_id, source_type, work_type, title, authors, year, status, error_code, error_message, job, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        project_id: { $ref: '#/components/schemas/Uuid' }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        title: { type: [string, 'null'], description: "A PDF starts with its file name; extraction replaces it with the real title when it finds one." }
+        authors: { type: array, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'] }
+        venue: { type: [string, 'null'] }
+        publisher: { type: [string, 'null'] }
+        page_range: { type: [string, 'null'] }
+        doi: { type: [string, 'null'] }
+        url: { type: [string, 'null'] }
+        accessed_at: { type: [string, 'null'], format: date-time }
+        abstract: { type: [string, 'null'] }
+        language: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0 }
+        is_peer_reviewed: { type: [boolean, 'null'] }
+        ocr_used: { type: boolean }
+        ocr_confidence: { type: [number, 'null'] }
+        page_count: { type: [integer, 'null'] }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        error_code:
+          type: [string, 'null']
+          description: Why a source is `unreadable` or `failed`, e.g. `invalid_pdf`, `encrypted_pdf`, `ocr_unreadable`, `timed_out`.
+        error_message: { type: [string, 'null'], description: Translated explanation of `error_code`. }
+        job:
+          description: The latest processing job, while there is one to watch.
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SourceMetadataInput:
+      type: object
+      description: Send only the fields to change. `null` clears a field.
+      properties:
+        title: { type: string, minLength: 1, maxLength: 500 }
+        authors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'], minimum: 1000, maximum: 2100 }
+        venue: { type: [string, 'null'], maxLength: 300 }
+        publisher: { type: [string, 'null'], maxLength: 300 }
+        page_range: { type: [string, 'null'], maxLength: 100 }
+        doi: { type: [string, 'null'], maxLength: 255 }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+
+    SourceFile:
+      type: object
+      required: [ordinal, kind, mime, bytes, url, expires_at]
+      properties:
+        ordinal: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [pdf, image, web_snapshot] }
+        mime: { type: [string, 'null'] }
+        bytes: { type: integer, minimum: 0 }
+        url: { type: string, format: uri, description: Signed download link. }
+        expires_at: { type: string, format: date-time }
+
+    Job:
+      type: object
+      required: [id, type, status, progress, error_code, source_id, created_at, finished_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        type: { type: string, examples: [extract_source, cluster_project, synthesize] }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        error_code: { type: [string, 'null'], examples: [timed_out, provider_unavailable, ai_unavailable] }
+        source_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+
+    UsageMeter:
+      type: object
+      required: [used, limit]
+      properties:
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 0 }
+
+    Usage:
+      type: object
+      required: [ai_requests, links_added, ocr_fallback_pages, sources, storage_bytes, resets_at]
+      properties:
+        ai_requests: { $ref: '#/components/schemas/UsageMeter' }
+        links_added: { $ref: '#/components/schemas/UsageMeter' }
+        ocr_fallback_pages: { $ref: '#/components/schemas/UsageMeter' }
+        sources: { $ref: '#/components/schemas/UsageMeter' }
+        storage_bytes: { $ref: '#/components/schemas/UsageMeter' }
+        resets_at: { type: string, format: date-time, description: When the daily meters reset (midnight UTC). }
+      example:
+        ai_requests: { used: 3, limit: 40 }
+        links_added: { used: 0, limit: 30 }
+        ocr_fallback_pages: { used: 0, limit: 10 }
+        sources: { used: 12, limit: 100 }
+        storage_bytes: { used: 18350080, limit: 209715200 }
+        resets_at: '2026-12-04T00:00:00+00:00'
+
   responses:
+    NotFound:
+      description: Not found, or not yours (the API never says which).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: NOT_FOUND, message: "We couldn't find what you were looking for.", request_id: 48c11ea2bec4c37ed3fc05e8 } }
+    PayloadTooLarge:
+      description: The file is over its size limit.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: PAYLOAD_TOO_LARGE, message: The file is too large., request_id: 48c11ea2bec4c37ed3fc05e8 } }
+    QuotaExceeded:
+      description: "`QUOTA_EXCEEDED` (a spec 6.6 limit) or `RATE_LIMITED`."
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconds to wait. }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: QUOTA_EXCEEDED, message: "This project already has 30 sources, the most allowed.", request_id: 48c11ea2bec4c37ed3fc05e8 } }
     BadRequest:
       description: Malformed request.
       content:

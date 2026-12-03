@@ -6,6 +6,7 @@ This repository is **Skimr** (slug `skimr`), a 5-person monorepo.
 
 1. `docs/specs/00-MASTER-SPEC.md` is the single source of truth.
 2. `docs/specs/P<n>-*.md` is the brief for the member you are working with. Each brief is split into batches (B0–B6).
+3. **Since 3 Dec 2026, `docs/specs/01-REVISED-PLAN.md` replaces the B2–B6 task lists of P2, P4 and P5.** P1 (@joenash156) now builds that work in batches R1–R6 and may edit the P2, P4 and P5 folders. "Start R2" means that plan's batch R2. P3's brief is unchanged.
 
 If the user says something short like "start batch 2" or "B3 task 4":
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Saved web pages for intake/url.py (B4). All pages are original synthetic content written for Skimr tests; site names are fictional and URLs use example.org. 'must_contain' phrases must appear in the extracted main text; 'must_not_contain' phrases are boilerplate (menus, banners, footers, comments) that must be removed. Pages under 500 extracted characters are 'unreadable' (spec 6.2).",
+  "_about": "Saved web pages for intake/url.py (B4). All pages are original synthetic content written for Skimr tests; site names are fictional and URLs use example.org. 'must_contain' phrases must appear in the extracted main text; 'must_not_contain' phrases are boilerplate (menus, banners, footers, comments) that must be removed. Pages under 500 extracted characters are 'unreadable' (spec 6.2). min_chars counts the main body text (paragraphs, list items, table rows), without the title, headings or byline: bylines are metadata, not body text.",
   "files": {
     "article.html": {
       "kind": "news article",
@@ -41,7 +41,7 @@
         "pilot trap"
       ],
       "must_not_contain": ["Sign up for our newsletter", "Follow us on social media"],
-      "min_chars": 2000
+      "min_chars": 1700
     },
     "blog.html": {
       "kind": "personal blog post",
@@ -60,7 +60,7 @@
         "We kept a human in the loop for anything above 300 cedis"
       ],
       "must_not_contain": ["Great post! Which chatbot did you use?", "Popular posts", "Buy me a coffee"],
-      "min_chars": 1500
+      "min_chars": 1400
     },
     "paywall.html": {
       "kind": "paywalled article (teaser only)",

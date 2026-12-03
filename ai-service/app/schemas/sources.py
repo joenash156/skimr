@@ -1,19 +1,29 @@
 """``extract_source`` and ``compare_methods`` payloads and results (contract 6.1, 6.2).
 
-Payloads are strict (unknown fields are rejected with 422). Only ``input.kind = "pdf"``
-exists so far; the other kinds arrive in B4 and B5.
+Payloads are strict (unknown fields are rejected with 422). ``input`` is a union on
+``kind``: ``pdf`` (B2), ``url``, ``text`` and ``discovered`` (B4); ``images`` arrives in B5.
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.extract import Design, Language, Reference, Section, SectionKind, SourceMetadata
+from app.pipeline.upload import UploadParams
+from app.schemas.extract import (
+    Author,
+    Design,
+    Language,
+    Reference,
+    Section,
+    SectionKind,
+    SourceMetadata,
+)
 
 SourceStatus = Literal["ready", "unreadable", "abstract_only"]
 MethodsStatus = Literal["ok", "not_found", "failed"]
+ResolvedKind = Literal["pdf", "web_page", "text", "abstract"]
 
 
 class _Strict(BaseModel):
@@ -28,11 +38,49 @@ class PdfInput(_Strict):
     file_url: str = Field(min_length=8, max_length=4096)
 
 
+class UrlInput(_Strict):
+    kind: Literal["url"]
+    url: str = Field(min_length=4, max_length=2048)
+    upload_params: UploadParams
+
+
+class Citation(_Strict):
+    """Citation details the user typed for pasted text; they win over anything looked up."""
+
+    authors: list[Author] = Field(default_factory=list, max_length=50)
+    year: int | None = Field(default=None, ge=1000, le=2100)
+    venue: str | None = Field(default=None, max_length=500)
+    publisher: str | None = Field(default=None, max_length=500)
+    doi: str | None = Field(default=None, max_length=300)
+    url: str | None = Field(default=None, max_length=2048)
+
+
+class TextInput(_Strict):
+    kind: Literal["text"]
+    title: str = Field(min_length=1, max_length=500)
+    # Over 50,000 characters is an unreadable source (text_too_long), not a bad request,
+    # so the hard cap here is only against absurd bodies.
+    text: str = Field(max_length=200_000)
+    citation: Citation | None = None
+
+
+class DiscoveredInput(_Strict):
+    kind: Literal["discovered"]
+    work: dict[str, Any]
+    pdf_url: str | None = Field(default=None, max_length=2048)
+    upload_params: UploadParams
+
+
+SourceInput = Annotated[
+    PdfInput | UrlInput | TextInput | DiscoveredInput, Field(discriminator="kind")
+]
+
+
 class ExtractSourcePayload(_Strict):
     source_uuid: str = Field(min_length=1, max_length=64)
     language: Language
     ocr_fallback_allowed: bool = False
-    input: PdfInput  # becomes a union on "kind" when B4/B5 add url, text, discovered, images
+    input: SourceInput  # B5 adds "images"
 
 
 class OcrPage(BaseModel):
@@ -102,7 +150,7 @@ class IdFinding(BaseModel):
 class ExtractSourceResult(BaseModel):
     status: SourceStatus
     error_code: str | None = None
-    resolved_kind: Literal["pdf"] = "pdf"
+    resolved_kind: ResolvedKind = "pdf"
     uploaded_public_id: str | None = None
     snapshot_public_id: str | None = None
     prompt_version: str | None = None

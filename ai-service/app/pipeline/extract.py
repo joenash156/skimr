@@ -102,6 +102,21 @@ def _heading_kind(line: Line, body_size: float, standalone: bool = False) -> Sec
     return best[1] if (styled or exact) else None
 
 
+def heading_kind(text: str) -> SectionKind | None:
+    """The section kind named by a line already known to be a heading (a web page's
+    ``<h2>``, a pasted heading line), or None if it names no known section."""
+    core = fold(_NUMBERING.sub("", clean_line(text))).strip(" .:")
+    words = core.split()
+    if not words or len(words) > MAX_HEADING_WORDS:
+        return None
+    best: tuple[int, SectionKind] | None = None
+    for kind, pattern in _SECTION_RES.items():
+        match = pattern.search(core)
+        if match and (best is None or match.start() < best[0]):
+            best = (match.start(), kind)
+    return best[1] if best else None
+
+
 @dataclass(frozen=True)
 class _Found:
     kind: SectionKind

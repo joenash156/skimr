@@ -12,6 +12,7 @@ from app.config import Settings
 from app.llm.base import Provider
 from app.llm.router import LLMRouter
 from app.pipeline.embed import Embedder, FastEmbedder
+from app.pipeline.intake.ssrf import Resolver, system_resolver
 from app.pipeline.metadata import MetadataClient
 
 # Spec 11.2: an honest User-Agent naming Skimr. No personal contact details.
@@ -25,6 +26,7 @@ class Services:
     embedder: Embedder
     router: LLMRouter
     metadata: MetadataClient
+    resolve: Resolver = system_resolver  # DNS for the SSRF guard; tests use a fake
 
     def close(self) -> None:
         self.http.close()

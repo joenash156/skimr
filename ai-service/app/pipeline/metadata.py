@@ -44,7 +44,7 @@ _CROSSREF_TYPES: dict[str, WorkType] = {
 }
 
 
-def _split_name(name: str) -> Author:
+def split_name(name: str) -> Author:
     words = name.split()
     if not words:
         return Author()
@@ -89,7 +89,7 @@ def parse_openalex(work: dict[str, Any]) -> SourceMetadata:
     biblio = work.get("biblio") or {}
     first, last = biblio.get("first_page"), biblio.get("last_page")
     authors = [
-        _split_name(
+        split_name(
             str((a.get("author") or {}).get("display_name") or a.get("raw_author_name") or "")
         )
         for a in work.get("authorships") or []
@@ -109,6 +109,25 @@ def parse_openalex(work: dict[str, Any]) -> SourceMetadata:
         language=_language(work.get("language")),
         work_type=_OPENALEX_TYPES.get(str(work.get("type")), "other") if work.get("type") else None,
     )
+
+
+def openalex_doi(work: dict[str, Any]) -> str | None:
+    """``"https://doi.org/10.1/x"`` -> ``"10.1/x"`` (lower case), if the work has a DOI."""
+    raw = str(work.get("doi") or "").strip().lower()
+    doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", raw)
+    return doi if _VALID_DOI.match(doi) else None
+
+
+def open_access_pdf(work: dict[str, Any]) -> str | None:
+    """The work's open-access PDF link, best location first, if OpenAlex knows one."""
+    locations = [work.get("best_oa_location"), work.get("primary_location")]
+    locations += list(work.get("locations") or [])
+    for location in locations:
+        if isinstance(location, dict) and location.get("is_oa") is not False:
+            url = location.get("pdf_url")
+            if isinstance(url, str) and url.startswith(("http://", "https://")):
+                return url
+    return None
 
 
 def parse_crossref(message: dict[str, Any]) -> SourceMetadata:
@@ -192,9 +211,16 @@ class MetadataClient:
             return None
         return data if isinstance(data, dict) else None
 
-    def _openalex(self, doi: str) -> SourceMetadata | None:
+    def openalex_work(self, doi: str) -> dict[str, Any] | None:
+        """The raw OpenAlex work for a DOI (not cached: used once per added link)."""
+        doi = doi.strip().lower()
+        if not _VALID_DOI.match(doi):
+            return None
         params = {"api_key": self._key.get_secret_value()} if self._key.get_secret_value() else {}
-        work = self._get_json(OPENALEX_URL.format(doi=quote(doi, safe="/")), params)
+        return self._get_json(OPENALEX_URL.format(doi=quote(doi, safe="/")), params)
+
+    def _openalex(self, doi: str) -> SourceMetadata | None:
+        work = self.openalex_work(doi)
         return parse_openalex(work) if work else None
 
     def _crossref(self, doi: str) -> SourceMetadata | None:

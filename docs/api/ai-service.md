@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Draft v0.3**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` (B2), and `cluster_project` and `synthesize` (B3), are implemented as described here. |
+| **Status** | **Draft v0.4**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` (B2), `cluster_project` and `synthesize` (B3), and `extract_source` (url, text, discovered), `suggest_queries` and `citation_analysis` (B4) are implemented as described here. |
 | **Owners** | P3 (Kwantsimah) and P2 (Prince); changes need both (see `.github/CODEOWNERS`). |
 | **Source of truth** | Master spec §6, §10.3, §11.2 and §9.2. If this file and the spec disagree, the spec wins; tell P1. |
 | **Code** | Pydantic models in `ai-service/app/schemas/` mirror this file. |
@@ -104,7 +104,7 @@ Response `202 {"job_id": "3f2b0c1e9a8d4f6b8c7d6e5f4a3b2c1d"}`. The id is 32 lowe
 | `status` | `queued`, `running`, `succeeded` or `failed` |
 | `progress` | 0–100 |
 | `result` | **Only** when `succeeded`. Its shape depends on the job type (§6). |
-| `error` | **Only** when `failed`: `{"code", "message"}`. Codes: `internal_error` (a bug or crash on our side), `download_failed`, `provider_unavailable` (every LLM failed). |
+| `error` | **Only** when `failed`: `{"code", "message"}`. Codes: `internal_error` (a bug or crash on our side), `download_failed`, ❓ `upload_failed` (Cloudinary refused a PHP-signed upload, §6.1), `provider_unavailable` (every LLM failed). |
 | `usage` | Always present, possibly `[]`. One record per LLM or OCR-fallback call; PHP copies each one into `ai_usage`. It is also filled on failure, because tokens were still spent. |
 
 `usage[].provider` is `gemini` or `groq`. `usage[].outcome` is one of:
@@ -188,9 +188,9 @@ Until a job type exists, `POST /v1/jobs` answers `422 unknown_job_type`. `embed_
 | --- | --- |
 | `pdf` | `file_url`: signed Cloudinary URL, valid 15 minutes, at most 10 MB |
 | `images` | `file_urls`: 1–20 signed URLs **in page order**, at most 5 MB each |
-| `url` | `url`: http(s), at most 2,048 characters; `upload_params` (below) |
-| `text` | `title`, `text`: 1–50,000 characters. ❓ Also `citation`: optional `{authors[], year, venue, publisher, doi, url}`, as typed by the user. |
-| `discovered` | `work`: the OpenAlex work object; `pdf_url`: string or `null`; `upload_params` |
+| `url` | `url`: at most 2,048 characters: an http(s) link, a DOI (`https://doi.org/10.x/y`, `doi:10.x/y`) or an arXiv link; `upload_params` (below) |
+| `text` | `title` (1–500 characters), `text` (up to 50,000 characters; longer or empty text is `unreadable`, not a 422). ❓ Also `citation`: optional `{authors: [{given, family}], year, venue, publisher, doi, url}`, as typed by the user. Typed values win; with a `doi`, OpenAlex/Crossref fill only what wasn't typed. |
+| `discovered` | `work`: the OpenAlex work object; `pdf_url`: string or `null`; `upload_params`. With a `pdf_url` that gives a PDF: `ready`, like a PDF link. Otherwise (no `pdf_url`, or it fails): `abstract_only`, with chunks from `work`'s abstract (none if it has no abstract). |
 
 - `language` is the source's language as PHP knows it. It picks the OCR language and is the starting point for detection. Python reports the detected language in `metadata.language`.
 - `ocr_fallback_allowed` (from B5): whether this user still has Gemini OCR-fallback pages left today (spec §6.6). Python only uses the fallback when this is `true`, and each fallback page appears as one `usage` record.
@@ -203,7 +203,16 @@ Until a job type exists, `POST /v1/jobs` answers `422 unknown_job_type`. `embed_
             "type": "authenticated"}}
 ```
 
-Python sends a multipart POST to `url` with every entry of `fields` plus `file`. It never needs the Cloudinary secret. It returns the resulting `public_id` as `uploaded_public_id`, and the snapshot is plain extracted text (`text/plain`), never HTML (spec §11.2).
+Python sends a multipart POST to `url` with every entry of `fields` plus `file`. It never needs the Cloudinary secret, and only `https://api.cloudinary.com` is accepted as `url`. It returns the resulting `public_id` as `uploaded_public_id` (a PDF) or `snapshot_public_id` (a web page), and the snapshot is plain extracted text (`text/plain`), never HTML (spec §11.2). ❓ One `upload_params` is used for whichever of the two happens, since PHP can't know in advance; PHP can tell which from `resolved_kind`. If Cloudinary refuses the upload, the job **fails** with `upload_failed` and PHP resubmits with fresh parameters.
+
+How a link is resolved (spec §6.2):
+
+1. A DOI or arXiv link is looked up in OpenAlex, and the work's open-access PDF is fetched if there is one (arXiv: always).
+2. Otherwise the link is fetched through the SSRF guard (spec §11.2): http(s) on ports 80/443 only, every DNS address public, redirects (max 3) checked again, 20 s, 2 MB of HTML or 10 MB of PDF.
+3. A PDF response is uploaded and handled as `pdf`. A journal page that names its PDF (`citation_pdf_url`) has that PDF tried first; its `citation_doi` enriches the metadata.
+4. Any other page: main text, headings, lists and tables via trafilatura; metadata (title, authors, date, site name, `work_type` from JSON-LD, else `web_page`). Under 500 characters of main text is `unreadable`.
+
+Link `error_code`s: `login_required` (HTTP 401, or a sign-in/subscription wall), `blocked` (HTTP 402/403/429/451/503, or a bot check), `js_required` (a JavaScript-only page), `too_short`, ❓ `unsafe_url` (refused by the SSRF guard: private address, other scheme or port), ❓ `fetch_failed` (unreachable, timed out, too many redirects, other HTTP errors), `file_too_large`.
 
 **Result**
 
@@ -241,13 +250,13 @@ Python sends a multipart POST to `url` with every entry of `fields` plus `file`.
 | Field | Notes |
 | --- | --- |
 | `status` | `ready`, `unreadable` or `abstract_only` (a discovered paper with no PDF: chunks come from the abstract only). These match `sources.status`. |
-| `error_code` | `null` unless the status is `unreadable`. One of: `invalid_pdf`, `encrypted_pdf`, `file_too_large`, `login_required`, `js_required`, `blocked`, `too_short`, `ocr_unreadable`, `empty_text`, `text_too_long`. (A failed download of a PHP-signed Cloudinary URL is not the source's fault: the job **fails** with `download_failed`, and PHP resubmits.) When `unreadable`, every list is empty and `metadata` holds whatever was found. |
-| `resolved_kind` | What the source turned out to be, e.g. a `url` that resolved to a `pdf` |
-| `uploaded_public_id` | Set when Python uploaded a PDF it fetched |
+| `error_code` | `null` unless the status is `unreadable`. One of: `invalid_pdf`, `encrypted_pdf`, `file_too_large`, `login_required`, `js_required`, `blocked`, `too_short`, ❓ `unsafe_url`, ❓ `fetch_failed`, `ocr_unreadable`, `empty_text`, `text_too_long`. (A failed download of a PHP-signed Cloudinary URL is not the source's fault: the job **fails** with `download_failed`, and PHP resubmits.) When `unreadable`, every list is empty and `metadata` holds whatever was found. |
+| `resolved_kind` | What the source turned out to be: `pdf`, `web_page`, `text` or `abstract` (e.g. a `url` that resolved to a `pdf`). Set on `unreadable` results too. |
+| `uploaded_public_id` | Set when Python uploaded a PDF it fetched (`url`, `discovered`) |
 | `snapshot_public_id` | Set when Python uploaded a web-page text snapshot |
-| `metadata` | Any field may be `null`, or `""` / `[]`. OpenAlex/Crossref values replace values guessed from the PDF. `page_count` counts images for `images` sources. |
+| `metadata` | Any field may be `null`, or `""` / `[]`. OpenAlex/Crossref values replace values guessed from the PDF. `page_count` counts images for `images` sources. For links, `url` is the link the user gave. |
 | `ocr` | `used: false` with `pages: []` for text PDFs, links and pasted text. Otherwise there is one entry per page or image: `confidence` is 0–1 (the mean word confidence), `engine` is `tesseract` or `gemini`, and `text` goes into `source_files.ocr_text`. `mean_confidence` goes into `sources.ocr_confidence`. |
-| `sections[].page_*` | 1-based pages (or image numbers). Pasted text uses page 1. |
+| `sections[].page_*` | 1-based pages (or image numbers). Web pages, pasted text and abstracts use page 1. |
 | `chunks` | About 1,800 characters each, 15% overlap, never crossing a section; `page` is where the chunk starts. `embedding` is 384 floats (store as float32: 1,536 bytes). The reference list is **not** chunked (it is in `references`). Text before the first heading (title page, authors) is a chunk with `section_kind: "other"`. At most 600 chunks. |
 | `methods` | `null` when no method is described (common for web pages and pasted text), or when no field passed verification. Any field whose quote fails verification is `null` and counted in `dropped_count`. `evidence` holds only the fields that have a value. Only the Methods and Results chunks are sent to the LLM (Methods first, at most 20 chunks / 24,000 characters), and the step is skipped (no LLM call) when there is no Methods section. |
 | `methods_status` | ❓ **New in v0.2.** `ok`: the LLM ran and something verified. `not_found`: no Methods section, the LLM found no method, or nothing verified. `failed`: every LLM provider failed (see `usage`); the source is still `ready` with chunks, and PHP can run `compare_methods` for it later instead of losing the whole extraction. |
@@ -255,9 +264,11 @@ Python sends a multipart POST to `url` with every entry of `fields` plus `file`.
 | `findings[].kind` | `key_finding` |
 | `dropped_count` | The number of items removed because their quote didn't verify. The UI shows "N unsupported statements were removed". |
 
-Progress: download 10, extract 30, embed 60, LLM 90, done 100.
+Progress: download or fetch 10, extract 30, embed 60, LLM 90, done 100.
 
-**Until B5**, a scanned PDF (under 200 text characters per page) returns `status: "unreadable"` with `error_code: "ocr_unreadable"`; B5 adds OCR. Until B4, `input.kind` other than `pdf` is rejected with `422 invalid_request`.
+`references[].title` is guessed from the raw text when the style shows it (quoted titles, APA, Vancouver); otherwise `null`.
+
+**Until B5**, a scanned PDF (under 200 text characters per page) returns `status: "unreadable"` with `error_code: "ocr_unreadable"`; B5 adds OCR. Until B5, `input.kind: "images"` is rejected with `422 invalid_request`.
 
 **Payloads are validated when the job is submitted** (`extract_source`, `compare_methods`): a bad payload gets `422 invalid_request` straight away, and the message names the field (`payload.input.file_url: Field required`) without echoing its value.
 
@@ -350,6 +361,10 @@ The fields are the same as in `extract_source` (including `methods_status`), but
 
 There are 5–8 queries. `rationale` is in `language`; the query text may be in any language.
 
+- Payload limits: `research_question` 1–2,000 characters; `theme_names` at most 30 (200 characters each); `keywords` at most 50 (100 characters each).
+- Queries are plain keywords (quotes, `AND`/`OR`/`NOT` and field prefixes are removed), at most 12 words, and no two have the same set of words. Fewer than 5 good ones triggers one retry; in the rare case both answers are poor, fewer than 5 come back.
+- If every LLM provider fails, the job **fails** with `provider_unavailable`.
+
 ### 6.6 `citation_analysis`
 
 ```json
@@ -366,6 +381,11 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 - `match_method` is `doi` or `title`.
 - A title match needs a normalised `token_sort_ratio` of at least 90, with the year within ±1. Its `confidence` is the ratio divided by 100.
 - `cited_by.provider` is `openalex`, `semantic_scholar` or `null` (if the count wasn't found; `cited_by_count` is then `null`).
+- When a reference has no title (PHP's or guessed from `raw_text`), a source title of 5 or more words appearing whole in `raw_text` counts as a title match with `confidence` 0.9. ❓
+- Years are compared only when both are known. A source never cites itself, and each (citing, cited) pair is one edge (the first matching reference).
+- `metrics` has one entry per source: `in_degree` counts citations from other sources in the project; `betweenness` is normalised 0–1 ("bridging papers").
+- `cited_by` has one entry per source. OpenAlex is asked by `openalex_id`, else `doi`; DOIs it doesn't know go to Semantic Scholar. Counts are cached 7 days. A failed lookup is `null`, never a failed job.
+- Payload limits: at most 200 sources (unique `source_id`s) and 500 references each.
 - This job makes no LLM calls, so there's no `prompt_version` and `usage` is `[]`.
 
 ### 6.7 `gap_report` (F14)
@@ -419,6 +439,9 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 5. Anything PHP needs in the results that isn't listed above?
 6. `methods_status` (§6.1, new in v0.2): OK to add? Without it PHP can't tell "this paper describes no method" from "Gemini and Groq were both down", and the second case should be retried with `compare_methods`.
 
+7. New in v0.4: the error codes `unsafe_url` and `fetch_failed` (unreadable links) and `upload_failed` (a failed job), and one `upload_params` used for either the PDF or the snapshot (§6.1). OK?
+8. `citation_analysis` containment matches at confidence 0.9 (§6.6): fine to store as `title` edges, or should PHP get a separate `match_method`?
+
 ## 8. Changelog
 
 | Version | Date | Change |
@@ -426,3 +449,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.1 | 2026-11-26 | First draft by P3, for review with P2 |
 | 0.2 | 2026-11-28 | B2: real embeddings in `/v1/embed`; `extract_source` (pdf) and `compare_methods` implemented; ❓ `methods_status`; references not chunked; scanned PDFs `unreadable` until B5; payloads validated on submit |
 | 0.3 | 2026-12-03 | B3: `cluster_project` and `synthesize` implemented; their payload limits, grouping rules, naming fallback and `provider_unavailable` failure written down |
+| 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |

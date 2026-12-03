@@ -45,10 +45,17 @@ class JobContext:
 Handler = Callable[[dict[str, Any], JobContext], dict[str, Any]]
 
 
+_UNION_TAGS = {"pdf", "url", "text", "discovered", "images"}
+
+
 def _first_error(exc: ValidationError) -> str:
     """``payload.<field>: <message>``; never the rejected value (it may be source text)."""
     first = exc.errors(include_input=False, include_url=False)[0]
-    where = ".".join(str(part) for part in first.get("loc", ()))
+    loc = list(first.get("loc", ()))
+    # A tagged union adds its tag to the path (input.url.url): drop it (input.url).
+    if len(loc) > 2 and loc[0] == "input" and loc[1] in _UNION_TAGS:
+        del loc[1]
+    where = ".".join(str(part) for part in loc)
     return f"payload.{where}: {first.get('msg', 'invalid')}" if where else "payload: invalid"
 
 

@@ -293,7 +293,8 @@ def test_falls_back_to_groq_when_gemini_is_rate_limited(
     ("change", "field"),
     [
         ({"language": "de"}, "payload.language"),
-        ({"input": {"kind": "url", "url": "https://example.org"}}, "payload.input.kind"),
+        ({"input": {"kind": "images", "file_urls": ["https://x"]}}, "payload.input: Input tag"),
+        ({"input": {"kind": "url", "url": "https://example.org"}}, "payload.input.upload_params"),
         ({"input": {"kind": "pdf"}}, "payload.input.file_url"),
         ({"extra": True}, "payload.extra"),
         ({"source_uuid": ""}, "payload.source_uuid"),

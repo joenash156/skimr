@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
 from collections.abc import Callable, Sequence
@@ -13,7 +14,9 @@ import httpx
 
 from app.llm.base import LLMReply, ProviderError
 from app.llm.router import LLMRouter
+from app.pipeline.cited_by import CitedByClient
 from app.pipeline.embed import EMBEDDING_DIM
+from app.pipeline.intake.ssrf import Resolver
 from app.pipeline.metadata import MetadataClient
 from app.services import Services
 
@@ -70,10 +73,24 @@ def no_network(request: httpx.Request) -> httpx.Response:
     raise AssertionError(f"unexpected HTTP request to {request.url.host}")
 
 
+PUBLIC_IP = "93.184.216.34"
+
+
+def public_dns(host: str, port: int) -> list[str]:
+    """Every name is a public address (the SSRF guard's resolver, without real DNS).
+
+    A literal IP resolves to itself, so private addresses are still refused."""
+    try:
+        return [str(ipaddress.ip_address(host.strip("[]")))]
+    except ValueError:
+        return [PUBLIC_IP]
+
+
 def fake_services(
     router: LLMRouter | None = None,
     http_handler: Callable[[httpx.Request], httpx.Response] = no_network,
     embedder: FakeEmbedder | None = None,
+    resolve: Resolver = public_dns,
 ) -> Services:
     http = httpx.Client(transport=httpx.MockTransport(http_handler), max_redirects=3)
     return Services(
@@ -81,6 +98,8 @@ def fake_services(
         embedder=embedder or FakeEmbedder(),
         router=router or LLMRouter([]),
         metadata=MetadataClient(http),
+        cited_by=CitedByClient(http),
+        resolve=resolve,
     )
 
 

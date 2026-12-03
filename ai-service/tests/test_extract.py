@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.pipeline.extract import (
@@ -8,6 +10,7 @@ from app.pipeline.extract import (
     detect_sections,
     extract_pdf,
     find_doi,
+    guess_reference_title,
     split_references,
 )
 from app.pipeline.intake.pdf import Line, read_pdf
@@ -168,3 +171,50 @@ def test_scanned_pdf_skips_metadata_and_sections() -> None:
     assert result.metadata.title is None
     assert result.sections == []
     assert result.metadata.page_count == 2
+
+
+# ---------------------------------------------------------------- reference titles
+
+
+@pytest.mark.parametrize(
+    ("raw", "title"),
+    [
+        (
+            "Mensah, A., & Owusu, K. (2021). Digital tools and small firms in Ghana. "
+            "Journal of African Business, 22(3), 1-20.",
+            "Digital tools and small firms in Ghana",
+        ),
+        (
+            "Rogers, E. M. (2003). Diffusion of innovations (5th ed.). Free Press.",
+            "Diffusion of innovations",
+        ),
+        (
+            '[3] A. Mensah, "Mobile money and SME growth in Ghana," IEEE Access, vol. 8, 2020.',
+            "Mobile money and SME growth in Ghana",
+        ),
+        (
+            "Alazab, K., Dick, M. & Far, S.M., 2020, \N{LEFT SINGLE QUOTATION MARK}A model of "
+            "consumer usage of e-marketplaces\N{RIGHT SINGLE QUOTATION MARK}, J. Xi'an Univ. 7(5).",
+            "A model of consumer usage of e-marketplaces",
+        ),
+        (
+            "4. Covin JG, Slevin DP. A conceptual model of entrepreneurship as firm behavior. "
+            "Entrepreneurship theory and practice. 1991; 16(1):7-26.",
+            "A conceptual model of entrepreneurship as firm behavior",
+        ),
+        (
+            "Mensah, A. 2021. Why small firms adopt AI: evidence from Accra? Afr. J. 3: 4-9.",
+            "Why small firms adopt AI: evidence from Accra",
+        ),
+        ("5. Archana. What is an SME? 2018. Available from: https://example.org/sme", None),
+        ("Ibid.", None),
+    ],
+)
+def test_guess_reference_title(raw: str, title: str | None) -> None:
+    assert guess_reference_title(raw) == title
+
+
+def test_most_fixture_references_get_a_title() -> None:
+    pdfs = sorted((Path(__file__).parent / "fixtures" / "pdfs").glob("0[1-6]*.pdf"))
+    refs = [r for p in pdfs for r in extract_pdf(read_pdf(p.read_bytes())).references]
+    assert sum(r.title is not None for r in refs) >= 0.8 * len(refs)

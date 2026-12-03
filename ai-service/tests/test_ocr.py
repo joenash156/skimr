@@ -22,6 +22,7 @@ from app.pipeline import ocr
 from app.pipeline.intake import images as images_module
 from app.pipeline.intake.images import (
     MAX_FALLBACK_PAGES,
+    RENDER_MAX_SIDE,
     ocr_pages,
     scanned_pdf_pages,
 )
@@ -249,12 +250,15 @@ def test_ocr_document_keeps_page_numbers_and_headings(monkeypatch: pytest.Monkey
     ]
 
 
-def test_scanned_pdf_pages_render_greyscale_at_300_dpi() -> None:
+def test_scanned_pdf_pages_render_greyscale_up_to_the_size_cap() -> None:
     pdf = make_pdf([FakePage(body=["One"]), FakePage(body=["Two"]), FakePage(body=["Three"])])
     rendered = [(n, load()) for n, load in scanned_pdf_pages(pdf, max_pages=2)]
     assert [n for n, _ in rendered] == [1, 2]
     assert all(img.mode == "L" for _, img in rendered)
-    assert abs(rendered[0][1].width - 595 * 300 / 72) <= 1  # A4 width at 300 DPI
+    # A4 at 300 DPI would be 3,508 px tall: it is rendered just under the 3,000 px cap.
+    width, height = rendered[0][1].size
+    assert 2950 <= height <= RENDER_MAX_SIDE
+    assert abs(width / height - 595 / 842) < 0.01
 
 
 # ---------------------------------------------------------------- images job

@@ -29,7 +29,7 @@ from app.schemas.extract import Language
 from app.schemas.jobs import UsageRecord
 
 MIN_WIDTH = 1500
-MAX_SIDE = 4000
+MAX_SIDE = 3000  # about 250 DPI on A4: same accuracy, less memory (B5 memory check)
 MAX_PIXELS = 40_000_000  # a 5 MB photo is at most about 24 MP; anything bigger is refused
 LLM_MAX_SIDE = 2000
 LLM_MAX_TOKENS = 8192

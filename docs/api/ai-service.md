@@ -197,7 +197,7 @@ Until a job type exists, `POST /v1/jobs` answers `422 unknown_job_type`. `embed_
 
 **OCR** (images, and PDFs with under 200 text characters per page):
 
-1. Each image (or PDF page rendered at 300 DPI) is cleaned up with Pillow: EXIF rotation, greyscale, enlarged to 1,500 px wide if smaller, contrast stretched. It is read by Tesseract in `language` (eng, fra or spa). Pages are read one at a time.
+1. Each image (or PDF page rendered at up to 300 DPI) is cleaned up with Pillow: EXIF rotation, greyscale, enlarged to 1,500 px wide if smaller or reduced to 3,000 px on its longest side if larger, contrast stretched. It is read by Tesseract in `language` (eng, fra or spa). Pages are read one at a time.
 2. If **every** page is under 30% confidence: `unreadable` with `ocr_unreadable`. No fallback is spent.
 3. Otherwise, pages under 60% are read again by Gemini when `ocr_fallback_allowed` is true, at most 10 per job. Gemini's text replaces Tesseract's when it returns any (`engine: "gemini"`).
 4. The text keeps its page numbers. Lines naming a known section ("Methods", "Résultats") start sections, and a references section becomes `references[]`.

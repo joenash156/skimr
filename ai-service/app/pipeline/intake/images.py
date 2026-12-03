@@ -44,7 +44,7 @@ UNREADABLE_CONFIDENCE = 0.3
 MAX_FALLBACK_PAGES = 10
 MAX_SCANNED_PAGES = 30
 RENDER_DPI = 300
-RENDER_MAX_SIDE = 4000
+RENDER_MAX_SIDE = 3000  # as ocr.MAX_SIDE
 
 PageLoader = Callable[[], Image.Image]
 Progress = Callable[[int], None]
@@ -121,7 +121,7 @@ def image_loader(fetch: Callable[[], bytes]) -> PageLoader:
 def scanned_pdf_pages(
     data: bytes, max_pages: int = MAX_SCANNED_PAGES
 ) -> Iterator[tuple[int, PageLoader]]:
-    """Each page rendered in greyscale at 300 DPI (less for very large pages), on demand."""
+    """Each page rendered in greyscale at up to 300 DPI (at most 3,000 px a side), on demand."""
     doc = pymupdf.open(stream=data, filetype="pdf")  # type: ignore[no-untyped-call]  # untyped lib
     try:
         for index in range(min(doc.page_count, max_pages)):

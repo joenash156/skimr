@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from app.llm.base import LLMReply, ProviderError
+from app.llm.base import ImagePart, LLMReply, ProviderError
 from app.llm.router import LLMRouter
 from app.pipeline.cited_by import CitedByClient
 from app.pipeline.embed import EMBEDDING_DIM
@@ -52,16 +52,30 @@ Reply = str | ProviderError | Callable[[str, str], str]
 class FakeProvider:
     """Answers from a script, one entry per call; the last entry repeats."""
 
-    def __init__(self, name: str, script: Sequence[Reply], model: str = "fake-model") -> None:
+    def __init__(
+        self,
+        name: str,
+        script: Sequence[Reply],
+        model: str = "fake-model",
+        reads_images: bool = False,
+    ) -> None:
         self.name = name
         self.model = model
+        self.reads_images = reads_images
+        self.images: list[ImagePart | None] = []
         self._script = list(script)
         self.calls: list[tuple[str, str]] = []
 
     def generate_json(
-        self, system: str, user: str, json_schema: dict[str, Any], max_tokens: int
+        self,
+        system: str,
+        user: str,
+        json_schema: dict[str, Any],
+        max_tokens: int,
+        image: ImagePart | None = None,
     ) -> LLMReply:
         self.calls.append((system, user))
+        self.images.append(image)
         step = self._script[min(len(self.calls), len(self._script)) - 1]
         if isinstance(step, ProviderError):
             raise step

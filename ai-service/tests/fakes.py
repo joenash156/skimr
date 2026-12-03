@@ -14,6 +14,7 @@ import httpx
 
 from app.llm.base import LLMReply, ProviderError
 from app.llm.router import LLMRouter
+from app.pipeline.cited_by import CitedByClient
 from app.pipeline.embed import EMBEDDING_DIM
 from app.pipeline.intake.ssrf import Resolver
 from app.pipeline.metadata import MetadataClient
@@ -97,6 +98,7 @@ def fake_services(
         embedder=embedder or FakeEmbedder(),
         router=router or LLMRouter([]),
         metadata=MetadataClient(http),
+        cited_by=CitedByClient(http),
         resolve=resolve,
     )
 

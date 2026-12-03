@@ -11,6 +11,7 @@ from app import __version__
 from app.config import Settings
 from app.llm.base import Provider
 from app.llm.router import LLMRouter
+from app.pipeline.cited_by import CitedByClient
 from app.pipeline.embed import Embedder, FastEmbedder
 from app.pipeline.intake.ssrf import Resolver, system_resolver
 from app.pipeline.metadata import MetadataClient
@@ -26,6 +27,7 @@ class Services:
     embedder: Embedder
     router: LLMRouter
     metadata: MetadataClient
+    cited_by: CitedByClient
     resolve: Resolver = system_resolver  # DNS for the SSRF guard; tests use a fake
 
     def close(self) -> None:
@@ -58,4 +60,7 @@ def build_services(settings: Settings) -> Services:
         embedder=FastEmbedder(),
         router=LLMRouter(build_providers(settings)),
         metadata=MetadataClient(http, settings.openalex_api_key),
+        cited_by=CitedByClient(
+            http, settings.openalex_api_key, settings.semantic_scholar_api_key
+        ),
     )

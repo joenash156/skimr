@@ -16,3 +16,7 @@ httpx2==2.16.2
 trafilatura==2.4.0
 rapidfuzz==3.14.7
 networkx==3.6.1
+# B5: OCR (pytesseract drives the Tesseract program installed in the Docker image) and
+# image clean-up (Pillow; fastembed already needs it).
+pytesseract==0.3.13
+pillow==13.0.0

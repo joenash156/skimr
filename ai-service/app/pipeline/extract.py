@@ -356,6 +356,54 @@ def _reference_lines(doc: PdfDocument, heading_index: int) -> list[Line]:
     return out
 
 
+_QUOTED_TITLE = re.compile(r"[\"“«‘]\s*([^\"”»’]{10,300}?)[,.]?\s*[\"”»’](?!\w)")
+_PAREN_YEAR = re.compile(r"\(\s*(?:19|20)\d{2}[a-z]?\s*\)")
+_AFTER_YEAR = re.compile(r"^[a-z]?\)?[.,:;]?\s*")
+_TITLE_END = re.compile(r"(?<=[\w)\]])[.?!](?=\s+\S|$)")
+_EDITION = re.compile(r"\s*\([^()]*\b(?:ed|edn|edition|éd|vol)\b[^()]*\)$", re.IGNORECASE)
+_NOT_TITLE = re.compile(r"https?:|www\.|available (?:from|at)|retrieved from", re.IGNORECASE)
+# Vancouver authors: "4. Covin JG, Slevin DP." or "[4] Lemos SIC, ... Ferreira NCMQF, et al."
+_NAME = r"[A-ZÀ-Þ][\w'’-]+(?:[ -][A-ZÀ-Þ]?[\w'’-]+)*\s[A-Z]{1,4}"
+_VANCOUVER_AUTHORS = re.compile(
+    rf"^(?:\[?\d{{1,3}}[\].)]?\s+)?{_NAME}(?:,\s*{_NAME})*(?:,?\s*et al)?\.\s+"
+)
+MIN_TITLE_WORDS = 3
+MAX_TITLE_WORDS = 40
+
+
+def _sentence(rest: str) -> str | None:
+    end = _TITLE_END.search(rest)
+    title = (rest[: end.start()] if end else rest).strip(" ,.;:")
+    title = _EDITION.sub("", title)
+    words = len(title.split())
+    if not MIN_TITLE_WORDS <= words <= MAX_TITLE_WORDS or _NOT_TITLE.search(title):
+        return None
+    return title
+
+
+def guess_reference_title(text: str) -> str | None:
+    """The cited work's title, if the reference's style shows it.
+
+    - quoted (IEEE, MLA, Chicago, Harvard with ‘quotes’): the quoted text
+    - APA: the sentence after "(2021)."
+    - Vancouver: the sentence after the author list ("Covin JG, Slevin DP. Title.")
+    - other author-year styles: the sentence after an early year ("Mensah, A. 2021. Title.")
+    """
+    quoted = _QUOTED_TITLE.search(text)
+    if quoted and len(quoted.group(1).split()) >= MIN_TITLE_WORDS:
+        return quoted.group(1).strip(" ,.")
+    paren_year = _PAREN_YEAR.search(text)
+    if paren_year and paren_year.start() < len(text) * 0.6:
+        return _sentence(_AFTER_YEAR.sub("", text[paren_year.end() :]))
+    authors = _VANCOUVER_AUTHORS.match(text)
+    if authors:
+        return _sentence(text[authors.end() :])
+    year = _REF_YEAR.search(text)
+    if year and year.start() < len(text) * 0.4:
+        return _sentence(_AFTER_YEAR.sub("", text[year.end() :]))
+    return None
+
+
 def _reference(raw: str) -> Reference | None:
     text = clean_line(raw)
     if len(text) < MIN_REFERENCE_CHARS:
@@ -369,6 +417,7 @@ def _reference(raw: str) -> Reference | None:
     return Reference(
         raw_text=text[:1000],
         doi=doi_match.group(0).rstrip(_DOI_TRAILING) if doi_match else None,
+        title=guess_reference_title(text),
         year=year,
     )
 

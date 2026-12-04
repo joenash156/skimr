@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -190,6 +191,43 @@ def _retry_message(first: str, failures: Sequence[str]) -> str:
     )
 
 
+R = TypeVar("R", bound=SynthesisReply)
+
+
+@dataclass
+class CheckedReply(Generic[R]):
+    """The reply that was kept (the first, or a better retry) and its checks."""
+
+    reply: R
+    checked: Checked
+    usage: list[UsageRecord]
+
+
+def generate_checked(
+    router: LLMRouter, system: str, user: str, model: type[R], shown: dict[int, str]
+) -> CheckedReply[R]:
+    """One call, checked with ``check_reply``. If more than 30% of the items fail, ask
+    once more with the failures listed and keep whichever answer kept more items.
+    Raises ``ProviderUnavailable`` if the first call finds no provider; an outage on the
+    retry keeps the first answer. Used by ``synthesize`` and ``chat_answer``."""
+    first = router.generate(system, user, model, MAX_OUTPUT_TOKENS)
+    out = CheckedReply(first.value, check_reply(first.value, shown), list(first.usage))
+    checked = out.checked
+    if checked.total and checked.dropped / checked.total > RETRY_DROP_RATIO:
+        try:
+            retry = router.generate(
+                system, _retry_message(user, checked.failures), model, MAX_OUTPUT_TOKENS
+            )
+        except ProviderUnavailable as exc:
+            out.usage.extend(exc.usage)
+        else:
+            out.usage.extend(retry.usage)
+            second = check_reply(retry.value, shown)
+            if second.kept >= checked.kept:
+                out.reply, out.checked = retry.value, second
+    return out
+
+
 def synthesize_theme(
     router: LLMRouter,
     name: str,
@@ -204,23 +242,5 @@ def synthesize_theme(
     chosen = select_chunks(chunks)
     shown = {c.chunk_id: c.text for c in chosen}
     user = _user_message(name, description, question, chosen, language)
-
-    first = router.generate(prompt.text, user, SynthesisReply, MAX_OUTPUT_TOKENS)
-    usage = list(first.usage)
-    checked = check_reply(first.value, shown)
-    if checked.total and checked.dropped / checked.total > RETRY_DROP_RATIO:
-        try:
-            retry = router.generate(
-                prompt.text,
-                _retry_message(user, checked.failures),
-                SynthesisReply,
-                MAX_OUTPUT_TOKENS,
-            )
-        except ProviderUnavailable as exc:
-            usage.extend(exc.usage)
-        else:
-            usage.extend(retry.usage)
-            second = check_reply(retry.value, shown)
-            if second.kept >= checked.kept:
-                checked = second
-    return ThemeResult(checked, usage)
+    out = generate_checked(router, prompt.text, user, SynthesisReply, shown)
+    return ThemeResult(out.checked, out.usage)

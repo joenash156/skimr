@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| **Status** | **v0.6.** P1 answered questions 1–8 on 3 Dec 2026 (§7); 9–11 are still open. `extract_source` (pdf) and `compare_methods` (B2), `cluster_project` and `synthesize` (B3), `extract_source` (url, text, discovered), `suggest_queries` and `citation_analysis` (B4), and `extract_source` (images, scanned PDFs) and `gap_report` (B5) are implemented as described here. |
+| **Status** | **v0.7.** P1 answered questions 1–8 on 3 Dec 2026 (§7); 9–13 are still open. `extract_source` (pdf) and `compare_methods` (B2), `cluster_project` and `synthesize` (B3), `extract_source` (url, text, discovered), `suggest_queries` and `citation_analysis` (B4), `extract_source` (images, scanned PDFs) and `gap_report` (B5), and `chat_answer` (B6 stretch) are implemented as described here. |
 | **Owners** | P3 (Kwantsimah) and P2 (Prince); changes need both (see `.github/CODEOWNERS`). |
 | **Source of truth** | Master spec §6, §10.3, §11.2 and §9.2. If this file and the spec disagree, the spec wins; tell P1. |
 | **Code** | Pydantic models in `ai-service/app/schemas/` mirror this file. |
 
 Only PHP calls this service. Python never calls PHP and never touches the database (spec §6).
 
-**Items marked ❓ are still open (§7, questions 9–11).** Since 3 Dec 2026, P1 builds the PHP side (`docs/specs/01-REVISED-PLAN.md`), so P1 answers them.
+**Items marked ❓ are still open (§7, questions 9–13).** Since 3 Dec 2026, P1 builds the PHP side (`docs/specs/01-REVISED-PLAN.md`), so P1 answers them.
 
 ---
 
@@ -443,9 +443,13 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
  "reason": null, "dropped_count": 0}
 ```
 
-- Send at most 8 chunks and the last 6 messages of `history`.
-- The same checks as `synthesize` apply.
-- If nothing supports an answer: `"answer": null, "reason": "not_supported"`, and both lists are empty.
+- `question`: 1–1000 characters, not blank. `chunks`: at most 8, unique `chunk_id`s, the best match first (PHP's search for the question; contract §4 `/v1/embed` gives the query vector). `history`: at most 6 messages, oldest first, `role` is `user` or `assistant`, each at most 4,000 characters. Anything else gets 422.
+- `chunks` may be empty (the search found nothing). The result is then "not supported" at once, with no LLM call.
+- The same checks as `synthesize` apply (§6.4), with the same single retry when more than 30% of the items fail. Findings and interpretations map to the same shapes as there; `chunk_id`s are the ones sent.
+- `answer` (at most 1,500 characters, in `language`) is kept only if at least one finding passes. Otherwise, or if the model says the excerpts don't answer the question (also for small talk and general-knowledge questions): `"answer": null, "reason": "not_supported"`, both lists empty. `dropped_count` still says how many items failed.
+- `history` is context only (what "it" refers to), never evidence: each message is cut to 1,000 characters in the prompt, and earlier answers can't be quoted.
+- If every LLM provider fails, the job **fails** with `provider_unavailable`, so PHP can say "try again" rather than "not supported".
+- Prompt version `chat@1`. ❓ Question 13: the revised plan (§4) cuts F15, so nothing calls this yet.
 
 ## 7. Questions for PHP
 
@@ -469,6 +473,8 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 11. Scanned PDFs are OCR'd up to their first 30 pages (§6.1). OK?
 12. New in v0.6, `synthesize` chunk choice (§6.4): can PHP pick a theme's 12 chunks from results-type sections, and leave out introduction and literature-review chunks when a source has results? `chunks.section_kind` is already stored. In the B6 evaluation, every rejected theme finding that quoted background was another paper's result (`docs/ai-evaluation.md`).
 
+13. New in v0.7: `chat_answer` (§6.8) is implemented, though the revised plan (§4) cuts F15 Chat. If chat comes back after the demo, PHP needs: `chat_threads`/`chat_messages` (spec §10), `GET/POST /projects/{id}/chat`, the search for the top 8 chunks, the quota (one AI request per question), and the evidence re-check before saving. Nothing to do now.
+
 ## 8. Changelog
 
 | Version | Date | Change |
@@ -479,3 +485,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |
 | 0.5 | 2026-12-03 | B5: OCR for `images` and scanned PDFs (rules, fallback, 30-page cap ❓); `images` input `title`/`citation` ❓; `resolved_kind: "images"`; `gap_report` implemented with its counts, evidence checks and limits |
 | 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. ❓ Question 12: which chunks PHP sends to `synthesize`. Prompt versions `methods@2` and `synthesize@3`. No change to any payload or result. |
+| 0.7 | 2026-12-04 | B6 stretch: `chat_answer` implemented (§6.8): limits, empty `chunks`, when the answer is "not supported", `provider_unavailable`, prompt `chat@1`. ❓ Question 13: F15 is cut in the revised plan. |

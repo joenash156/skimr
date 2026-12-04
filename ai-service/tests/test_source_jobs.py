@@ -28,6 +28,7 @@ from app.schemas.sources import CompareMethodsResult, ExtractSourceResult
 
 from .conftest import TEST_SECRET, signed_headers
 from .fakes import PDFS, FakeEmbedder, FakeProvider, fake_services, json_response
+from .ocr_support import tesseract_available
 
 EXPECTED: dict[str, dict[str, Any]] = json.loads(
     (PDFS / "expected.json").read_text(encoding="utf-8")
@@ -162,15 +163,26 @@ def test_every_fixture_pdf_returns_a_valid_result(
     api: TestClient, name: str, embedder: FakeEmbedder
 ) -> None:
     expected = EXPECTED[name]
+    if expected["needs_ocr"] and not tesseract_available():
+        pytest.skip("Tesseract is not installed (CI and Docker have it)")
     view = run_job(api, "extract_source", pdf_payload(name, expected["language"]))
     assert view["status"] == "succeeded", view
     assert view["progress"] == 100
     result = ExtractSourceResult.model_validate(view["result"])  # the contract's shape
 
     if expected["needs_ocr"]:
-        # Scanned: OCR comes in B5. Until then the source is unreadable, not a failed job.
-        assert (result.status, result.error_code) == ("unreadable", "ocr_unreadable")
-        assert result.chunks == [] and view["usage"] == []
+        # Scanned: every page is read with OCR and the source becomes searchable (B5).
+        assert result.status == "ready" and result.error_code is None
+        assert result.resolved_kind == "pdf"
+        assert result.ocr.used is True
+        assert [p.ordinal for p in result.ocr.pages] == list(range(1, expected["page_count"] + 1))
+        assert all(p.engine == "tesseract" for p in result.ocr.pages)
+        assert result.ocr.mean_confidence is not None and result.ocr.mean_confidence >= 0.6
+        assert view["usage"] == []  # no fallback: ocr_fallback_allowed is false
+        text = " ".join(" ".join(c.text.split()) for c in result.chunks)
+        for phrase in expected["ocr_must_contain"]:
+            assert phrase in text, phrase
+        assert all(1 <= c.page <= expected["page_count"] for c in result.chunks)
         return
 
     assert result.status == "ready" and result.error_code is None
@@ -293,7 +305,8 @@ def test_falls_back_to_groq_when_gemini_is_rate_limited(
     ("change", "field"),
     [
         ({"language": "de"}, "payload.language"),
-        ({"input": {"kind": "images", "file_urls": ["https://x"]}}, "payload.input: Input tag"),
+        ({"input": {"kind": "video", "file_urls": ["https://x"]}}, "payload.input: Input tag"),
+        ({"input": {"kind": "images", "file_urls": []}}, "payload.input.file_urls"),
         ({"input": {"kind": "url", "url": "https://example.org"}}, "payload.input.upload_params"),
         ({"input": {"kind": "pdf"}}, "payload.input.file_url"),
         ({"extra": True}, "payload.extra"),
@@ -367,7 +380,7 @@ def test_compare_methods_bad_payloads(api: TestClient, change: dict[str, Any]) -
 
 
 def test_unknown_job_types_still_get_422(api: TestClient) -> None:
-    response = submit(api, "gap_report", {})
+    response = submit(api, "chat_answer", {})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "unknown_job_type"
 

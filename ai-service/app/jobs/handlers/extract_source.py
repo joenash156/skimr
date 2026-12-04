@@ -1,4 +1,4 @@
-"""``extract_source`` (contract 6.1; brief B2 for ``pdf``, B4 for the other kinds).
+"""``extract_source`` (contract 6.1; brief B2 ``pdf``, B4 links and text, B5 OCR).
 
 pdf: download -> read + structure -> metadata lookup -> chunk -> embed -> methods (LLM).
 url: fetch through the SSRF guard (``app/pipeline/intake/url.py``). A PDF is uploaded
@@ -7,6 +7,8 @@ extracted text is uploaded as a ``text/plain`` snapshot and handled as a text do
 text: pasted text, cleaned and split into paragraphs; typed citation details win.
 discovered: the open-access PDF if ``pdf_url`` gives one, otherwise the abstract
 (``abstract_only``).
+images, and PDFs without a text layer (scans): OCR one page at a time
+(``app/pipeline/intake/images.py``), then handled as a text document with page numbers.
 
 Progress: fetch/download 10, extract 30, embed 60, LLM 90, done 100.
 
@@ -19,14 +21,29 @@ with ``methods_status: "failed"``, so PHP can fill the methods in later with
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from app.jobs.runner import Handler, JobContext, JobFailure
 from app.llm.router import ProviderUnavailable
 from app.pipeline.chunk import Chunk, chunk_sections
-from app.pipeline.extract import extract_pdf, section_texts
+from app.pipeline.extract import (
+    detect_language,
+    extract_pdf,
+    find_doi,
+    section_texts,
+    split_references,
+)
 from app.pipeline.intake.document import TextDocument
 from app.pipeline.intake.download import DownloadError, download
+from app.pipeline.intake.images import (
+    MAX_FALLBACK_PAGES,
+    MAX_SCANNED_PAGES,
+    OcrPages,
+    image_loader,
+    ocr_pages,
+    scanned_pdf_pages,
+)
 from app.pipeline.intake.pdf import PdfError, read_pdf
 from app.pipeline.intake.text import TextUnreadable, parse_text
 from app.pipeline.intake.url import PdfFound, Unusable, intake_discovered, intake_url
@@ -38,7 +55,9 @@ from app.schemas.sources import (
     Citation,
     ExtractSourcePayload,
     ExtractSourceResult,
+    ImagesInput,
     MethodsStatus,
+    OcrInfo,
     OrdinalEvidence,
     OrdinalFinding,
     OrdinalMethods,
@@ -48,6 +67,8 @@ from app.schemas.sources import (
     TextInput,
 )
 from app.services import Services
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 
 def _unreadable(
@@ -108,6 +129,7 @@ def make_extract_source(services: Services) -> Handler:
         references: list[Reference],
         uploaded_public_id: str | None = None,
         snapshot_public_id: str | None = None,
+        ocr: OcrInfo | None = None,
     ) -> dict[str, Any]:
         """Embed and extract methods (progress 30 -> 60 -> 90), then build the result."""
         ctx.set_progress(30)
@@ -135,6 +157,7 @@ def make_extract_source(services: Services) -> Handler:
             snapshot_public_id=snapshot_public_id,
             prompt_version=outcome.prompt_version if outcome is not None else None,
             metadata=metadata,
+            ocr=ocr or OcrInfo(),
             sections=sections,
             chunks=[
                 ResultChunk(
@@ -154,12 +177,59 @@ def make_extract_source(services: Services) -> Handler:
         )
         return result.model_dump(mode="json")
 
+    def ocr_progress(ctx: JobContext, total: int) -> Callable[[int], None]:
+        """OCR is the slow step: progress moves from 10 to 29 as pages are read."""
+        return lambda done: ctx.set_progress(10 + min(19, done * 20 // max(total, 1)))
+
+    def from_ocr(
+        ctx: JobContext,
+        language: Language,
+        pages: OcrPages,
+        metadata: SourceMetadata,
+        *,
+        resolved_kind: ResolvedKind,
+        look_up_doi: bool,
+        uploaded_public_id: str | None = None,
+    ) -> dict[str, Any]:
+        for record in pages.usage:
+            ctx.add_usage(record)
+        info = OcrInfo(used=True, mean_confidence=pages.mean_confidence, pages=pages.pages)
+        if pages.unreadable:
+            result = ExtractSourceResult(
+                status="unreadable",
+                error_code="ocr_unreadable",
+                resolved_kind=resolved_kind,
+                metadata=metadata,
+                ocr=info,
+            )
+            return result.model_dump(mode="json")
+        if look_up_doi and not metadata.doi:
+            first_pages = "\n".join(p.text for p in pages.pages[:2])
+            doi = find_doi(first_pages)
+            if doi:
+                found = services.metadata.lookup(doi)
+                metadata = merge(metadata, found).model_copy(update={"doi": doi})
+        document = pages.document(metadata)
+        language_found = detect_language(document.text) or metadata.language
+        document.metadata = metadata.model_copy(update={"language": language_found})
+        return from_document(
+            ctx,
+            language,
+            document,
+            status="ready",
+            resolved_kind=resolved_kind,
+            uploaded_public_id=uploaded_public_id,
+            ocr=info,
+        )
+
     def from_pdf(
         ctx: JobContext,
         language: Language,
         data: bytes,
         known: SourceMetadata | None = None,
         uploaded_public_id: str | None = None,
+        *,
+        fallback_pages: int = 0,
     ) -> dict[str, Any]:
         """A PDF's bytes to a result. ``known``: metadata already looked up (url, discovered)."""
         try:
@@ -173,8 +243,25 @@ def make_extract_source(services: Services) -> Handler:
                 update={"doi": known.doi or metadata.doi, "url": known.url}
             )
         if doc.needs_ocr:
-            # Scanned PDF: OCR arrives in B5. Until then it can't be read.
-            return _unreadable("ocr_unreadable", metadata)
+            # A scan: every page is rendered and read with OCR, one at a time.
+            total = min(doc.page_count, MAX_SCANNED_PAGES)
+            del doc
+            pages = ocr_pages(
+                scanned_pdf_pages(data),
+                language,
+                services.router,
+                fallback_pages,
+                ocr_progress(ctx, total),
+            )
+            return from_ocr(
+                ctx,
+                language,
+                pages,
+                metadata,
+                resolved_kind="pdf",
+                look_up_doi=known is None,
+                uploaded_public_id=uploaded_public_id,
+            )
         if known is None and metadata.doi:
             metadata = merge(metadata, services.metadata.lookup(metadata.doi))
         if metadata.language is None:
@@ -204,11 +291,18 @@ def make_extract_source(services: Services) -> Handler:
         status: SourceStatus,
         resolved_kind: ResolvedKind,
         snapshot_public_id: str | None = None,
+        uploaded_public_id: str | None = None,
+        ocr: OcrInfo | None = None,
     ) -> dict[str, Any]:
         metadata = document.metadata
         if metadata.language is None:
             metadata = metadata.model_copy(update={"language": language})
-        chunks = chunk_sections(document.section_texts())
+        # As for PDFs, a "References" section becomes references[], not chunks.
+        texts = document.section_texts()
+        chunks = chunk_sections(s for s in texts if s.kind != "references")
+        references = split_references(
+            [p for s in texts if s.kind == "references" for _, p in s.pieces]
+        )
         if not chunks and status != "abstract_only":
             return _unreadable("empty_text", metadata, resolved_kind)
         return finish(
@@ -219,15 +313,57 @@ def make_extract_source(services: Services) -> Handler:
             resolved_kind=resolved_kind,
             metadata=metadata,
             sections=document.section_list(),
-            references=[],
+            references=references,
             snapshot_public_id=snapshot_public_id,
+            uploaded_public_id=uploaded_public_id,
+            ocr=ocr,
         )
 
     def from_found_pdf(
-        ctx: JobContext, language: Language, found: PdfFound, params: UploadParams
+        ctx: JobContext,
+        language: Language,
+        found: PdfFound,
+        params: UploadParams,
+        fallback_pages: int,
     ) -> dict[str, Any]:
         public_id = _upload(services, params, found.data, "source.pdf", "application/pdf")
-        return from_pdf(ctx, language, found.data, found.metadata, public_id)
+        return from_pdf(
+            ctx, language, found.data, found.metadata, public_id, fallback_pages=fallback_pages
+        )
+
+    def from_images(
+        ctx: JobContext, language: Language, images: ImagesInput, fallback_pages: int
+    ) -> dict[str, Any]:
+        typed = _typed_metadata(images.citation)
+        metadata = typed.model_copy(
+            update={"title": images.title or typed.title, "page_count": len(images.file_urls)}
+        )
+        if typed.doi:
+            found = services.metadata.lookup(typed.doi) or SourceMetadata()
+            metadata = merge(found, metadata).model_copy(update={"doi": typed.doi})
+
+        def fetch(url: str) -> Callable[[], bytes]:
+            return lambda: download(services.http, url, max_bytes=MAX_IMAGE_BYTES)
+
+        loaders = [
+            (ordinal, image_loader(fetch(url)))
+            for ordinal, url in enumerate(images.file_urls, start=1)
+        ]
+        try:
+            pages = ocr_pages(
+                loaders,
+                language,
+                services.router,
+                fallback_pages,
+                ocr_progress(ctx, len(loaders)),
+            )
+        except DownloadError as exc:
+            if exc.code == "file_too_large":
+                return _unreadable(exc.code, metadata, "images")
+            raise JobFailure("download_failed", exc.message) from exc
+        return from_ocr(
+            ctx, language, pages, metadata, resolved_kind="images", look_up_doi=not typed.doi
+        )
 
     def from_text(ctx: JobContext, language: Language, text_input: TextInput) -> dict[str, Any]:
         typed = _typed_metadata(text_input.citation)
@@ -249,9 +385,13 @@ def make_extract_source(services: Services) -> Handler:
         request = ExtractSourcePayload.model_validate(payload)
         language = request.language
         source = request.input
+        fallback = MAX_FALLBACK_PAGES if request.ocr_fallback_allowed else 0
 
         if source.kind == "text":
             return from_text(ctx, language, source)
+
+        if source.kind == "images":
+            return from_images(ctx, language, source, fallback)
 
         if source.kind == "pdf":
             try:
@@ -261,13 +401,13 @@ def make_extract_source(services: Services) -> Handler:
                     return _unreadable(exc.code, SourceMetadata())
                 raise JobFailure("download_failed", exc.message) from exc
             ctx.set_progress(10)
-            return from_pdf(ctx, language, data)
+            return from_pdf(ctx, language, data, fallback_pages=fallback)
 
         if source.kind == "discovered":
             found = intake_discovered(services.http, source.work, source.pdf_url, services.resolve)
             ctx.set_progress(10)
             if isinstance(found, PdfFound):
-                return from_found_pdf(ctx, language, found, source.upload_params)
+                return from_found_pdf(ctx, language, found, source.upload_params, fallback)
             return from_document(
                 ctx, language, found, status="abstract_only", resolved_kind="abstract"
             )
@@ -281,7 +421,7 @@ def make_extract_source(services: Services) -> Handler:
                 outcome.metadata = SourceMetadata(url=source.url)
             else:
                 outcome.metadata = outcome.metadata.model_copy(update={"url": source.url})
-            return from_found_pdf(ctx, language, outcome, source.upload_params)
+            return from_found_pdf(ctx, language, outcome, source.upload_params, fallback)
         page = outcome.page
         snapshot = page.text.encode("utf-8")
         snapshot_id = _upload(

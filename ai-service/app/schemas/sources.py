@@ -1,7 +1,7 @@
 """``extract_source`` and ``compare_methods`` payloads and results (contract 6.1, 6.2).
 
 Payloads are strict (unknown fields are rejected with 422). ``input`` is a union on
-``kind``: ``pdf`` (B2), ``url``, ``text`` and ``discovered`` (B4); ``images`` arrives in B5.
+``kind``: ``pdf`` (B2), ``url``, ``text`` and ``discovered`` (B4), ``images`` (B5).
 """
 
 from __future__ import annotations
@@ -19,11 +19,12 @@ from app.schemas.extract import (
     Section,
     SectionKind,
     SourceMetadata,
+    WorkType,
 )
 
 SourceStatus = Literal["ready", "unreadable", "abstract_only"]
 MethodsStatus = Literal["ok", "not_found", "failed"]
-ResolvedKind = Literal["pdf", "web_page", "text", "abstract"]
+ResolvedKind = Literal["pdf", "images", "web_page", "text", "abstract"]
 
 
 class _Strict(BaseModel):
@@ -53,6 +54,8 @@ class Citation(_Strict):
     publisher: str | None = Field(default=None, max_length=500)
     doi: str | None = Field(default=None, max_length=300)
     url: str | None = Field(default=None, max_length=2048)
+    work_type: WorkType | None = None
+    page_range: str | None = Field(default=None, max_length=50)
 
 
 class TextInput(_Strict):
@@ -64,6 +67,15 @@ class TextInput(_Strict):
     citation: Citation | None = None
 
 
+class ImagesInput(_Strict):
+    kind: Literal["images"]
+    file_urls: list[Annotated[str, Field(min_length=8, max_length=4096)]] = Field(
+        min_length=1, max_length=20
+    )  # in page order
+    title: str | None = Field(default=None, max_length=500)
+    citation: Citation | None = None
+
+
 class DiscoveredInput(_Strict):
     kind: Literal["discovered"]
     work: dict[str, Any]
@@ -72,7 +84,7 @@ class DiscoveredInput(_Strict):
 
 
 SourceInput = Annotated[
-    PdfInput | UrlInput | TextInput | DiscoveredInput, Field(discriminator="kind")
+    PdfInput | ImagesInput | UrlInput | TextInput | DiscoveredInput, Field(discriminator="kind")
 ]
 
 
@@ -80,7 +92,7 @@ class ExtractSourcePayload(_Strict):
     source_uuid: str = Field(min_length=1, max_length=64)
     language: Language
     ocr_fallback_allowed: bool = False
-    input: SourceInput  # B5 adds "images"
+    input: SourceInput
 
 
 class OcrPage(BaseModel):

@@ -20,6 +20,14 @@ class LLMReply:
     tokens_out: int
 
 
+@dataclass(frozen=True)
+class ImagePart:
+    """An image sent with the prompt (OCR fallback). Only providers with ``reads_images``."""
+
+    data: bytes
+    mime_type: str
+
+
 class ProviderError(Exception):
     """A failed call. ``outcome`` decides the usage record; the message never holds secrets."""
 
@@ -43,9 +51,15 @@ def outcome_for_status(status: int | None) -> Outcome:
 class Provider(Protocol):
     name: str
     model: str
+    reads_images: bool
 
     def generate_json(
-        self, system: str, user: str, json_schema: dict[str, Any], max_tokens: int
+        self,
+        system: str,
+        user: str,
+        json_schema: dict[str, Any],
+        max_tokens: int,
+        image: ImagePart | None = None,
     ) -> LLMReply:
         """One call asking for JSON matching ``json_schema``. Raises ``ProviderError``."""
         ...

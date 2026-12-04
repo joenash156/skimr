@@ -13,6 +13,7 @@ Empty text is ``empty_text``; over 50,000 characters is ``text_too_long`` (spec 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from app.pipeline.extract import detect_language, heading_kind
 from app.pipeline.intake.document import DocSection, TextDocument
@@ -49,8 +50,8 @@ def _is_heading(block: list[str]) -> bool:
     )
 
 
-def parse_text(title: str, text: str, metadata: SourceMetadata) -> TextDocument:
-    """Sections of pasted text. Raises ``TextUnreadable``."""
+def text_blocks(text: str) -> list[list[str]]:
+    """Clean, non-empty lines grouped by blank lines."""
     normalised = text.replace("\r\n", "\n").replace("\r", "\n")
     blocks = []
     for raw in _BLANK_LINES.split(normalised):
@@ -58,18 +59,31 @@ def parse_text(title: str, text: str, metadata: SourceMetadata) -> TextDocument:
         lines = [line for line in lines if line]
         if lines:
             blocks.append(lines)
+    return blocks
+
+
+def build_sections(pages: Sequence[tuple[int, list[list[str]]]]) -> list[DocSection]:
+    """Sections from (page number, blocks) in page order: known headings start sections."""
+    sections = [DocSection("body", "")]
+    for page, blocks in pages:
+        for block in blocks:
+            if _is_heading(block):
+                kind = heading_kind(block[0]) or "body"
+                sections.append(DocSection(kind, block[0][:200], first_page=page))
+            else:
+                sections[-1].add(_paragraph(block), page)
+    return sections
+
+
+def parse_text(title: str, text: str, metadata: SourceMetadata) -> TextDocument:
+    """Sections of pasted text. Raises ``TextUnreadable``."""
+    blocks = text_blocks(text)
     if not blocks:
         raise TextUnreadable("empty_text")
     if sum(len(line) for block in blocks for line in block) > MAX_TEXT_CHARS:
         raise TextUnreadable("text_too_long")
 
-    sections = [DocSection("body", "")]
-    for block in blocks:
-        if _is_heading(block):
-            sections.append(DocSection(heading_kind(block[0]) or "body", block[0][:200]))
-        else:
-            sections[-1].paragraphs.append(_paragraph(block))
-    document = TextDocument(sections, metadata)
+    document = TextDocument(build_sections([(1, blocks)]), metadata)
     if not document.body_chars:
         raise TextUnreadable("empty_text")  # only headings
     language = detect_language(document.text) or metadata.language

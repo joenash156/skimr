@@ -24,7 +24,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     # glibc: fewer per-thread arenas, and hand freed memory back to the OS (512 MB limit).
     MALLOC_ARENA_MAX=2 \
     MALLOC_TRIM_THRESHOLD_=131072 \
-    MALLOC_MMAP_THRESHOLD_=131072
+    MALLOC_MMAP_THRESHOLD_=131072 \
+    # Tesseract: one thread (less memory, and Render gives us a fraction of one CPU).
+    OMP_THREAD_LIMIT=1
 
 # Tesseract is a program, not a Python package (spec 8). eng ships with tesseract-ocr.
 RUN apt-get update \

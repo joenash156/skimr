@@ -13,6 +13,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.jobs.handlers import build_handlers
+from app.jobs.store import JobStore
 from app.llm.base import LLMReply, ProviderError
 from app.llm.router import LLMRouter, ProviderUnavailable
 from app.pipeline.cited_by import CitedByClient
@@ -21,10 +22,12 @@ from app.schemas.sources import ExtractSourcePayload
 from app.services import Services
 from app.tools import evaluate
 from app.tools.evaluate import (
+    CHAT_QUESTIONS,
     EVAL_IP,
     FILES_HOST,
     PAGES_HOST,
     PROJECTS,
+    ChatQuestion,
     Finding,
     FixtureTransport,
     JobRun,
@@ -32,13 +35,18 @@ from app.tools.evaluate import (
     Project,
     SourceRun,
     SourceSpec,
+    chat_payload,
     eval_resolver,
+    extract_sources,
+    run_chat,
     run_project,
     sample_findings,
     score_file,
     source_payload,
     theme_chunks,
+    top_chunks,
     word_accuracy,
+    write_chat_review,
     write_review,
 )
 from tests.fakes import FakeEmbedder, FakeProvider
@@ -422,3 +430,72 @@ def test_check_reports_why_a_provider_failed() -> None:
     lines.clear()
     assert evaluate.check_providers([failing, FakeProvider("groq", ["{}"])], lines.append)
     assert lines[1] == "groq (fake-model): ok"
+
+
+# ---------------------------------------------------------------- chat (F15)
+
+
+def test_chat_questions_name_real_projects() -> None:
+    assert set(CHAT_QUESTIONS) <= {p.name for p in PROJECTS}
+    for questions in CHAT_QUESTIONS.values():
+        assert not questions[0].follow_up
+        assert {q.expect for q in questions} == {"answer", "not_supported"}
+
+
+def test_top_chunks_are_the_closest_across_sources() -> None:
+    a = source_with(1, {0: [1.0, 0.0], 1: [0.0, 1.0]})
+    b = source_with(2, {0: [0.9, 0.1], 1: [0.5, 0.5]})
+    picked = top_chunks([a, b], [1.0, 0.0], size=3)
+    assert [(s.source_id, o) for s, o in picked] == [(1, 0), (2, 0), (2, 1)]
+
+
+def test_chat_payload_is_valid_and_keeps_the_last_6_messages() -> None:
+    from app.schemas.chat import ChatAnswerPayload
+
+    source = source_with(3, {0: [1.0], 1: [0.5]})
+    history = [{"role": "user", "text": f"m{i}"} for i in range(9)]
+    payload = chat_payload("en", "Why?", [(source, 1)], history)
+    parsed = ChatAnswerPayload.model_validate(payload)
+    assert [c.chunk_id for c in parsed.chunks] == [3001]
+    assert [m.text for m in parsed.history] == ["m3", "m4", "m5", "m6", "m7", "m8"]
+
+
+def chat_llm(system: str, user: str) -> str:
+    """Like ``fake_llm``, and answers every question except one about capitals."""
+    reply: dict[str, Any] = json.loads(fake_llm(system, user))
+    if "<question>" in user:
+        question = user.split("<question>")[1]
+        reply["answer"] = None if "capital" in question.casefold() else "An answer."
+    return json.dumps(reply)
+
+
+def test_run_chat_end_to_end(tmp_path: Path) -> None:
+    provider = FakeProvider("gemini", [chat_llm])
+    services = offline_services(provider)
+    handlers = build_handlers(services)
+    run = extract_sources(JobStore(), handlers, SMALL, FIXTURES, lambda _: None)
+    questions = [
+        ChatQuestion("What holds small firms back?", "answer"),
+        ChatQuestion("And which of those matter most?", "answer", follow_up=True),
+        ChatQuestion("What is the capital of France?", "not_supported"),
+        ChatQuestion("Who sells the cheapest phones?", "not_supported"),  # the fake answers it
+    ]
+    log: list[str] = []
+    turns = run_chat(handlers, services.embedder.embed, run, questions, log.append)
+
+    assert [t.outcome for t in turns] == ["answer", "answer", "not_supported", "answer"]
+    assert [t.as_expected for t in turns] == [True, True, True, False]
+    assert all(len(t.chunks) == 8 for t in turns)
+    asked = [user for _, user in provider.calls if "<question>" in user]
+    assert "Conversation so far" not in asked[0]
+    assert '<history_message role="assistant">An answer.</history_message>' in asked[1]
+    assert "Conversation so far" not in asked[2]  # a new question starts a new thread
+    assert len(log) == 4
+
+    write_chat_review(run, turns, tmp_path)
+    review = (tmp_path / "chat-review.md").read_text(encoding="utf-8")
+    assert "3 of 4 questions answered or refused as expected." in review
+    assert "EXPECTED not_supported" in review
+    assert "NOT VERIFIED" not in review
+    dump = json.loads((tmp_path / "chat.json").read_text(encoding="utf-8"))
+    assert dump[2]["result"]["reason"] == "not_supported"

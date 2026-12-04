@@ -10,6 +10,7 @@ How good are Skimr's findings and OCR? This file records the method, the results
 | Tilted photos (one landscape, EXIF rotation) | at least 80% | Pending: photos |
 | Peak memory on Render | under 450 MB | 439 MiB in Docker with `--memory=512m` (B5); Render not measured yet |
 | Cold start on Render | measured before the demo | Pending |
+| Chat (F15 stretch): answers only what the sources support, refuses the rest | every answerable question answered with verified findings; every off-topic one "not supported" | Pending: first run (section 8) |
 
 ## 1. Sample projects
 
@@ -61,6 +62,12 @@ docker run --rm -v "${PWD}\.env:/srv/.env:ro" -v "${PWD}\tests\fixtures:/fixture
 
 # 4. Cold start: leave the Render service idle for 15+ minutes first.
 docker run --rm skimr-ai:b6 python -m app.tools.evaluate coldstart https://<service>.onrender.com
+
+# 5. Chat (F15 stretch): 7 questions on en-pdfs and fr-es (about 10 minutes; extraction runs
+#    first, then one chat_answer per question). Then read eval-out\<project>\chat-review.md.
+docker run --rm -v "${PWD}\.env:/srv/.env:ro" -v "${PWD}\tests\fixtures:/fixtures:ro" `
+  -v "${PWD}\eval-out:/out" skimr-ai:b6 `
+  python -m app.tools.evaluate chat --fixtures /fixtures --out /out
 ```
 
 `eval-out/` holds fixture text and model output. The tool writes a `.gitignore` into it, so it is never committed. Only the tables below are kept. Use `--project mixed` to rerun a single project.
@@ -190,3 +197,15 @@ The day before the demo:
 | Measured | First `/health` (cold) | Second (warm) |
 | --- | --- | --- |
 | | | |
+
+## 8. Results: chat (F15 stretch)
+
+`chat_answer` (contract §6.8) is built, though the revised plan cuts F15 for the demo, so this only shows that it holds the evidence rule. The tool does PHP's part: it embeds each question, sends the 8 closest chunks of the project, and sends the conversation so far with a follow-up question. Questions are in `CHAT_QUESTIONS` (`app/tools/evaluate.py`): answerable ones, a follow-up that only makes sense with the history, one on-topic question the sources can't answer (SMEs in Japan), and off-topic ones (general knowledge, a poem) that must come back "not supported".
+
+For each answer, check that it says only what its findings say, and that every finding is exact and relevant (the same marks as section 4).
+
+*Pending: first run (section 3, step 5).*
+
+| Project | Question | Expected | Got | Findings kept / dropped | Answer only says what its findings say |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |

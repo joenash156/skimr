@@ -1,0 +1,357 @@
+"""The B6 evaluation tool (``app/tools/evaluate.py``), offline: fake LLM, fake embedder."""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from app.jobs.handlers import build_handlers
+from app.llm.base import LLMReply, ProviderError
+from app.llm.router import LLMRouter
+from app.pipeline.cited_by import CitedByClient
+from app.pipeline.metadata import MetadataClient
+from app.schemas.sources import ExtractSourcePayload
+from app.services import Services
+from app.tools import evaluate
+from app.tools.evaluate import (
+    EVAL_IP,
+    FILES_HOST,
+    PAGES_HOST,
+    PROJECTS,
+    Finding,
+    FixtureTransport,
+    JobRun,
+    PacedProvider,
+    Project,
+    SourceRun,
+    SourceSpec,
+    eval_resolver,
+    run_project,
+    sample_findings,
+    score_file,
+    source_payload,
+    theme_chunks,
+    word_accuracy,
+    write_review,
+)
+from tests.fakes import FakeEmbedder, FakeProvider
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+# ---------------------------------------------------------------- word accuracy
+
+
+def test_word_accuracy_counts_expected_words_read_in_order() -> None:
+    expected = "Financial constraints are the two primary barriers."
+    assert word_accuracy(expected, expected) == 1.0
+    assert word_accuracy(expected, "Financial constraints are the two barriers") == pytest.approx(
+        6 / 7
+    )
+    assert word_accuracy(expected, "") == 0.0
+    assert word_accuracy("", "anything") == 1.0
+
+
+def test_word_accuracy_ignores_reading_order_but_counts_repeats() -> None:
+    expected = "main text here. side note"
+    assert word_accuracy(expected, "side note main text here") == 1.0
+    assert word_accuracy("AI and AI", "AI and al") == pytest.approx(2 / 3)
+
+
+def test_word_accuracy_ignores_case_punctuation_and_line_break_hyphens() -> None:
+    expected = "outdated techno" + chr(0xAD) + " logical infrastructures, (2020)"
+    assert word_accuracy(expected, "Outdated techno-\nlogical infrastructures 2020") == 1.0
+
+
+def test_word_accuracy_of_the_photo_sheets_against_themselves() -> None:
+    _, sheets = evaluate.photo_sets(FIXTURES)
+    for sheet in sheets:
+        assert word_accuracy(sheet["text"], sheet["text"]) == 1.0
+
+
+# ---------------------------------------------------------------- fake hosts
+
+
+def transport(real: list[httpx.Request] | None = None) -> FixtureTransport:
+    seen = real if real is not None else []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(404)
+
+    return FixtureTransport(FIXTURES, httpx.MockTransport(handler))
+
+
+def test_transport_serves_fixture_files() -> None:
+    with httpx.Client(transport=transport()) as client:
+        response = client.get(f"https://{FILES_HOST}/web/article.html")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html"
+    assert b"Ghanaian SMEs" in response.content
+
+
+def test_transport_uses_the_host_header_as_the_ssrf_guard_sends_it() -> None:
+    with httpx.Client(transport=transport()) as client:
+        response = client.get(f"https://{EVAL_IP}/web/blog.html", headers={"Host": PAGES_HOST})
+    assert response.status_code == 200
+
+
+def test_transport_never_serves_files_outside_the_fixtures() -> None:
+    with httpx.Client(transport=transport()) as client:
+        assert client.get(f"https://{FILES_HOST}/../conftest.py").status_code == 404
+        assert client.get(f"https://{FILES_HOST}/%2E%2E/conftest.py").status_code == 404
+        assert client.get(f"https://{FILES_HOST}/pdfs/nope.pdf").status_code == 404
+
+
+def test_transport_fakes_cloudinary_and_passes_the_rest_on() -> None:
+    real: list[httpx.Request] = []
+    with httpx.Client(transport=transport(real)) as client:
+        upload = client.post("https://api.cloudinary.com/v1_1/x/raw/upload", data={"a": "b"})
+        client.get("https://api.openalex.org/works/doi:10.1/x")
+    assert upload.json() == {"public_id": "skimr-eval/upload-1"}
+    assert [r.url.host for r in real] == ["api.openalex.org"]
+
+
+def test_resolver_makes_only_the_fake_hosts_public() -> None:
+    assert eval_resolver(FILES_HOST, 443) == [EVAL_IP]
+    assert eval_resolver(PAGES_HOST, 443) == [EVAL_IP]
+
+
+def test_every_sample_payload_is_valid() -> None:
+    kinds = set()
+    for project in PROJECTS:
+        for spec in project.sources:
+            kinds.add(spec.kind)
+            ExtractSourcePayload.model_validate(source_payload(spec, FIXTURES))
+    assert kinds == {"pdf", "url", "text", "images"}  # the mixed project has every kind
+
+
+def test_three_projects_and_the_pasted_text_is_long_enough() -> None:
+    assert len(PROJECTS) == 3
+    text_spec = next(s for p in PROJECTS for s in p.sources if s.kind == "text")
+    text = source_payload(text_spec, FIXTURES)["input"]["text"]
+    assert 2_000 < len(text) <= 50_000
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def source_with(source_id: int, vectors: dict[int, list[float]]) -> SourceRun:
+    source = SourceRun(source_id, SourceSpec("pdf", ("x.pdf",), "en"), JobRun({}, None, 0, []))
+    source.vectors = vectors
+    source.chunks = {o: f"chunk {o}" for o in vectors}
+    return source
+
+
+def test_theme_chunks_take_turns_between_sources_and_stop_at_the_limit() -> None:
+    a = source_with(1, {o: [1.0, 0.1 * o] for o in range(10)})
+    b = source_with(2, {o: [1.0, -0.1 * o] for o in range(3)})
+    picked = theme_chunks([a, b], limit=8)
+    assert len(picked) == 8
+    assert [s.source_id for s, _ in picked[:6]] == [1, 2, 1, 2, 1, 2]
+    assert {s.source_id for s, _ in picked[6:]} == {1}  # b has run out
+
+
+def finding(n: int) -> Finding:
+    return Finding(f"S1-K{n}", "key_finding", 1, "Paper", "", f"F{n}", "q", "q")
+
+
+def test_sample_is_repeatable_capped_and_in_order() -> None:
+    findings = [finding(n) for n in range(50)]
+    first = sample_findings(findings, 20, seed=6)
+    assert first == sample_findings(findings, 20, seed=6)
+    assert len(first) == 20
+    assert [findings.index(f) for f in first] == sorted(findings.index(f) for f in first)
+    assert len(sample_findings(findings[:5], 20, seed=6)) == 5
+
+
+# ---------------------------------------------------------------- scoring
+
+
+def write_marks(path: Path, marks: list[tuple[str, str]]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(evaluate.REVIEW_COLUMNS)
+        for i, (exact, relevant) in enumerate(marks):
+            writer.writerow(
+                [f"S1-K{i}", "key_finding", "P", "", "t", "q", "y", exact, relevant, ""]
+            )
+    return path
+
+
+def test_score_counts_findings_that_are_both_exact_and_relevant(tmp_path: Path) -> None:
+    path = write_marks(
+        tmp_path / "en" / "review.csv", [("y", "y"), ("Yes", "n"), ("n", "y"), ("", "y")]
+    )
+    score = score_file(path)
+    assert (score.name, score.reviewed, score.exact, score.relevant, score.both) == (
+        "en",
+        3,
+        2,
+        2,
+        1,
+    )
+    assert score.unreviewed == 1
+
+
+def test_score_command_passes_only_at_95_percent_with_everything_marked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = write_marks(tmp_path / "a" / "review.csv", [("y", "y")] * 20)
+    assert evaluate.main(["score", str(good)]) == 0
+    assert "| **All** | 20 | 100% | 100% | 100% |" in capsys.readouterr().out
+
+    one_off = write_marks(tmp_path / "b" / "review.csv", [("y", "y")] * 19 + [("n", "y")])
+    assert evaluate.main(["score", str(good), str(one_off)]) == 0  # 39 of 40 = 97.5%
+
+    unmarked = write_marks(tmp_path / "c" / "review.csv", [("y", "y")] * 19 + [("", "")])
+    assert evaluate.main(["score", str(unmarked)]) == 1
+    assert "1 findings not marked yet" in capsys.readouterr().out
+
+    bad = write_marks(tmp_path / "d" / "review.csv", [("y", "y")] * 18 + [("n", "n")] * 2)
+    assert evaluate.main(["score", str(bad)]) == 1  # 90%
+
+
+# ---------------------------------------------------------------- a whole project, offline
+
+_EXCERPT = re.compile(
+    r'<source_excerpt (chunk_ordinal|chunk_id)="(\d+)"[^>]*>\n(.*?)\n</source_excerpt>', re.S
+)
+
+
+def fake_llm(system: str, user: str) -> str:
+    """Quotes the first words of the first excerpt it is shown, so every check passes."""
+    if "<theme number=" in user:
+        count = user.count("<theme number=")
+        themes = [
+            {"theme": n, "name": f"Topic {n}", "description": "One line."}
+            for n in range(1, count + 1)
+        ]
+        return json.dumps({"themes": themes})
+    match = _EXCERPT.search(user)
+    if match is None:
+        return json.dumps({"gaps": []})
+    field, ref, text = match.group(1), int(match.group(2)), match.group(3)
+    quote = " ".join(text.split()[:8])
+    if field == "chunk_ordinal":
+        found = {"text": "A key finding.", "chunk_ordinal": ref, "quote": quote}
+        return json.dumps({"methods_described": True, "findings": [found]})
+    found = {"key": "f1", "text": "A theme finding.", "chunk_id": ref, "quote": quote}
+    return json.dumps({"findings": [found], "interpretations": []})
+
+
+def offline_services(provider: FakeProvider | None) -> Services:
+    http = httpx.Client(transport=transport(), max_redirects=3)
+    return Services(
+        http=http,
+        embedder=FakeEmbedder(),
+        router=LLMRouter([provider] if provider else []),
+        metadata=MetadataClient(http),
+        cited_by=CitedByClient(http),
+        resolve=eval_resolver,
+    )
+
+
+SMALL = Project(
+    name="small",
+    language="en",
+    research_question="What holds small firms back?",
+    sources=(
+        SourceSpec("pdf", ("pdfs/05-en-mixed-small-micro-enterprises-ethiopia.pdf",), "en"),
+        SourceSpec("url", ("web/report.html",), "en"),
+        SourceSpec("url", ("web/article.html",), "en"),
+        SourceSpec("images", ("images/not-taken/sheet-1.jpg",), "en", title="Photos"),
+    ),
+)
+
+
+def test_run_project_end_to_end(tmp_path: Path) -> None:
+    services = offline_services(FakeProvider("gemini", [fake_llm]))
+    log: list[str] = []
+    run = run_project(build_handlers(services), SMALL, FIXTURES, log.append)
+
+    assert [s.result["status"] for s in run.sources] == ["ready", "ready", "ready"]
+    assert run.skipped == ["images images/not-taken/sheet-1.jpg: file not there yet"]
+    assert {s.result["resolved_kind"] for s in run.sources} == {"pdf", "web_page"}
+    assert set(run.jobs) == {"cluster_project", "synthesize", "gap_report"}
+    assert all(job.error is None for job in run.jobs.values())
+    kinds = {f.kind for f in run.findings}
+    assert kinds == {"key_finding", "synthesis"}
+    assert all(f.verified for f in run.findings)
+    assert any("cluster_project: " in line for line in log)
+
+    out = tmp_path / "out"
+    evaluate.prepare_out(out)
+    sample = sample_findings(run.findings, 20, seed=6)
+    write_review(run, sample, out / "small")
+    assert (out / ".gitignore").read_text(encoding="utf-8") == "*\n"
+    review = (out / "small" / "review.md").read_text(encoding="utf-8")
+    assert "Research question: What holds small firms back?" in review
+    with (out / "small" / "review.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == len(sample)
+    assert {r["quote_verified"] for r in rows} == {"y"}
+    summary: dict[str, Any] = json.loads((out / "small" / "run.json").read_text(encoding="utf-8"))
+    assert summary["usage"]["gemini"]["calls"] >= 5
+    assert "chunks" not in summary["sources"][0]["result"]  # no source text or vectors kept
+
+
+def test_run_project_keeps_going_when_every_provider_is_down() -> None:
+    services = offline_services(None)
+    run = run_project(build_handlers(services), SMALL, FIXTURES, lambda _: None)
+    # The news article has no Methods section, so it never asks the LLM.
+    assert [s.result["methods_status"] for s in run.sources] == ["failed", "failed", "not_found"]
+    assert all(s.result["status"] == "ready" for s in run.sources)
+    assert run.jobs["cluster_project"].error is not None
+    assert run.jobs["cluster_project"].error.startswith("provider_unavailable")
+    assert run.findings == []
+
+
+# ---------------------------------------------------------------- pacing
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.slept: list[float] = []
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(round(seconds, 1))
+        self.now += seconds
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_paced_provider_spaces_calls_and_retries_a_rate_limit_once() -> None:
+    clock = Clock()
+    inner = FakeProvider(
+        "gemini",
+        ["{}", ProviderError("rate_limited", "429"), "{}", ProviderError("rate_limited", "429")],
+    )
+    paced = PacedProvider(inner, gap=7, sleep=clock.sleep, clock=clock)
+    assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
+    assert clock.slept == []  # the first call never waits
+    clock.now += 2
+    assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
+    assert clock.slept == [5.0, 60.0]  # 7 s after the last call, then the rate-limit wait
+    assert len(inner.calls) == 3
+    with pytest.raises(ProviderError):  # a second rate limit in a row is passed on
+        paced.generate_json("s", "u", {}, 10)
+
+
+def test_paced_provider_passes_other_errors_straight_on() -> None:
+    clock = Clock()
+    inner = FakeProvider("groq", [ProviderError("server_error", "503")])
+    paced = PacedProvider(inner, gap=0, sleep=clock.sleep, clock=clock)
+    with pytest.raises(ProviderError):
+        paced.generate_json("s", "u", {}, 10)
+    assert len(inner.calls) == 1
+    assert paced.reads_images is False

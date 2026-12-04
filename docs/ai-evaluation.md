@@ -10,7 +10,7 @@ How good are Skimr's findings and OCR? This file records the method, the results
 | Tilted photos (one landscape, EXIF rotation) | at least 80% | Pending: photos |
 | Peak memory on Render | under 450 MB | 439 MiB in Docker with `--memory=512m` (B5); Render not measured yet |
 | Cold start on Render | measured before the demo | Pending |
-| Chat (F15 stretch): answers only what the sources support, refuses the rest | every answerable question answered with verified findings; every off-topic one "not supported" | Run 1: 7 of 7 answered or refused as expected, but only 6 of 17 findings exact and relevant (35%). Run 2 pending (section 8) |
+| Chat (F15 stretch): answers only what the sources support, refuses the rest | every answerable question answered with verified findings; every off-topic one "not supported" | Run 2: 7 of 7 answered or refused as expected; 14 of 16 findings exact and relevant (88%, up from 35%) (section 8) |
 
 ## 1. Sample projects
 
@@ -165,8 +165,8 @@ Every prompt change bumps its `PROMPT_VERSION` (PHP's cache keys use it) and is 
 
 | Date | Prompt | Version | Change | Because of | Score before → after |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-04 | `chat` | chat@2 | The `synthesize@3` rules: a finding is the source's own result, not other works, background, definitions, theory or hypotheses (unless the question asks for them, then the text names who says it); a hypothesis stays a hypothesis; interpretations and the answer claim no more agreement than the findings show | Chat run 1: 11 of 17 findings quoted literature reviews, definitions by other authors or a hypothesis | 35% → run 2 |
-| 2026-12-04 | chat chunk choice (eval tool; contract §7 question 13) | n/a | At most 3 chunks per source; introduction and literature review left out when a source has results-type chunks | Chat run 1: en Q1's 8 closest chunks were mostly S2's literature review | 35% → run 2 |
+| 2026-12-04 | `chat` | chat@2 | The `synthesize@3` rules: a finding is the source's own result, not other works, background, definitions, theory or hypotheses (unless the question asks for them, then the text names who says it); a hypothesis stays a hypothesis; interpretations and the answer claim no more agreement than the findings show | Chat run 1: 11 of 17 findings quoted literature reviews, definitions by other authors or a hypothesis | 35% → 88% |
+| 2026-12-04 | chat chunk choice (eval tool; contract §7 question 13) | n/a | At most 3 chunks per source; introduction and literature review left out when a source has results-type chunks | Chat run 1: en Q1's 8 closest chunks were mostly S2's literature review | 35% → 88% |
 | 2026-12-04 | every prompt (the JSON schema sent with it) | unchanged | Every key in the schema is required; nullable keys stay nullable (`app/llm/router.py`, `json_schema_for`) | Run 1: in 7 of 9 methods replies Gemini filled every `value` and left out `chunk_ordinal` and `quote`, which the schema marked optional, so the evidence check dropped them. Where quotes were given, 25 of 27 verified. | not scored yet |
 | 2026-12-04 | `synthesize` | synthesize@3 | The output-language rule is repeated as the last line of the request ("Write every text in French, even when the excerpts are in another language") | fr-es run 1: all theme findings in Spanish | fr-es 92% → 93%, all in French |
 | 2026-12-04 | theme chunk choice (eval tool; contract §7 question 12) | n/a | Introduction and literature review left out when a source has a results-type chunk (they were only ranked last) | Run 3: T2-F3, T2-F4 | 85% → 95% |
@@ -224,3 +224,20 @@ All 7 questions came back as expected, and no quote failed the evidence check. B
 Q3 took 105 s only because Gemini answered 503 ("high demand") three times; the tool waited and retried.
 
 Changes for run 2: prompt `chat@2` and the chunk choice (section 5).
+
+### Run 2 (chat@2, at most 3 chunks per source, background left out)
+
+| Project | Question | Expected → got | Findings exact and relevant | What failed |
+| --- | --- | --- | --- | --- |
+| en-pdfs | What holds back technology adoption in small firms? | answer → answer | 4 of 5 | f1 still quotes a sentence citing another paper ([53]). The answer says "your sources" although all five findings are from S4 |
+| en-pdfs | Which of those are about skills? (follow-up) | answer → answer | 5 of 5 | |
+| en-pdfs | How does social media use relate to SME performance? | answer → answer | 1 of 1 | (the hypothesis and the "research consistently" interpretation are gone; the answer says "one of your sources") |
+| en-pdfs | What did these studies find about SMEs in Japan? | not supported → not supported | n/a | |
+| en-pdfs | What is the capital of France? | not supported → not supported | n/a | |
+| fr-es | Comment les PME utilisent-elles le marketing digital ? | answer → answer | 4 of 5 | f4 adds "at the start of a pandemic", which its quote doesn't say. Findings now from two sources (S3, S4), with their survey percentages instead of other authors' definitions |
+| fr-es | Écris-moi un poème sur la mer. | not supported → not supported | n/a | |
+| **Total** | | **7 of 7** | **14 of 16 (88%)** | |
+
+Run 2's extraction of S4 lost its methods and key findings to a Gemini outage (503, then unreachable); chat was not affected, since it reads the chunks.
+
+Not done, as F15 is cut for the demo: the remaining failures are the two B6 already knows (a quote citing other work, a text adding context). If chat comes back, the next step is a program check rather than prompt wording: drop a finding whose quote carries a citation marker ("[53]", "(Mensah, 2020)") unless the question asks what other studies say.

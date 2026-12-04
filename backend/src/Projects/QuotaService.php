@@ -4,61 +4,59 @@ declare(strict_types=1);
 
 namespace App\Projects;
 
-use App\Shared\Clock\Clock;
 use App\Shared\Exception\QuotaExceededException;
-use Doctrine\DBAL\Connection;
+use App\Users\User;
 
 final class QuotaService
 {
     public function __construct(
-        private readonly Connection $db,
-        private readonly Clock $clock,
+        private readonly UsageRepository $usage,
     ) {
     }
 
-    public function assertSourceAllowed(int $userId, int $projectId): void
+    public function assert(User $user, string $kind, ?Project $project = null, int $amount = 0): void
     {
-        $projectCount = (int) $this->db->fetchOne(
-            'SELECT COUNT(*) FROM sources WHERE project_id = ?',
-            [$projectId],
-        );
-        if ($projectCount >= 30) {
-            throw new QuotaExceededException(86400);
-        }
-
-        $userCount = (int) $this->db->fetchOne(
-            'SELECT COUNT(*) FROM sources WHERE added_by = ?',
-            [$userId],
-        );
-        if ($userCount >= 100) {
-            throw new QuotaExceededException(86400);
+        $counters = $this->usage->countersFor($user);
+        switch ($kind) {
+            case 'source':
+                if ($project === null) {
+                    throw new \InvalidArgumentException('A project is required for the source quota.');
+                }
+                if (
+                    $this->usage->sourceCountForProject($user, $project) >= 30
+                    || $this->usage->sourceCountForUser($user) >= 100
+                    || $this->usage->storageBytesForUser($user) + $amount > 209715200
+                ) {
+                    throw new QuotaExceededException(86400);
+                }
+                return;
+            case 'storage':
+                if ($this->usage->storageBytesForUser($user) + $amount > 209715200) {
+                    throw new QuotaExceededException(86400);
+                }
+                return;
+            case 'ai_requests':
+                if ($counters['ai_requests'] >= 40) {
+                    throw new QuotaExceededException(86400);
+                }
+                return;
+            case 'links_added':
+                if ($counters['links_added'] >= 30) {
+                    throw new QuotaExceededException(86400);
+                }
+                return;
+            case 'ocr_fallback_pages':
+                if ($counters['ocr_fallback_pages'] >= 10) {
+                    throw new QuotaExceededException(86400);
+                }
+                return;
+            default:
+                throw new \InvalidArgumentException('Unknown quota kind.');
         }
     }
 
-    public function assertLinkAllowed(int $userId): void
+    public function increment(User $user, string $column, int $amount = 1): void
     {
-        $day = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d');
-        $count = (int) $this->db->fetchOne(
-            'SELECT links_added FROM usage_counters WHERE user_id = ? AND day = ?',
-            [$userId, $day],
-        );
-        if ($count >= 30) {
-            throw new QuotaExceededException(3600);
-        }
-    }
-
-    public function increment(int $userId, string $column, int $amount = 1): void
-    {
-        if (!in_array($column, ['ai_requests', 'chat_messages', 'links_added', 'ocr_fallback_pages', 'bytes_uploaded'], true)) {
-            throw new \InvalidArgumentException('Unknown usage counter.');
-        }
-
-        $day = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d');
-        $this->db->executeStatement(
-            'INSERT INTO usage_counters (user_id, day, ' . $column . ')
-             VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE ' . $column . ' = ' . $column . ' + VALUES(' . $column . ')',
-            [$userId, $day, $amount],
-        );
+        $this->usage->increment($user, $column, $amount);
     }
 }

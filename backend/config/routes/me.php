@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Security\Middleware\AuthMiddleware;
+use App\Projects\UsageController;
 use App\Users\Http\MeController;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
@@ -24,5 +25,6 @@ return static function (App $app): void {
         $me->delete('', [MeController::class, 'delete']);
         $me->post('/password', [MeController::class, 'changePassword']);
         $me->post('/email', [MeController::class, 'changeEmail']);
+        $me->get('/usage', [UsageController::class, 'show']);
     })->add(AuthMiddleware::class);
 };

@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "duplicate": "Este PDF ya está en este proyecto.",
+    "type": {
+      "unsupported": "Por ahora solo se pueden subir archivos PDF."
+    },
+    "pdf": {
+      "invalid": "Elige un archivo PDF válido.",
+      "too_large": "El PDF debe pesar 10 MB o menos."
+    },
+    "retry": {
+      "not_available": "Solo se pueden reintentar las fuentes fallidas o ilegibles.",
+      "file_missing": "El archivo de origen ya no está disponible."
+    },
+    "error": {
+      "invalid_pdf": "Este archivo no es un PDF válido.",
+      "encrypted_pdf": "Este PDF está protegido con contraseña y no se puede leer.",
+      "file_too_large": "Este PDF es demasiado grande para procesarlo.",
+      "ocr_unreadable": "No se pudo leer el texto de este PDF.",
+      "empty_text": "No se encontró texto legible en este PDF.",
+      "timed_out": "El procesamiento tardó demasiado. Inténtalo de nuevo.",
+      "ai_unavailable": "El servicio de procesamiento no está disponible temporalmente.",
+      "job_lost": "El procesamiento se interrumpió. Inténtalo de nuevo.",
+      "invalid_result": "No se pudo guardar el resultado del procesamiento.",
+      "unreadable": "No se pudo leer esta fuente."
+    }
+  }
+}

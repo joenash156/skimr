@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Ai\AiServiceClient;
+use App\Ai\Http\AiController;
+use App\Ai\Http\JobController;
+use App\Ai\JobService;
 use App\Shared\Clock\Clock;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -12,7 +15,12 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
+use function DI\autowire;
+
 return [
+    JobService::class => autowire(),
+    JobController::class => autowire(),
+    AiController::class => autowire(),
     AiServiceClient::class => static function (ContainerInterface $container): AiServiceClient {
         /** @var array{ai_service: array{url: string, secret: ?string}} $settings */
         $settings = $container->get('settings');

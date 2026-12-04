@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Projects;
 
 use App\Shared\Clock\Clock;
+use App\Users\User;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 
@@ -16,15 +17,32 @@ final class ProjectRepository
     ) {
     }
 
-    public function findByUuid(string $uuid): ?Project
+    public function findByUuid(string $uuid, ?int $viewerUserId = null): ?Project
     {
         if (!Uuid::isValid($uuid)) {
             return null;
         }
 
         $row = $this->db->fetchAssociative(
-            'SELECT * FROM projects WHERE uuid = :uuid AND deleted_at IS NULL',
-            ['uuid' => strtolower($uuid)],
+            'SELECT p.*,
+                CASE WHEN p.owner_id = :viewer THEN \'owner\' ELSE pm.role END AS member_role,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id) AS source_count,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'ready\') AS ready_count,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'processing\') AS processing_count
+             FROM projects p
+             LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = :viewer AND pm.status = \'accepted\'
+             WHERE p.uuid = :uuid AND p.deleted_at IS NULL',
+            ['uuid' => strtolower($uuid), 'viewer' => $viewerUserId ?? 0],
+        );
+
+        return $row === false ? null : Project::fromRow($row);
+    }
+
+    public function findById(int $id): ?Project
+    {
+        $row = $this->db->fetchAssociative(
+            'SELECT * FROM projects WHERE id = :id AND deleted_at IS NULL',
+            ['id' => $id],
         );
 
         return $row === false ? null : Project::fromRow($row);
@@ -33,37 +51,102 @@ final class ProjectRepository
     /**
      * @return array{items: list<Project>, total: int}
      */
-    public function findByOwner(int $ownerId, int $page, int $perPage, ?string $status): array
+    public function findForUser(
+        User $user,
+        int $page,
+        int $perPage,
+        string $status,
+        ?string $query,
+        string $sort,
+        string $scope,
+    ): array
     {
         $qb = $this->db->createQueryBuilder()
-            ->select('*')
-            ->from('projects')
-            ->where('owner_id = :owner')
-            ->andWhere('deleted_at IS NULL')
-            ->setParameter('owner', $ownerId)
-            ->orderBy('updated_at', 'DESC')
+            ->select(
+                'p.*',
+                'CASE WHEN p.owner_id = :user THEN \'owner\' ELSE pm.role END AS member_role',
+                '(SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id) AS source_count',
+                '(SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'ready\') AS ready_count',
+                '(SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'processing\') AS processing_count',
+            )
+            ->from('projects', 'p')
+            ->leftJoin('p', 'project_members', 'pm', 'pm.project_id = p.id AND pm.user_id = :user AND pm.status = \'accepted\'')
+            ->where('(p.owner_id = :user OR pm.user_id IS NOT NULL)')
+            ->andWhere('p.deleted_at IS NULL')
+            ->andWhere('p.status = :status')
+            ->setParameter('user', $user->id)
+            ->setParameter('status', $status);
+
+        if ($scope === 'mine') {
+            $qb->andWhere('p.owner_id = :user');
+        } elseif ($scope === 'shared') {
+            $qb->andWhere('pm.user_id IS NOT NULL');
+        }
+        if ($query !== null) {
+            $qb->andWhere('(p.title LIKE :query OR p.research_question LIKE :query)')
+                ->setParameter('query', '%' . addcslashes($query, '%_\\') . '%');
+        }
+
+        $sortColumn = match ($sort) {
+            'created' => 'p.created_at',
+            'title' => 'p.title',
+            default => 'p.updated_at',
+        };
+        $qb->orderBy($sortColumn, $sort === 'title' ? 'ASC' : 'DESC')
             ->setFirstResult(($page - 1) * $perPage)
             ->setMaxResults($perPage);
 
-        if ($status !== null) {
-            $qb->andWhere('status = :status')->setParameter('status', $status);
-        }
-
         $rows = $qb->fetchAllAssociative();
         $countQb = $this->db->createQueryBuilder()
-            ->select('COUNT(*)')
-            ->from('projects')
-            ->where('owner_id = :owner')
-            ->andWhere('deleted_at IS NULL')
-            ->setParameter('owner', $ownerId);
-        if ($status !== null) {
-            $countQb->andWhere('status = :status')->setParameter('status', $status);
+            ->select('COUNT(DISTINCT p.id)')
+            ->from('projects', 'p')
+            ->leftJoin('p', 'project_members', 'pm', 'pm.project_id = p.id AND pm.user_id = :user AND pm.status = \'accepted\'')
+            ->where('(p.owner_id = :user OR pm.user_id IS NOT NULL)')
+            ->andWhere('p.deleted_at IS NULL')
+            ->andWhere('p.status = :status')
+            ->setParameter('user', $user->id)
+            ->setParameter('status', $status);
+        if ($scope === 'mine') {
+            $countQb->andWhere('p.owner_id = :user');
+        } elseif ($scope === 'shared') {
+            $countQb->andWhere('pm.user_id IS NOT NULL');
+        }
+        if ($query !== null) {
+            $countQb->andWhere('(p.title LIKE :query OR p.research_question LIKE :query)')
+                ->setParameter('query', '%' . addcslashes($query, '%_\\') . '%');
         }
         $count = $countQb->fetchOne();
 
         return [
             'items' => array_map(static fn (array $row): Project => Project::fromRow($row), $rows),
             'total' => (int) $count,
+        ];
+    }
+
+    /**
+     * @return array{role: string, source_count: int, ready_count: int, processing_count: int}
+     */
+    public function summaryFor(Project $project, User $user): array
+    {
+        $row = $this->db->fetchAssociative(
+            'SELECT CASE WHEN p.owner_id = :user THEN \'owner\' ELSE pm.role END AS member_role,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id) AS source_count,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'ready\') AS ready_count,
+                (SELECT COUNT(*) FROM sources s WHERE s.project_id = p.id AND s.status = \'processing\') AS processing_count
+             FROM projects p
+             LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = :user AND pm.status = \'accepted\'
+             WHERE p.id = :project',
+            ['user' => $user->id, 'project' => $project->id],
+        );
+        if ($row === false) {
+            return ['role' => 'owner', 'source_count' => 0, 'ready_count' => 0, 'processing_count' => 0];
+        }
+
+        return [
+            'role' => (string) ($row['member_role'] ?? 'viewer'),
+            'source_count' => (int) $row['source_count'],
+            'ready_count' => (int) $row['ready_count'],
+            'processing_count' => (int) $row['processing_count'],
         ];
     }
 

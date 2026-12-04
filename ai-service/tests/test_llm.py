@@ -224,10 +224,12 @@ def test_gemini_success_and_request_shape() -> None:
     reply = gemini_with(handler).generate_json("system!", "user!", {"type": "object"}, 512)
     assert reply == LLMReply(text=ANSWER, model="gemini-2.5-flash", tokens_in=120, tokens_out=35)
     request = seen[0]
-    assert request.url.path.endswith("/models/gemini-flash-latest:generateContent")
+    # v1beta: the SDK's default (v1) has no "-latest" aliases and no JSON-schema output.
+    assert request.url.path == "/v1beta/models/gemini-flash-latest:generateContent"
     body = json.loads(request.content)
     assert body["generationConfig"]["responseMimeType"] == "application/json"
     assert body["generationConfig"]["maxOutputTokens"] == 512
+    assert body["generationConfig"]["responseJsonSchema"] == {"type": "object"}
     assert body["systemInstruction"]["parts"][0]["text"] == "system!"
     assert "g-test-key" not in str(request.url)  # the key goes in a header
 

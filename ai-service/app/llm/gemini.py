@@ -23,6 +23,10 @@ from app.llm.base import (
 )
 
 DEFAULT_MODEL = "gemini-flash-latest"
+# google-genai 3.x calls the stable v1 API by default, which has neither the
+# "-latest" model aliases nor JSON-schema output (response_json_schema): every call
+# was a 404. Both are on v1beta.
+API_VERSION = "v1beta"
 
 
 def _contents(user: str, image: ImagePart | None) -> Any:
@@ -44,6 +48,7 @@ class GeminiProvider:
     ) -> None:
         self.model = model
         options = types.HttpOptions(
+            api_version=API_VERSION,
             timeout=int(timeout * 1000),  # milliseconds; no SDK retries: the router falls back
             httpx_client=http_client,
         )

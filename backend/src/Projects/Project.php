@@ -20,6 +20,10 @@ final class Project
         public readonly string $status,
         public readonly \DateTimeImmutable $createdAt,
         public readonly \DateTimeImmutable $updatedAt,
+        public readonly string $memberRole = 'owner',
+        public readonly int $sourceCount = 0,
+        public readonly int $readyCount = 0,
+        public readonly int $processingCount = 0,
     ) {
     }
 
@@ -37,11 +41,19 @@ final class Project
             status: (string) $row['status'],
             createdAt: self::date($row['created_at']),
             updatedAt: self::date($row['updated_at']),
+            memberRole: (string) ($row['member_role'] ?? 'owner'),
+            sourceCount: (int) ($row['source_count'] ?? 0),
+            readyCount: (int) ($row['ready_count'] ?? 0),
+            processingCount: (int) ($row['processing_count'] ?? 0),
         );
     }
 
     /** @return array<string, mixed> */
-    public function toArray(): array
+    /**
+     * @param array{role?: string, source_count?: int, ready_count?: int, processing_count?: int}|null $summary
+     * @return array<string, mixed>
+     */
+    public function toArray(?array $summary = null): array
     {
         return [
             'id' => $this->uuid,
@@ -50,6 +62,10 @@ final class Project
             'discipline' => $this->discipline,
             'language' => $this->language,
             'status' => $this->status,
+            'role' => $summary['role'] ?? $this->memberRole,
+            'source_count' => $summary['source_count'] ?? $this->sourceCount,
+            'ready_count' => $summary['ready_count'] ?? $this->readyCount,
+            'processing_count' => $summary['processing_count'] ?? $this->processingCount,
             'created_at' => $this->createdAt->format(DATE_ATOM),
             'updated_at' => $this->updatedAt->format(DATE_ATOM),
         ];

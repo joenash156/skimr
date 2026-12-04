@@ -893,7 +893,7 @@ def ocr_table(results: Sequence[SheetResult]) -> str:
 # ---------------------------------------------------------------- command line
 
 
-def _services(fixtures: Path, pace: float = PACE_SECONDS) -> Any:
+def _services(fixtures: Path, pace: float = PACE_SECONDS) -> tuple[Any, list[Provider]]:
     """The service's real helpers, with the fixture hosts added to its HTTP client."""
     from pydantic import ValidationError
 
@@ -919,7 +919,7 @@ def _services(fixtures: Path, pace: float = PACE_SECONDS) -> Any:
         timeout=httpx.Timeout(30.0, connect=10.0),
     )
     resolver: Resolver = eval_resolver
-    return Services(
+    services = Services(
         http=http,
         embedder=FastEmbedder(),
         router=LLMRouter(providers),
@@ -927,12 +927,55 @@ def _services(fixtures: Path, pace: float = PACE_SECONDS) -> Any:
         cited_by=CitedByClient(http, settings.openalex_api_key, settings.semantic_scholar_api_key),
         resolve=resolver,
     )
+    return services, providers
 
 
 def _utf8_stdout() -> None:
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfigure):
         reconfigure(encoding="utf-8")
+
+
+_CHECK_SCHEMA = {
+    "type": "object",
+    "properties": {"ok": {"type": "boolean"}},
+    "required": ["ok"],
+}
+
+
+def describe_failure(exc: BaseException) -> str:
+    """Why a call failed, from the provider's own error (status and message, never a key)."""
+    cause = exc.__cause__
+    parts = [str(exc)]
+    if cause is not None:
+        status = getattr(cause, "status", None)
+        message = getattr(cause, "message", None) or str(cause)
+        parts.append(" ".join(str(x) for x in (status, message) if x))
+    return ": ".join(parts)[:500]
+
+
+def check_providers(providers: Sequence[Provider], log: Log = print) -> bool:
+    """One tiny call per provider. True if at least one answered."""
+    working = False
+    for provider in providers:
+        try:
+            provider.generate_json(
+                'Answer with JSON: {"ok": true}.', "Are you there?", _CHECK_SCHEMA, 50
+            )
+        except ProviderError as exc:
+            log(f"{provider.name} ({provider.model}): FAILED: {describe_failure(exc)}")
+        else:
+            working = True
+            log(f"{provider.name} ({provider.model}): ok")
+    return working
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    services, providers = _services(args.fixtures, pace=0)
+    try:
+        return 0 if check_providers(providers) else 1
+    finally:
+        services.close()
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
@@ -945,7 +988,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    services = _services(fixtures, args.pace)
+    services, providers = _services(fixtures, args.pace)
+    if not check_providers(providers):
+        services.close()
+        print("error: no LLM provider answered; fix the key or model above, then run again")
+        return 1
     prepare_out(args.out)
     try:
         handlers = build_handlers(services)
@@ -981,7 +1028,7 @@ def _cmd_score(args: argparse.Namespace) -> int:
 def _cmd_ocr(args: argparse.Namespace) -> int:
     router = None
     if not args.no_llm:
-        router = _services(args.fixtures).router
+        router = _services(args.fixtures)[0].router
     results = ocr_report(args.fixtures, router)
     if results:
         print()
@@ -1010,6 +1057,10 @@ def main(argv: list[str] | None = None) -> int:
         description="B6 evaluation tools (see docs/ai-evaluation.md).",
     )
     commands = parser.add_subparsers(dest="command", required=True)
+
+    check = commands.add_parser("check", help="one tiny call per LLM provider")
+    check.add_argument("--fixtures", type=Path, default=Path("tests/fixtures"))
+    check.set_defaults(func=_cmd_check)
 
     run = commands.add_parser("run", help="run the sample projects and write review sheets")
     run.add_argument("--fixtures", type=Path, default=Path("tests/fixtures"))

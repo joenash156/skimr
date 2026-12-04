@@ -355,3 +355,29 @@ def test_paced_provider_passes_other_errors_straight_on() -> None:
         paced.generate_json("s", "u", {}, 10)
     assert len(inner.calls) == 1
     assert paced.reads_images is False
+
+
+# ---------------------------------------------------------------- provider check
+
+
+def test_check_reports_why_a_provider_failed() -> None:
+    class Cause(Exception):
+        status = "INVALID_ARGUMENT"
+        message = "API key not valid. Please pass a valid API key."
+
+    def bad(system: str, user: str) -> str:
+        try:
+            raise Cause()
+        except Cause as cause:
+            raise ProviderError("error", "Gemini HTTP 400") from cause
+
+    lines: list[str] = []
+    failing = FakeProvider("gemini", [bad])
+    assert evaluate.check_providers([failing], lines.append) is False
+    assert lines == [
+        "gemini (fake-model): FAILED: Gemini HTTP 400: INVALID_ARGUMENT API key not valid. "
+        "Please pass a valid API key."
+    ]
+    lines.clear()
+    assert evaluate.check_providers([failing, FakeProvider("groq", ["{}"])], lines.append)
+    assert lines[1] == "groq (fake-model): ok"

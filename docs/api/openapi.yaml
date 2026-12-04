@@ -617,13 +617,8 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/ProjectInput'
-                - type: object
-                  properties:
-                    status: { type: string, enum: [active, archived] }
-              required: []
+            schema: { $ref: '#/components/schemas/ProjectUpdate' }
+            example: { status: archived }
       responses:
         '200':
           description: Updated.
@@ -1144,6 +1139,17 @@ components:
         research_question: { type: [string, 'null'], maxLength: 2000 }
         discipline: { type: [string, 'null'], maxLength: 160 }
         language: { $ref: '#/components/schemas/Locale' }
+
+    ProjectUpdate:
+      type: object
+      description: Every field is optional; send only what changes. A status-only body archives or restores.
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        research_question: { type: [string, 'null'], maxLength: 2000 }
+        discipline: { type: [string, 'null'], maxLength: 160 }
+        language: { $ref: '#/components/schemas/Locale' }
+        status: { type: string, enum: [active, archived], description: Owner only. }
 
     Project:
       type: object

@@ -10,7 +10,10 @@ import { meFixture, renderApp } from '@/test/renderApp';
 
 vi.mock('@marsidev/react-turnstile', () => import('@/test/turnstileMock'));
 
-beforeAll(() => loadTranslations(['common', 'auth']));
+beforeAll(() => loadTranslations(['common', 'auth', 'overview']));
+
+/** The Overview page greets the user by name (morning, afternoon or evening). */
+const OVERVIEW = /^Good (morning|afternoon|evening), Ama$/;
 beforeEach(async () => {
   tokenStore.clear();
   localStorage.clear();
@@ -71,7 +74,7 @@ describe('AppShell sidebar (brief B1 task 2)', () => {
   it('shows Admin only to admins and super admins', async () => {
     signedIn({ role: 'admin' });
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Overview' });
+    await screen.findByRole('heading', { level: 1, name: OVERVIEW });
     expect(within(sidebar()).getByRole('link', { name: 'Admin' })).toHaveAttribute(
       'href',
       '/admin',
@@ -125,7 +128,7 @@ describe('Topbar (spec 5.3, brief B1 task 5)', () => {
   it('saves the theme choice locally and to the account (PATCH /me)', async () => {
     const calls = signedIn({ theme: 'system' });
     const { user } = renderApp('/');
-    await screen.findByRole('heading', { name: 'Overview' });
+    await screen.findByRole('heading', { level: 1, name: OVERVIEW });
     const topbarTheme = first(screen.getAllByRole('group', { name: 'Theme' }));
     await user.click(within(topbarTheme).getByRole('radio', { name: 'Dark' }));
 
@@ -139,7 +142,7 @@ describe('Topbar (spec 5.3, brief B1 task 5)', () => {
   it("applies the account's saved theme after sign-in (users.theme)", async () => {
     signedIn({ theme: 'dark' });
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Overview' });
+    await screen.findByRole('heading', { level: 1, name: OVERVIEW });
     await waitFor(() => expect(document.documentElement).toHaveClass('dark'));
     expect(localStorage.getItem('theme')).toBe('dark');
   });
@@ -147,10 +150,15 @@ describe('Topbar (spec 5.3, brief B1 task 5)', () => {
   it('switches language and saves users.locale (spec 13)', async () => {
     const calls = signedIn();
     const { user } = renderApp('/');
-    await screen.findByRole('heading', { name: 'Overview' });
+    await screen.findByRole('heading', { level: 1, name: OVERVIEW });
     await user.click(first(screen.getAllByRole('button', { name: 'Language: English' })));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Français' }));
-    expect(await screen.findByRole('heading', { name: "Vue d'ensemble" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^(Bonjour|Bon après-midi|Bonsoir), Ama$/,
+      }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(calls).toContainEqual({ method: 'patch', url: '/me', body: { locale: 'fr' } }),
     );

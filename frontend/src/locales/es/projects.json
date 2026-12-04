@@ -1,0 +1,112 @@
+{
+  "list": {
+    "title": "Proyectos",
+    "description": "Cada proyecto es un espacio de investigación: sus fuentes, temas y síntesis.",
+    "new": "Nuevo proyecto",
+    "search": "Buscar proyectos",
+    "search_placeholder": "Buscar por título o pregunta de investigación",
+    "sort": "Ordenar por",
+    "sort_updated": "Última modificación",
+    "sort_created": "Más recientes",
+    "sort_title": "Título (A–Z)",
+    "status_label": "Mostrar",
+    "status_active": "Activos",
+    "status_archived": "Archivados",
+    "view_label": "Vista",
+    "view_cards": "Tarjetas",
+    "view_table": "Tabla",
+    "empty_title": "Todavía no hay proyectos",
+    "empty_body": "Crea un proyecto para tu pregunta de investigación y añade los artículos que quieres revisar.",
+    "empty_archived_title": "No hay proyectos archivados",
+    "empty_archived_body": "Los proyectos que archives aparecen aquí. Puedes restaurarlos cuando quieras.",
+    "no_results_title": "Ningún proyecto coincide con «{{query}}»",
+    "no_results_body": "Prueba una búsqueda más corta o bórrala para ver todos los proyectos.",
+    "clear_search": "Borrar búsqueda",
+    "load_failed": "No pudimos cargar tus proyectos.",
+    "page_status": "Página {{page}} de {{pages}}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "columns": {
+      "title": "Proyecto",
+      "sources": "Fuentes",
+      "role": "Tu rol",
+      "updated": "Modificado"
+    }
+  },
+  "card": {
+    "sources_one": "{{count}} fuente",
+    "sources_other": "{{count}} fuentes",
+    "ready": "{{count}} lista(s)",
+    "processing": "{{count}} en proceso",
+    "updated": "Modificado {{date}}",
+    "no_question": "Aún sin pregunta de investigación"
+  },
+  "role": {
+    "owner": "Propietario",
+    "editor": "Editor",
+    "viewer": "Lector"
+  },
+  "actions": {
+    "menu": "Acciones de {{title}}",
+    "open": "Abrir",
+    "edit": "Editar detalles",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "delete": "Eliminar"
+  },
+  "form": {
+    "create_title": "Nuevo proyecto",
+    "create_description": "Podrás cambiar estos datos más adelante.",
+    "edit_title": "Editar proyecto",
+    "title": "Título",
+    "title_placeholder": "p. ej., Adopción de IA en pymes de Ghana",
+    "question": "Pregunta de investigación",
+    "question_hint": "Skimr la usa para ordenar resultados y sugerir artículos.",
+    "discipline": "Disciplina",
+    "discipline_placeholder": "p. ej., Empresa, Salud pública",
+    "language": "Idioma de la revisión",
+    "language_hint": "El texto generado se escribe en este idioma; las citas se mantienen en su idioma original.",
+    "create": "Crear proyecto",
+    "save": "Guardar cambios"
+  },
+  "languages": {
+    "en": "Inglés",
+    "fr": "Francés",
+    "es": "Español"
+  },
+  "toast": {
+    "created": "Proyecto creado",
+    "saved": "Cambios guardados",
+    "archived": "Proyecto archivado",
+    "restored": "Proyecto restaurado",
+    "deleted": "Proyecto eliminado"
+  },
+  "delete": {
+    "title": "¿Eliminar «{{title}}»?",
+    "body": "Se elimina el proyecto con sus fuentes, temas y síntesis para todos los miembros. No se puede deshacer.",
+    "confirm": "Eliminar proyecto"
+  },
+  "workspace": {
+    "back": "Todos los proyectos",
+    "archived_notice": "Este proyecto está archivado. Restáuralo para añadir fuentes o ejecutar análisis.",
+    "viewer_notice": "Puedes ver este proyecto, pero no modificarlo.",
+    "not_found_title": "Proyecto no encontrado",
+    "not_found_body": "Puede que se haya eliminado o que ya no tengas acceso.",
+    "tabs_label": "Secciones del proyecto",
+    "warming": "Activando el servicio de IA. Tarda alrededor de un minuto tras un periodo de inactividad; puedes seguir trabajando.",
+    "tabs": {
+      "sources": "Fuentes",
+      "find": "Buscar fuentes",
+      "search": "Búsqueda",
+      "themes": "Temas",
+      "methods": "Métodos",
+      "synthesis": "Síntesis",
+      "citations": "Mapa de citas",
+      "gaps": "Vacíos",
+      "export": "Exportar",
+      "sharing": "Compartir"
+    },
+    "coming_title": "Próximamente",
+    "coming_body": "Esta parte del espacio de trabajo está en desarrollo. Mientras tanto, añade y procesa tus fuentes."
+  }
+}

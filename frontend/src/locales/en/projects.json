@@ -1,0 +1,112 @@
+{
+  "list": {
+    "title": "Projects",
+    "description": "Each project is a research workspace: its sources, themes and synthesis.",
+    "new": "New project",
+    "search": "Search projects",
+    "search_placeholder": "Search by title or research question",
+    "sort": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_created": "Newest",
+    "sort_title": "Title (A–Z)",
+    "status_label": "Show",
+    "status_active": "Active",
+    "status_archived": "Archived",
+    "view_label": "Layout",
+    "view_cards": "Cards",
+    "view_table": "Table",
+    "empty_title": "No projects yet",
+    "empty_body": "Create a project for your research question, then add the papers you want to review.",
+    "empty_archived_title": "No archived projects",
+    "empty_archived_body": "Projects you archive appear here. You can restore them at any time.",
+    "no_results_title": "No projects match “{{query}}”",
+    "no_results_body": "Try a shorter search, or clear it to see every project.",
+    "clear_search": "Clear search",
+    "load_failed": "We couldn't load your projects.",
+    "page_status": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next",
+    "columns": {
+      "title": "Project",
+      "sources": "Sources",
+      "role": "Your role",
+      "updated": "Updated"
+    }
+  },
+  "card": {
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "ready": "{{count}} ready",
+    "processing": "{{count}} processing",
+    "updated": "Updated {{date}}",
+    "no_question": "No research question yet"
+  },
+  "role": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "actions": {
+    "menu": "Actions for {{title}}",
+    "open": "Open",
+    "edit": "Edit details",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete"
+  },
+  "form": {
+    "create_title": "New project",
+    "create_description": "You can change these details later.",
+    "edit_title": "Edit project",
+    "title": "Title",
+    "title_placeholder": "e.g. AI adoption in Ghanaian SMEs",
+    "question": "Research question",
+    "question_hint": "Skimr uses it to rank search results and suggest papers.",
+    "discipline": "Discipline",
+    "discipline_placeholder": "e.g. Business, Public health",
+    "language": "Language of the review",
+    "language_hint": "Generated text is written in this language; quotes stay in their original language.",
+    "create": "Create project",
+    "save": "Save changes"
+  },
+  "languages": {
+    "en": "English",
+    "fr": "French",
+    "es": "Spanish"
+  },
+  "toast": {
+    "created": "Project created",
+    "saved": "Changes saved",
+    "archived": "Project archived",
+    "restored": "Project restored",
+    "deleted": "Project deleted"
+  },
+  "delete": {
+    "title": "Delete “{{title}}”?",
+    "body": "This deletes the project with its sources, themes and syntheses for every member. It can't be undone.",
+    "confirm": "Delete project"
+  },
+  "workspace": {
+    "back": "All projects",
+    "archived_notice": "This project is archived. Restore it to add sources or run analyses.",
+    "viewer_notice": "You can view this project, but not change it.",
+    "not_found_title": "Project not found",
+    "not_found_body": "It may have been deleted, or you no longer have access.",
+    "tabs_label": "Project sections",
+    "warming": "Waking up the AI service. This takes about a minute after a quiet spell; you can keep working.",
+    "tabs": {
+      "sources": "Sources",
+      "find": "Find sources",
+      "search": "Search",
+      "themes": "Themes",
+      "methods": "Methods",
+      "synthesis": "Synthesis",
+      "citations": "Citation map",
+      "gaps": "Gaps",
+      "export": "Export",
+      "sharing": "Sharing"
+    },
+    "coming_title": "Coming next",
+    "coming_body": "This part of the workspace is being built. Add and process your sources in the meantime."
+  }
+}

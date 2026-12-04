@@ -330,26 +330,27 @@ class Clock:
         return self.now
 
 
-def test_paced_provider_spaces_calls_and_retries_a_rate_limit_once() -> None:
+def test_paced_provider_spaces_calls_and_retries_rate_limits_and_overloads() -> None:
     clock = Clock()
-    inner = FakeProvider(
-        "gemini",
-        ["{}", ProviderError("rate_limited", "429"), "{}", ProviderError("rate_limited", "429")],
-    )
+    limited, busy = ProviderError("rate_limited", "429"), ProviderError("server_error", "503")
+    inner = FakeProvider("gemini", ["{}", limited, busy, "{}", busy, busy, busy, busy])
     paced = PacedProvider(inner, gap=7, sleep=clock.sleep, clock=clock)
     assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
     assert clock.slept == []  # the first call never waits
     clock.now += 2
     assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
-    assert clock.slept == [5.0, 60.0]  # 7 s after the last call, then the rate-limit wait
-    assert len(inner.calls) == 3
-    with pytest.raises(ProviderError):  # a second rate limit in a row is passed on
+    assert clock.slept == [5.0, 60.0, 30.0]  # the gap, then a rate limit, then an overload
+    assert len(inner.calls) == 4
+    clock.slept.clear()
+    with pytest.raises(ProviderError):  # still overloaded after 3 retries: passed on
         paced.generate_json("s", "u", {}, 10)
+    assert clock.slept == [7.0, 30.0, 30.0, 30.0]
+    assert len(inner.calls) == 8
 
 
 def test_paced_provider_passes_other_errors_straight_on() -> None:
     clock = Clock()
-    inner = FakeProvider("groq", [ProviderError("server_error", "503")])
+    inner = FakeProvider("groq", [ProviderError("error", "400")])
     paced = PacedProvider(inner, gap=0, sleep=clock.sleep, clock=clock)
     with pytest.raises(ProviderError):
         paced.generate_json("s", "u", {}, 10)

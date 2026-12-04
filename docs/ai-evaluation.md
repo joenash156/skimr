@@ -34,7 +34,7 @@ Each finding is marked twice:
 
 The **score** is the share that are both exact and relevant.
 
-The tool spaces LLM calls 7 seconds apart and retries once after a rate limit (`--pace`). Gemini's free tier allows about 10 calls a minute, and a rate limit says nothing about answer quality. The service itself doesn't do this: it falls back to Groq, and PHP retries the job.
+The tool spaces LLM calls 7 seconds apart (`--pace`), and retries a call up to 3 times after a rate limit (waiting 60 s) or a 503 "high demand" overload (waiting 30 s). Gemini's free tier allows about 10 calls a minute, and neither error says anything about answer quality. The service itself doesn't do this: it falls back to Groq, and PHP retries the job.
 
 **OCR accuracy** is the share of the sheet's words that Tesseract read, each counted as often as it occurs, ignoring case, punctuation and order (Tesseract may read a side column before the main text; that is a layout choice, not a misread word). The ground truth is each sheet's text layer from the source PDF (`tests/fixtures/images/expected.json`). A clean 200 DPI render of the three sheets scores 97–99.8% (`tests/test_photo_ocr.py` checks it in CI), which shows that the ground truth and the metric are sound.
 

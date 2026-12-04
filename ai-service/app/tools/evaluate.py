@@ -64,6 +64,8 @@ PASTED_PAGES = 4  # the "pasted text" source is the first pages of a PDF
 TARGET_SCORE = 0.95
 PACE_SECONDS = 7.0  # Gemini's free tier allows about 10 calls a minute
 RATE_LIMIT_WAIT_SECONDS = 60.0
+OVERLOAD_WAIT_SECONDS = 30.0  # Gemini's 503 "high demand" usually passes within minutes
+MAX_RETRIES = 3
 
 SourceKind = Literal["pdf", "url", "text", "images"]
 
@@ -239,8 +241,11 @@ def missing_files(spec: SourceSpec, fixtures: Path) -> list[str]:
 # ---------------------------------------------------------------- pacing
 
 
+_RETRY_WAITS = {"rate_limited": RATE_LIMIT_WAIT_SECONDS, "server_error": OVERLOAD_WAIT_SECONDS}
+
+
 class PacedProvider:
-    """A provider whose calls are spaced out, with one retry after a rate limit.
+    """A provider whose calls are spaced out, retried after a rate limit or an overload.
 
     Only for the evaluation: it runs many calls back to back on a free tier, and a rate
     limit says nothing about the quality of the answers being evaluated. (The service
@@ -271,7 +276,7 @@ class PacedProvider:
         max_tokens: int,
         image: ImagePart | None = None,
     ) -> LLMReply:
-        for attempt in (1, 2):
+        for attempt in range(MAX_RETRIES + 1):
             if self._last is not None:
                 wait = self._last + self.gap - self._clock()
                 if wait > 0:
@@ -282,10 +287,11 @@ class PacedProvider:
                 else:
                     reply = self.inner.generate_json(system, user, json_schema, max_tokens, image)
             except ProviderError as exc:
-                if exc.outcome != "rate_limited" or attempt == 2:
+                pause = _RETRY_WAITS.get(exc.outcome)
+                if pause is None or attempt == MAX_RETRIES:
                     self._last = self._clock()
                     raise
-                self._sleep(RATE_LIMIT_WAIT_SECONDS)
+                self._sleep(pause)
                 self._last = None  # that wait was long enough
                 continue
             self._last = self._clock()

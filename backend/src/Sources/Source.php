@@ -94,9 +94,9 @@ final class Source
     }
 
     /**
+     * @param array<string, mixed>|null $job
      * @return array<string, mixed>
      */
-    /** @param array<string, mixed>|null $job */
     public function toArray(?string $translatedError = null, ?array $job = null): array
     {
         return [

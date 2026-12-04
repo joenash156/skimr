@@ -243,9 +243,14 @@ final class CloudinaryService
         throw new InvalidArgumentException('Cloudinary public ID does not match a supported source asset.');
     }
 
+    /**
+     * Folders and names are [A-Za-z0-9_-]. Only the last segment may carry one
+     * known extension: Cloudinary returns raw assets as `.../file.pdf` or
+     * `.../snapshot.txt`, which downloadDetails() expects.
+     */
     private static function containsInvalidPath(string $path): bool
     {
         return preg_match('~(?:^|/)\.{1,2}(?:/|$)|[\x00-\x20\\\\?#]~', $path) === 1
-            || preg_match('~^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*$~', $path) !== 1;
+            || preg_match('~^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*(?:\.(?:pdf|txt))?$~', $path) !== 1;
     }
 }

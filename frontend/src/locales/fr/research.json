@@ -135,5 +135,34 @@
     "remove_title": "Supprimer cette note ?",
     "save": "Enregistrer",
     "saved": "Synthèse mise à jour"
+  },
+  "citations": {
+    "title": "Carte des citations",
+    "hint": "Chaque cercle est une source ; une flèche va d'une source vers une source qu'elle cite. Plus c'est grand, plus c'est cité dans le monde.",
+    "view_label": "Affichage",
+    "view_map": "Carte",
+    "view_table": "Tableau",
+    "running": "Mise en correspondance des références entre vos sources…",
+    "load_failed": "Impossible de charger la carte des citations.",
+    "empty_title": "Pas encore assez de sources",
+    "empty_body": "La carte apparaît dès que 2 sources au moins sont prêtes.",
+    "no_edges": "Aucune de vos sources ne cite encore les autres. Ajoutez des sources tirées de leurs références pour les relier.",
+    "most_cited": "Les plus citées ici",
+    "bridging": "Sources passerelles",
+    "cited_in_set_one": "Citée par {{count}} source ici",
+    "cited_in_set_other": "Citée par {{count}} sources ici",
+    "bridging_score": "Score passerelle {{percent}} %",
+    "none_yet": "Aucune pour l'instant.",
+    "map_label": "Carte des citations : {{nodes}} sources et {{edges}} citations. La vue tableau présente les mêmes données en texte.",
+    "map_failed": "La carte n'a pas pu s'afficher dans ce navigateur. Utilisez la vue tableau.",
+    "legend": "Thèmes",
+    "no_theme": "Sans thème",
+    "columns": {
+      "source": "Source",
+      "theme": "Thème",
+      "in_set": "Citée ici",
+      "worldwide": "Citée dans le monde",
+      "bridging": "Passerelle"
+    }
   }
 }

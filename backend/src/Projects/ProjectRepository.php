@@ -59,8 +59,7 @@ final class ProjectRepository
         ?string $query,
         string $sort,
         string $scope,
-    ): array
-    {
+    ): array {
         $qb = $this->db->createQueryBuilder()
             ->select(
                 'p.*',

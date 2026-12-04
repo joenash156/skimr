@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.3.0
+  version: 0.4.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -44,6 +44,8 @@ tags:
     description: Background AI jobs and the AI service's wake-up call.
   - name: Research
     description: Search, themes, methods and syntheses inside a project (F08-F11).
+  - name: Discovery
+    description: Find sources - suggested searches, paper search, citation chasing (F16, F21).
   - name: Public
     description: Endpoints used by the public website, no account needed (P5).
 security:
@@ -675,8 +677,10 @@ paths:
       tags: [Sources]
       summary: Add a source (owner or editor)
       description: |
-        R1 accepts `type=pdf` (multipart, one `file`, at most 10 MB, must start with `%PDF-`).
-        Links, pasted text and images follow in later batches and answer 422 until then.
+        `type=pdf`: multipart, one `file`, at most 10 MB, must start with `%PDF-`.
+        `type=url`: JSON; 30 links per user per day; a link that can't be read ends `unreadable`
+        with an `error_code` (`login_required`, `js_required`, `blocked`, `too_short`, `unsafe_url`, `fetch_failed`).
+        `type=text`: JSON; at most 50,000 characters. Images follow in R5 and answer 422 until then.
         The source starts as `processing` with an `extract_source` job; poll `GET /jobs/{jobId}`.
         Quotas (spec 6.6): 30 sources per project, 100 per user, 200 MB of storage.
       operationId: addSource
@@ -690,6 +694,14 @@ paths:
               properties:
                 type: { type: string, enum: [pdf] }
                 file: { type: string, format: binary, description: The PDF. }
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AddLinkSource'
+                - $ref: '#/components/schemas/AddTextSource'
+            examples:
+              link: { value: { type: url, url: 'https://doi.org/10.1234/abcd.5678' } }
+              text: { value: { type: text, title: Lecture notes on SME finance, text: '...' } }
       responses:
         '201':
           description: Created and queued for processing.
@@ -1075,6 +1087,198 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/sources/{sourceId}/references:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Discovery]
+      summary: Citation chasing - the works this source cites (OpenAlex, F21)
+      description: Empty when the source has no OpenAlex record. Works already in the project have `in_project` set.
+      operationId: getSourceReferences
+      responses:
+        '200':
+          description: The cited works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/cited-by:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Discovery]
+      summary: Citation chasing - newer works that cite this source (OpenAlex, F21)
+      operationId: getSourceCitedBy
+      responses:
+        '200':
+          description: The citing works, most cited first (at most 25).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/suggestions/queries:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Discovery]
+      summary: The latest suggested searches for this project (F21)
+      operationId: getQuerySuggestions
+      responses:
+        '200':
+          description: "`queries` is empty until the first run. Cached 7 days."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/QuerySuggestions' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Discovery]
+      summary: Suggest 5-8 searches from the research question and themes (owner or editor; uses 1 AI request)
+      operationId: suggestQueries
+      responses:
+        '202':
+          description: Started; poll the job, then GET the suggestions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`JOB_RUNNING`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /discover:
+    get:
+      tags: [Discovery]
+      summary: Search OpenAlex and Semantic Scholar for papers (F16)
+      description: |
+        Results are merged by DOI and cached 7 days. With `project_id`, they are ranked by meaning-similarity
+        to that project's research question (`relevance`) and marked `in_project` when already added.
+        Every result is a real database record; the AI never invents a paper.
+      operationId: discover
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 300 }
+        - name: project_id
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: open_access
+          in: query
+          description: Only works with a free full text.
+          schema: { type: boolean, default: false }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 5, default: 1 } }
+      responses:
+        '200':
+          description: Up to 20 works per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: "`DISCOVERY_UNAVAILABLE`: OpenAlex and Semantic Scholar both failed. Try again shortly."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /projects/{projectId}/discover/add:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Discovery]
+      summary: Add a found work as a source (owner or editor)
+      description: |
+        Open-access works are fetched with their PDF (`job` runs `extract_source`). Others become
+        `abstract_only` sources straight away (`job` is null). Same quotas as any source.
+      operationId: addDiscoveredWork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [openalex_id]
+              properties:
+                openalex_id: { type: string, pattern: '^W[0-9]{1,12}$', example: W4391234567 }
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`DUPLICATE_SOURCE`: this work is already in the project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/citations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The citation graph of the project's sources (F13)
+      description: |
+        Starts `citation_analysis` when sources changed since the last run (`job`); the graph is
+        the last finished one meanwhile. Nodes are sources; an edge means `source` cites `target`.
+      operationId: getCitationGraph
+      responses:
+        '200':
+          description: The graph.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CitationGraph' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /jobs/{jobId}:
     parameters:
@@ -1723,6 +1927,92 @@ components:
           properties:
             op: { const: remove }
             key: { type: integer, minimum: 0 }
+
+    AddLinkSource:
+      type: object
+      required: [type, url]
+      properties:
+        type: { const: url }
+        url: { type: string, maxLength: 2048, description: "An http(s) link, a DOI (`doi:10.x/y` or `https://doi.org/...`) or an arXiv link." }
+
+    AddTextSource:
+      type: object
+      required: [type, title, text]
+      properties:
+        type: { const: text }
+        title: { type: string, minLength: 1, maxLength: 500 }
+        text: { type: string, minLength: 1, maxLength: 50000 }
+        authors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'], minimum: 1000, maximum: 2100 }
+        publisher: { type: [string, 'null'], maxLength: 300 }
+        url: { type: [string, 'null'], maxLength: 2048 }
+
+    Work:
+      type: object
+      description: A paper from OpenAlex or Semantic Scholar (never invented).
+      required: [openalex_id, doi, title, authors, year, venue, cited_by_count, open_access, abstract, relevance, in_project]
+      properties:
+        openalex_id: { type: [string, 'null'], example: W4391234567 }
+        doi: { type: [string, 'null'] }
+        title: { type: string }
+        authors: { type: array, items: { type: string }, description: "Display names, at most 10." }
+        year: { type: [integer, 'null'] }
+        venue: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0 }
+        open_access: { type: boolean, description: A free full text (PDF) is available. }
+        abstract: { type: [string, 'null'] }
+        relevance: { type: [number, 'null'], minimum: 0, maximum: 1, description: "Similarity to the project's research question (with `project_id`)." }
+        in_project: { type: boolean }
+        url: { type: [string, 'null'], format: uri, description: The landing page. }
+
+    QuerySuggestions:
+      type: object
+      required: [queries, generated_at, job]
+      properties:
+        queries: { type: array, maxItems: 8, items: { type: string } }
+        generated_at: { type: [string, 'null'], format: date-time }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+
+    CitationNode:
+      type: object
+      required: [id, title, year, source_type, work_type, status, theme_id, theme_name, cited_by_count, in_degree, betweenness]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: [string, 'null'] }
+        year: { type: [integer, 'null'] }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        theme_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        theme_name: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0, description: Citations worldwide (OpenAlex). }
+        in_degree: { type: integer, minimum: 0, description: Cited by how many sources in this project. }
+        betweenness: { type: number, minimum: 0, maximum: 1, description: "How much it bridges otherwise separate groups (1 = most)." }
+
+    CitationEdge:
+      type: object
+      required: [source, target]
+      properties:
+        source: { $ref: '#/components/schemas/Uuid' }
+        target: { $ref: '#/components/schemas/Uuid' }
+
+    CitationGraph:
+      type: object
+      required: [nodes, edges, generated_at, job]
+      properties:
+        nodes: { type: array, items: { $ref: '#/components/schemas/CitationNode' } }
+        edges: { type: array, items: { $ref: '#/components/schemas/CitationEdge' } }
+        generated_at: { type: [string, 'null'], format: date-time }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
 
   responses:
     NotFound:

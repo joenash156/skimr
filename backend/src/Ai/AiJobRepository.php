@@ -192,7 +192,10 @@ final class AiJobRepository
         return $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.v');
     }
 
-    /** @param array<string, mixed> $payload @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
     private static function storedPayload(array $payload): array
     {
         if (is_array($payload['input'] ?? null)) {

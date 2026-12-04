@@ -13,6 +13,15 @@ const KNOWN_ERRORS = new Set([
   'timed_out',
   'lost',
   'provider_unavailable',
+  // Links (F23) and pasted text.
+  'login_required',
+  'js_required',
+  'blocked',
+  'too_short',
+  'unsafe_url',
+  'fetch_failed',
+  'empty_text',
+  'text_too_long',
 ]);
 
 export function sourceErrorText(source: Source, t: (key: string) => string): string {

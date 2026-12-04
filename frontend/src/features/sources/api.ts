@@ -43,6 +43,25 @@ export async function uploadPdf(
   return data.data;
 }
 
+export type AddLinkBody = components['schemas']['AddLinkSource'];
+export type AddTextBody = components['schemas']['AddTextSource'];
+
+/** A web link, DOI or arXiv link (F23). Python fetches it; it may end `unreadable`. */
+export async function addLink(projectId: string, url: string): Promise<AddedSource> {
+  const body: AddLinkBody = { type: 'url', url };
+  return (await api.post<{ data: AddedSource }>(`/projects/${projectId}/sources`, body)).data.data;
+}
+
+/** Pasted text with optional citation details (F23). */
+export async function addText(
+  projectId: string,
+  body: Omit<AddTextBody, 'type'>,
+): Promise<AddedSource> {
+  const payload: AddTextBody = { type: 'text', ...body };
+  return (await api.post<{ data: AddedSource }>(`/projects/${projectId}/sources`, payload)).data
+    .data;
+}
+
 export async function updateSource(projectId: string, sourceId: string, body: SourceMetadataInput) {
   return (await api.patch<{ data: Source }>(`/projects/${projectId}/sources/${sourceId}`, body))
     .data.data;

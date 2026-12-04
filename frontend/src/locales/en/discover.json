@@ -1,0 +1,58 @@
+{
+  "title": "Find sources",
+  "page_description": "Search open research databases. Every result is a real paper with a DOI or OpenAlex record.",
+  "project_label": "Add results to",
+  "project_none": "No project (search only)",
+  "search": {
+    "label": "Search papers",
+    "placeholder": "Topic, keywords or a paper title",
+    "submit": "Search",
+    "open_access": "Only papers with a free full text",
+    "idle_title": "Search OpenAlex and Semantic Scholar",
+    "idle_body": "Results are real papers ranked by how well they match your research question. Open-access papers come with their PDF.",
+    "failed": "The paper search didn't work",
+    "none_title": "No papers found for “{{query}}”",
+    "none_body": "Try broader words, or turn off the open-access filter.",
+    "count_one": "About {{count}} paper",
+    "count_other": "About {{count}} papers",
+    "results_label": "Papers found",
+    "pages": "Result pages",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "suggest": {
+    "title": "Suggested searches",
+    "hint": "Written by the AI from your research question and themes. Select one to run it, then refine the words.",
+    "run": "Suggest searches",
+    "refresh": "Suggest again",
+    "running": "Writing search suggestions…",
+    "failed": "Suggesting searches didn't work. Try again in a few minutes.",
+    "empty": "Get 5–8 searches tailored to this project. Uses 1 of your daily AI requests.",
+    "empty_viewer": "No suggested searches yet."
+  },
+  "work": {
+    "authors_more": "{{names}} et al.",
+    "open_access": "Open access",
+    "abstract_only": "Abstract only",
+    "citations_one": "{{formatted}} citation",
+    "citations_other": "{{formatted}} citations",
+    "relevance": "{{percent}}% relevant",
+    "add": "Add to project",
+    "in_project": "In project",
+    "added_pdf": "Added. Skimr is fetching and reading the PDF.",
+    "added_abstract": "Added as abstract only.",
+    "library_note": "Get the full text through your library, then upload the PDF.",
+    "more": "Show abstract",
+    "less": "Hide abstract"
+  },
+  "chase": {
+    "title": "References and cited by",
+    "tabs_label": "Citation direction",
+    "references": "References",
+    "cited_by": "Cited by",
+    "no_references": "No references found",
+    "no_cited_by": "No citing papers found",
+    "empty_hint": "This source may not be in OpenAlex yet, or it has no recorded citations."
+  }
+}

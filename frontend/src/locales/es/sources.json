@@ -79,14 +79,23 @@
     "timed_out": "El procesamiento tardó demasiado. Inténtalo de nuevo.",
     "lost": "El servicio de IA se reinició durante el procesamiento. Inténtalo de nuevo.",
     "provider_unavailable": "Los proveedores de IA están saturados. Inténtalo dentro de unos minutos.",
-    "default": "Algo salió mal durante el procesamiento. Inténtalo de nuevo."
+    "default": "Algo salió mal durante el procesamiento. Inténtalo de nuevo.",
+    "login_required": "La página requiere iniciar sesión o una suscripción.",
+    "js_required": "La página solo muestra su texto con JavaScript.",
+    "blocked": "El sitio bloquea la lectura automática.",
+    "too_short": "La página tenía muy poco texto aprovechable.",
+    "unsafe_url": "Esta dirección no está permitida (por ejemplo, una dirección de red privada).",
+    "fetch_failed": "No pudimos acceder a esta página. Revisa el enlace e inténtalo de nuevo.",
+    "empty_text": "El texto pegado está vacío.",
+    "text_too_long": "El texto pegado supera los 50.000 caracteres."
   },
   "actions": {
     "menu": "Acciones de {{title}}",
     "view": "Ver original",
     "edit": "Editar referencia",
     "retry": "Reintentar",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "chase": "Referencias y citado por"
   },
   "edit": {
     "title": "Editar referencia",
@@ -119,5 +128,31 @@
     "viewer": "El propietario del proyecto aún no ha añadido fuentes."
   },
   "load_failed": "No pudimos cargar las fuentes.",
-  "open_failed": "No pudimos abrir el archivo."
+  "open_failed": "No pudimos abrir el archivo.",
+  "link": {
+    "title": "Añadir un enlace",
+    "description": "Una página web, un informe, un DOI o un enlace de arXiv. Los enlaces a un PDF se leen como PDF.",
+    "label": "Enlace",
+    "hint": "Por ejemplo https://doi.org/10.1234/abcd, doi:10.1234/abcd o arxiv.org/abs/2401.01234",
+    "limits": "Hasta 30 enlaces al día. Las páginas que piden inicio de sesión o JavaScript no se pueden leer; te ofreceremos subirla o pegar el texto.",
+    "submit": "Añadir enlace",
+    "invalid": "Introduce una dirección web, un DOI o un enlace de arXiv.",
+    "added": "Enlace añadido. Skimr está leyendo la página."
+  },
+  "paste": {
+    "title": "Pegar texto",
+    "description": "Notas, una fuente impresa o una página que Skimr no pudo leer. Se marca como «Texto pegado» en todas partes.",
+    "source_title": "Título",
+    "text": "Texto",
+    "counter": "{{count}} / {{limit}} caracteres",
+    "url": "Enlace al original (opcional)",
+    "submit": "Añadir texto",
+    "added": "Texto añadido. Skimr lo está procesando."
+  },
+  "unreadable": {
+    "title": "No pudimos leer esta página.",
+    "body": "Súbela como PDF o pega su texto.",
+    "upload": "Subir como PDF",
+    "paste": "Pegar texto"
+  }
 }

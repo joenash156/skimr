@@ -93,8 +93,16 @@ export const routes: RouteObject[] = [
                 path: 'synthesis',
                 ...page(() => import('@/features/research/SynthesisTab'), 'SynthesisTab'),
               },
-              // R3-R5 replace these with the real tabs.
-              ...['find', 'citations', 'gaps', 'export', 'sharing'].map((tab) => ({
+              {
+                path: 'find',
+                ...page(() => import('@/features/discover/FindSourcesTab'), 'FindSourcesTab'),
+              },
+              {
+                path: 'citations',
+                ...page(() => import('@/features/research/CitationsTab'), 'CitationsTab'),
+              },
+              // R5 replaces these with the real tabs.
+              ...['gaps', 'export', 'sharing'].map((tab) => ({
                 path: tab,
                 ...page(
                   () => import('@/features/projects/workspace/ComingSoonTab'),
@@ -105,7 +113,10 @@ export const routes: RouteObject[] = [
             ],
           },
           // R2-R5 replace these placeholders with the real screens.
-          { path: 'find-sources', element: <ComingSoonPage titleKey="nav.find_sources" /> },
+          {
+            path: 'find-sources',
+            ...page(() => import('@/features/discover/FindSourcesPage'), 'FindSourcesPage'),
+          },
           { path: 'shared', element: <ComingSoonPage titleKey="nav.shared" /> },
           { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
           { path: 'settings/*', element: <ComingSoonPage titleKey="nav.settings" /> },

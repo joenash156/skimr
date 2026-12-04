@@ -543,7 +543,7 @@ Use only the libraries listed here. To add one, open a pull request that also up
 | Accessible primitives | `@radix-ui/react-*` (dialog, dropdown, tooltip, tabs, toast) |
 | Icons | `lucide-react` |
 | Charts (admin) | `recharts` |
-| Citation map | `cytoscape` + `react-cytoscapejs` |
+| Citation map | `cytoscape` (driven directly from a ref and loaded only on the Citation map tab; `react-cytoscapejs` isn't needed) |
 | Turnstile | `@marsidev/react-turnstile` |
 | Quality | ESLint, Prettier, Vitest + Testing Library, Playwright (end-to-end) |
 

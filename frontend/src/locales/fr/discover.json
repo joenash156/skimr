@@ -1,0 +1,58 @@
+{
+  "title": "Trouver des sources",
+  "page_description": "Cherchez dans des bases de recherche ouvertes. Chaque résultat est un vrai article avec un DOI ou une fiche OpenAlex.",
+  "project_label": "Ajouter les résultats à",
+  "project_none": "Aucun projet (recherche seule)",
+  "search": {
+    "label": "Rechercher des articles",
+    "placeholder": "Sujet, mots-clés ou titre d'article",
+    "submit": "Rechercher",
+    "open_access": "Seulement les articles en texte intégral gratuit",
+    "idle_title": "Cherchez dans OpenAlex et Semantic Scholar",
+    "idle_body": "Les résultats sont de vrais articles classés selon leur proximité avec votre question de recherche. Les articles en libre accès arrivent avec leur PDF.",
+    "failed": "La recherche d'articles n'a pas fonctionné",
+    "none_title": "Aucun article trouvé pour « {{query}} »",
+    "none_body": "Essayez des termes plus larges, ou retirez le filtre libre accès.",
+    "count_one": "Environ {{count}} article",
+    "count_other": "Environ {{count}} articles",
+    "results_label": "Articles trouvés",
+    "pages": "Pages de résultats",
+    "page": "Page {{page}} sur {{pages}}",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "suggest": {
+    "title": "Recherches suggérées",
+    "hint": "Rédigées par l'IA à partir de votre question de recherche et de vos thèmes. Sélectionnez-en une pour la lancer, puis affinez les termes.",
+    "run": "Suggérer des recherches",
+    "refresh": "Suggérer à nouveau",
+    "running": "Rédaction des suggestions…",
+    "failed": "La suggestion de recherches n'a pas fonctionné. Réessayez dans quelques minutes.",
+    "empty": "Obtenez 5 à 8 recherches adaptées à ce projet. Utilise 1 de vos requêtes IA quotidiennes.",
+    "empty_viewer": "Pas encore de recherches suggérées."
+  },
+  "work": {
+    "authors_more": "{{names}} et al.",
+    "open_access": "Libre accès",
+    "abstract_only": "Résumé seul",
+    "citations_one": "{{formatted}} citation",
+    "citations_other": "{{formatted}} citations",
+    "relevance": "Pertinence {{percent}} %",
+    "add": "Ajouter au projet",
+    "in_project": "Dans le projet",
+    "added_pdf": "Ajouté. Skimr récupère et lit le PDF.",
+    "added_abstract": "Ajouté en résumé seul.",
+    "library_note": "Obtenez le texte intégral via votre bibliothèque, puis importez le PDF.",
+    "more": "Afficher le résumé",
+    "less": "Masquer le résumé"
+  },
+  "chase": {
+    "title": "Références et citations",
+    "tabs_label": "Sens des citations",
+    "references": "Références",
+    "cited_by": "Cité par",
+    "no_references": "Aucune référence trouvée",
+    "no_cited_by": "Aucun article citant trouvé",
+    "empty_hint": "Cette source n'est peut-être pas encore dans OpenAlex, ou n'a pas de citations enregistrées."
+  }
+}

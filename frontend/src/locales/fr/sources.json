@@ -79,14 +79,23 @@
     "timed_out": "Le traitement a pris trop de temps. Réessayez.",
     "lost": "Le service d'IA a redémarré pendant le traitement. Réessayez.",
     "provider_unavailable": "Les fournisseurs d'IA sont surchargés. Réessayez dans quelques minutes.",
-    "default": "Un problème est survenu pendant le traitement. Réessayez."
+    "default": "Un problème est survenu pendant le traitement. Réessayez.",
+    "login_required": "La page exige une connexion ou un abonnement.",
+    "js_required": "La page n'affiche son texte qu'avec JavaScript.",
+    "blocked": "Le site bloque la lecture automatique.",
+    "too_short": "La page contenait trop peu de texte exploitable.",
+    "unsafe_url": "Cette adresse n'est pas autorisée (par exemple une adresse de réseau privé).",
+    "fetch_failed": "Impossible d'atteindre cette page. Vérifiez le lien et réessayez.",
+    "empty_text": "Le texte collé est vide.",
+    "text_too_long": "Le texte collé dépasse 50 000 caractères."
   },
   "actions": {
     "menu": "Actions pour {{title}}",
     "view": "Voir l'original",
     "edit": "Modifier la référence",
     "retry": "Réessayer",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "chase": "Références et citations"
   },
   "edit": {
     "title": "Modifier la référence",
@@ -119,5 +128,31 @@
     "viewer": "Le propriétaire du projet n'a pas encore ajouté de source."
   },
   "load_failed": "Impossible de charger les sources.",
-  "open_failed": "Impossible d'ouvrir le fichier."
+  "open_failed": "Impossible d'ouvrir le fichier.",
+  "link": {
+    "title": "Ajouter un lien",
+    "description": "Une page web, un rapport, un DOI ou un lien arXiv. Les liens vers un PDF sont lus comme des PDF.",
+    "label": "Lien",
+    "hint": "Par exemple https://doi.org/10.1234/abcd, doi:10.1234/abcd ou arxiv.org/abs/2401.01234",
+    "limits": "Jusqu'à 30 liens par jour. Les pages qui exigent une connexion ou JavaScript ne peuvent pas être lues ; on vous proposera d'importer ou de coller le texte.",
+    "submit": "Ajouter le lien",
+    "invalid": "Saisissez une adresse web, un DOI ou un lien arXiv.",
+    "added": "Lien ajouté. Skimr lit la page."
+  },
+  "paste": {
+    "title": "Coller du texte",
+    "description": "Des notes, une source imprimée, ou une page que Skimr n'a pas pu lire. Il est signalé « Texte collé » partout.",
+    "source_title": "Titre",
+    "text": "Texte",
+    "counter": "{{count}} / {{limit}} caractères",
+    "url": "Lien vers l'original (facultatif)",
+    "submit": "Ajouter le texte",
+    "added": "Texte ajouté. Skimr le traite."
+  },
+  "unreadable": {
+    "title": "Nous n'avons pas pu lire cette page.",
+    "body": "Importez-la en PDF, ou collez son texte.",
+    "upload": "Importer en PDF",
+    "paste": "Coller le texte"
+  }
 }

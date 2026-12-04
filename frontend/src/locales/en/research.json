@@ -135,5 +135,34 @@
     "remove_title": "Remove this note?",
     "save": "Save",
     "saved": "Synthesis updated"
+  },
+  "citations": {
+    "title": "Citation map",
+    "hint": "Each circle is a source; an arrow points from a source to one it cites. Bigger means more cited worldwide.",
+    "view_label": "View",
+    "view_map": "Map",
+    "view_table": "Table",
+    "running": "Matching references between your sources…",
+    "load_failed": "We couldn't load the citation map.",
+    "empty_title": "Not enough sources yet",
+    "empty_body": "The map appears once at least 2 sources are ready.",
+    "no_edges": "None of your sources cite each other yet. Add more sources from their reference lists to connect them.",
+    "most_cited": "Most cited in this set",
+    "bridging": "Bridging sources",
+    "cited_in_set_one": "Cited by {{count}} source here",
+    "cited_in_set_other": "Cited by {{count}} sources here",
+    "bridging_score": "Bridging score {{percent}}%",
+    "none_yet": "None yet.",
+    "map_label": "Citation map: {{nodes}} sources and {{edges}} citations. Use the table view for the same data as text.",
+    "map_failed": "The map couldn't be drawn in this browser. Use the table view.",
+    "legend": "Themes",
+    "no_theme": "No theme",
+    "columns": {
+      "source": "Source",
+      "theme": "Theme",
+      "in_set": "Cited here",
+      "worldwide": "Cited worldwide",
+      "bridging": "Bridging"
+    }
   }
 }

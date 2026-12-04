@@ -1,4 +1,13 @@
-import { ExternalLink, FileUp, MoreHorizontal, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  BookMarked,
+  ClipboardPaste,
+  ExternalLink,
+  FileUp,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -9,18 +18,24 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DropdownMenu, type DropdownMenuItem } from '@/components/ui/DropdownMenu';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CitationChaseDialog } from '@/features/discover/CitationChaseDialog';
 import { useWorkspace } from '@/features/projects/workspace/ProjectWorkspace';
 import { errorMessage } from '@/lib/api/errors';
 import { toast, toastError } from '@/lib/toast';
+import { AddLinkDialog } from './AddLinkDialog';
 import { AddSourceMenu, type AddSourceKind } from './AddSourceMenu';
 import { listSourceFiles, type Job, type Source } from './api';
 import { EditSourceDialog } from './EditSourceDialog';
+import { PasteTextDialog } from './PasteTextDialog';
 import { useDeleteSource, useJobPolling, useRetrySource, useSources } from './queries';
 import { SourceStatusCell } from './SourceStatusCell';
 import { UploadPdfDialog } from './UploadPdfDialog';
 
-/** Images (R5), links and pasted text (R3) join when their dialogs exist. */
-const AVAILABLE: readonly AddSourceKind[] = ['pdf', 'find'];
+/** Images join with their dialog in R5. */
+const AVAILABLE: readonly AddSourceKind[] = ['pdf', 'link', 'text', 'find'];
+
+/** What the "Paste text" fallback of an unreadable link starts from. */
+export type PastePrefill = { title?: string | null; url?: string | null };
 
 /**
  * The Sources tab (spec 5.3, F06): add sources, watch them process, fix their
@@ -33,11 +48,14 @@ export function SourcesTab() {
   const sources = useSources(project.id);
   const jobs = useJobPolling(project.id, sources.data);
   const [uploading, setUploading] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const [pasting, setPasting] = useState<PastePrefill | null>(null);
 
   const choose = (kind: AddSourceKind) => {
     if (kind === 'pdf') setUploading(true);
+    else if (kind === 'link') setLinking(true);
+    else if (kind === 'text') setPasting({});
     else if (kind === 'find') void navigate(`/projects/${project.id}/find`);
-    // Images, links and pasted text arrive with their dialogs in R3 and R5.
   };
 
   const list = sources.data ?? [];
@@ -105,6 +123,8 @@ export function SourcesTab() {
                 source={source}
                 job={source.job ? (jobs.get(source.job.id) ?? source.job) : null}
                 canEdit={canEdit}
+                onUpload={() => setUploading(true)}
+                onPaste={setPasting}
               />
             ))}
           </ul>
@@ -112,7 +132,16 @@ export function SourcesTab() {
       )}
 
       {canEdit && (
-        <UploadPdfDialog projectId={project.id} open={uploading} onOpenChange={setUploading} />
+        <>
+          <UploadPdfDialog projectId={project.id} open={uploading} onOpenChange={setUploading} />
+          <AddLinkDialog projectId={project.id} open={linking} onOpenChange={setLinking} />
+          <PasteTextDialog
+            projectId={project.id}
+            open={pasting !== null}
+            onOpenChange={(open) => !open && setPasting(null)}
+            initial={pasting ?? undefined}
+          />
+        </>
       )}
     </section>
   );
@@ -131,15 +160,20 @@ function SourceRow({
   source,
   job,
   canEdit,
+  onUpload,
+  onPaste,
 }: {
   projectId: string;
   source: Source;
   job: Job | null;
   canEdit: boolean;
+  onUpload: () => void;
+  onPaste: (prefill: PastePrefill) => void;
 }) {
   const { t } = useTranslation(['sources', 'common']);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [chasing, setChasing] = useState(false);
   const remove = useDeleteSource(projectId);
   const retry = useRetrySource(projectId);
   const title = source.title ?? t('table.untitled');
@@ -170,6 +204,14 @@ function SourceRow({
       label: t('actions.view'),
       icon: ExternalLink,
       onSelect: () => void viewOriginal(),
+    });
+  }
+  if (source.status === 'ready' || source.status === 'abstract_only') {
+    items.push({
+      key: 'chase',
+      label: t('actions.chase'),
+      icon: BookMarked,
+      onSelect: () => setChasing(true),
     });
   }
   if (canEdit) {
@@ -218,6 +260,28 @@ function SourceRow({
           <SourceStatusCell source={source} job={job} />
         </span>
       </div>
+      {canEdit && source.source_type === 'url' && source.status === 'unreadable' && !running && (
+        <div className="col-span-full flex flex-col gap-2 rounded-control border border-warning/40 bg-bg px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">
+            <span className="font-medium">{t('unreadable.title')}</span>{' '}
+            <span className="text-muted">{t('unreadable.body')}</span>
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <Button size="sm" variant="secondary" onClick={onUpload}>
+              <FileUp aria-hidden="true" className="size-4" />
+              {t('unreadable.upload')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onPaste({ title: source.title, url: source.url ?? null })}
+            >
+              <ClipboardPaste aria-hidden="true" className="size-4" />
+              {t('unreadable.paste')}
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto">
         {items.length > 0 && (
           <DropdownMenu
@@ -236,6 +300,14 @@ function SourceRow({
         )}
       </div>
 
+      <CitationChaseDialog
+        projectId={projectId}
+        sourceId={source.id}
+        title={title}
+        canEdit={canEdit}
+        open={chasing}
+        onOpenChange={setChasing}
+      />
       {canEdit && (
         <>
           <EditSourceDialog

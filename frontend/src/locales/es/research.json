@@ -135,5 +135,34 @@
     "remove_title": "¿Eliminar esta nota?",
     "save": "Guardar",
     "saved": "Síntesis actualizada"
+  },
+  "citations": {
+    "title": "Mapa de citas",
+    "hint": "Cada círculo es una fuente; una flecha va de una fuente a otra que cita. Cuanto más grande, más citada en el mundo.",
+    "view_label": "Vista",
+    "view_map": "Mapa",
+    "view_table": "Tabla",
+    "running": "Relacionando las referencias entre tus fuentes…",
+    "load_failed": "No pudimos cargar el mapa de citas.",
+    "empty_title": "Aún no hay suficientes fuentes",
+    "empty_body": "El mapa aparece cuando hay al menos 2 fuentes listas.",
+    "no_edges": "Ninguna de tus fuentes cita a otra todavía. Añade fuentes de sus listas de referencias para conectarlas.",
+    "most_cited": "Las más citadas aquí",
+    "bridging": "Fuentes puente",
+    "cited_in_set_one": "Citada por {{count}} fuente aquí",
+    "cited_in_set_other": "Citada por {{count}} fuentes aquí",
+    "bridging_score": "Puntuación puente {{percent}} %",
+    "none_yet": "Ninguna por ahora.",
+    "map_label": "Mapa de citas: {{nodes}} fuentes y {{edges}} citas. La vista de tabla muestra los mismos datos en texto.",
+    "map_failed": "No se pudo dibujar el mapa en este navegador. Usa la vista de tabla.",
+    "legend": "Temas",
+    "no_theme": "Sin tema",
+    "columns": {
+      "source": "Fuente",
+      "theme": "Tema",
+      "in_set": "Citada aquí",
+      "worldwide": "Citada en el mundo",
+      "bridging": "Puente"
+    }
   }
 }

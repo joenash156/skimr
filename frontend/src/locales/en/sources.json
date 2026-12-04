@@ -79,14 +79,23 @@
     "timed_out": "Processing took too long. Try again.",
     "lost": "The AI service restarted while processing. Try again.",
     "provider_unavailable": "The AI providers are busy. Try again in a few minutes.",
-    "default": "Something went wrong while processing. Try again."
+    "default": "Something went wrong while processing. Try again.",
+    "login_required": "The page needs a login or a subscription.",
+    "js_required": "The page only shows its text with JavaScript.",
+    "blocked": "The site blocks automated reading.",
+    "too_short": "There was too little text on the page to use.",
+    "unsafe_url": "This address isn't allowed (for example a private network address).",
+    "fetch_failed": "We couldn't reach this page. Check the link and try again.",
+    "empty_text": "The pasted text is empty.",
+    "text_too_long": "The pasted text is over 50,000 characters."
   },
   "actions": {
     "menu": "Actions for {{title}}",
     "view": "View original",
     "edit": "Edit citation",
     "retry": "Try again",
-    "delete": "Delete"
+    "delete": "Delete",
+    "chase": "References and cited by"
   },
   "edit": {
     "title": "Edit citation",
@@ -119,5 +128,31 @@
     "viewer": "The project owner hasn't added any sources yet."
   },
   "load_failed": "We couldn't load the sources.",
-  "open_failed": "We couldn't open the file."
+  "open_failed": "We couldn't open the file.",
+  "link": {
+    "title": "Add a link",
+    "description": "A web page, a report, a DOI or an arXiv link. Links to a PDF are read as PDFs.",
+    "label": "Link",
+    "hint": "For example https://doi.org/10.1234/abcd, doi:10.1234/abcd or arxiv.org/abs/2401.01234",
+    "limits": "Up to 30 links a day. Pages that need a login or JavaScript can't be read; you'll be offered upload or paste instead.",
+    "submit": "Add link",
+    "invalid": "Enter a web address, a DOI or an arXiv link.",
+    "added": "Link added. Skimr is reading the page."
+  },
+  "paste": {
+    "title": "Paste text",
+    "description": "Notes, a print source, or a page Skimr couldn't read. It's labelled “Pasted text” everywhere.",
+    "source_title": "Title",
+    "text": "Text",
+    "counter": "{{count}} / {{limit}} characters",
+    "url": "Link to the original (optional)",
+    "submit": "Add text",
+    "added": "Text added. Skimr is processing it."
+  },
+  "unreadable": {
+    "title": "We couldn't read this page.",
+    "body": "Upload it as a PDF, or paste its text.",
+    "upload": "Upload as PDF",
+    "paste": "Paste text"
+  }
 }

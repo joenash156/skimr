@@ -146,7 +146,7 @@ def test_first_call_outage_raises() -> None:
 
 
 def test_the_prompt_is_versioned() -> None:
-    assert load_prompt("chat").version == "chat@1"
+    assert load_prompt("chat").version == "chat@2"
 
 
 def test_user_message_has_excerpts_history_question_and_language() -> None:
@@ -212,7 +212,7 @@ def test_chat_answer_job_returns_the_checked_answer() -> None:
         view = run_job(client, "chat_answer", chat_payload())
     assert view["status"] == "succeeded", view
     result = ChatAnswerResult.model_validate(view["result"])
-    assert result.prompt_version == "chat@1"
+    assert result.prompt_version == "chat@2"
     assert result.answer == ANSWER
     assert [f.chunk_id for f in result.findings] == [4812, 4813]
     assert result.reason is None
@@ -227,7 +227,7 @@ def test_chat_answer_job_not_supported_shape() -> None:
     with client:
         view = run_job(client, "chat_answer", chat_payload())
     assert view["result"] == {
-        "prompt_version": "chat@1",
+        "prompt_version": "chat@2",
         "answer": None,
         "findings": [],
         "interpretations": [],

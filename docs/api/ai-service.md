@@ -436,7 +436,7 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
  "chunks": [{"chunk_id": 4812, "source_id": 41, "text": "…"}],
  "history": [{"role": "user", "text": "…"}, {"role": "assistant", "text": "…"}]}
 // result
-{"prompt_version": "chat@1",
+{"prompt_version": "chat@2",
  "answer": "Short answer in the requested language.",
  "findings": [{"key": "f1", "text": "…", "chunk_id": 4812, "quote": "…"}],
  "interpretations": [{"text": "…", "supported_by": ["f1"]}],
@@ -449,7 +449,7 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 - `answer` (at most 1,500 characters, in `language`) is kept only if at least one finding passes. Otherwise, or if the model says the excerpts don't answer the question (also for small talk and general-knowledge questions): `"answer": null, "reason": "not_supported"`, both lists empty. `dropped_count` still says how many items failed.
 - `history` is context only (what "it" refers to), never evidence: each message is cut to 1,000 characters in the prompt, and earlier answers can't be quoted.
 - If every LLM provider fails, the job **fails** with `provider_unavailable`, so PHP can say "try again" rather than "not supported".
-- Prompt version `chat@1`. ❓ Question 13: the revised plan (§4) cuts F15, so nothing calls this yet.
+- Prompt version `chat@2`. ❓ Question 13: the revised plan (§4) cuts F15, so nothing calls this yet.
 
 ## 7. Questions for PHP
 
@@ -473,7 +473,7 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 11. Scanned PDFs are OCR'd up to their first 30 pages (§6.1). OK?
 12. New in v0.6, `synthesize` chunk choice (§6.4): can PHP pick a theme's 12 chunks from results-type sections, and leave out introduction and literature-review chunks when a source has results? `chunks.section_kind` is already stored. In the B6 evaluation, every rejected theme finding that quoted background was another paper's result (`docs/ai-evaluation.md`).
 
-13. New in v0.7: `chat_answer` (§6.8) is implemented, though the revised plan (§4) cuts F15 Chat. If chat comes back after the demo, PHP needs: `chat_threads`/`chat_messages` (spec §10), `GET/POST /projects/{id}/chat`, the search for the top 8 chunks, the quota (one AI request per question), and the evidence re-check before saving. Nothing to do now.
+13. New in v0.7: `chat_answer` (§6.8) is implemented, though the revised plan (§4) cuts F15 Chat. If chat comes back after the demo, PHP needs: `chat_threads`/`chat_messages` (spec §10), `GET/POST /projects/{id}/chat`, the search for the top 8 chunks (proposed: at most 3 from one source, and introduction and literature-review chunks left out when a source has results-type sections, as in question 12; the chat evaluation in `docs/ai-evaluation.md` §8 shows why), the quota (one AI request per question), and the evidence re-check before saving. Nothing to do now.
 
 ## 8. Changelog
 
@@ -485,4 +485,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |
 | 0.5 | 2026-12-03 | B5: OCR for `images` and scanned PDFs (rules, fallback, 30-page cap ❓); `images` input `title`/`citation` ❓; `resolved_kind: "images"`; `gap_report` implemented with its counts, evidence checks and limits |
 | 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. ❓ Question 12: which chunks PHP sends to `synthesize`. Prompt versions `methods@2` and `synthesize@3`. No change to any payload or result. |
-| 0.7 | 2026-12-04 | B6 stretch: `chat_answer` implemented (§6.8): limits, empty `chunks`, when the answer is "not supported", `provider_unavailable`, prompt `chat@1`. ❓ Question 13: F15 is cut in the revised plan. |
+| 0.7 | 2026-12-04 | B6 stretch: `chat_answer` implemented (§6.8): limits, empty `chunks`, when the answer is "not supported", `provider_unavailable`, prompt `chat@2`. ❓ Question 13: F15 is cut in the revised plan. |

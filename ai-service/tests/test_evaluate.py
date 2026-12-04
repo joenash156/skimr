@@ -449,6 +449,22 @@ def test_top_chunks_are_the_closest_across_sources() -> None:
     assert [(s.source_id, o) for s, o in picked] == [(1, 0), (2, 0), (2, 1)]
 
 
+def test_top_chunks_take_at_most_per_source_from_one_source() -> None:
+    a = source_with(1, {0: [1.0, 0.0], 1: [0.99, 0.01], 2: [0.98, 0.02]})
+    b = source_with(2, {0: [0.0, 1.0]})
+    picked = top_chunks([a, b], [1.0, 0.0], size=3, per_source=2)
+    assert [(s.source_id, o) for s, o in picked] == [(1, 0), (1, 1), (2, 0)]
+
+
+def test_top_chunks_leave_out_background_when_a_source_has_results() -> None:
+    a = source_with(1, {0: [1.0, 0.0], 1: [0.5, 0.5]})
+    a.kinds = {0: "literature_review", 1: "results"}
+    b = source_with(2, {0: [0.9, 0.1]})
+    b.kinds = {0: "introduction"}  # nothing else in this source, so it stays
+    picked = top_chunks([a, b], [1.0, 0.0])
+    assert [(s.source_id, o) for s, o in picked] == [(2, 0), (1, 1)]
+
+
 def test_chat_payload_is_valid_and_keeps_the_last_6_messages() -> None:
     from app.schemas.chat import ChatAnswerPayload
 

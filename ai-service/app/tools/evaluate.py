@@ -996,6 +996,7 @@ def ocr_table(results: Sequence[SheetResult]) -> str:
 
 CHAT_CHUNKS = 8  # contract 6.8: PHP sends the top 8 chunks
 CHAT_HISTORY = 6  # and the last 6 messages
+CHAT_PER_SOURCE = 3  # proposed to PHP (contract 7, question 13); chat run 1: one paper filled Q1
 
 
 @dataclass(frozen=True)
@@ -1041,17 +1042,38 @@ class ChatTurn:
         return self.outcome == self.question.expect
 
 
+def _searchable(source: SourceRun) -> list[int]:
+    """A source's chunks for chat search: introduction and literature review are left out
+    when the source has a results-type chunk (contract 7, questions 12 and 13)."""
+    tiers = {o: SECTION_TIERS.get(source.kinds.get(o, "other"), 1) for o in source.vectors}
+    if 0 in tiers.values():
+        return [o for o, t in tiers.items() if t < BACKGROUND_TIER]
+    return list(tiers)
+
+
 def top_chunks(
-    sources: Sequence[SourceRun], query: Sequence[float], size: int = CHAT_CHUNKS
+    sources: Sequence[SourceRun],
+    query: Sequence[float],
+    size: int = CHAT_CHUNKS,
+    per_source: int = CHAT_PER_SOURCE,
 ) -> list[tuple[SourceRun, int]]:
-    """PHP's side (contract 6.8): the chunks closest in meaning to the question."""
+    """PHP's side (contract 6.8): the chunks closest in meaning to the question, at most
+    ``per_source`` from one source so that no single paper fills the prompt."""
     scored = [
         (_cosine(source.vectors[ordinal], query), source.source_id, ordinal, source)
         for source in sources
-        for ordinal in source.vectors
+        for ordinal in _searchable(source)
     ]
     scored.sort(key=lambda item: (-item[0], item[1], item[2]))
-    return [(source, ordinal) for _, _, ordinal, source in scored[:size]]
+    picked: list[tuple[SourceRun, int]] = []
+    taken: Counter[int] = Counter()
+    for _, source_id, ordinal, source in scored:
+        if taken[source_id] < per_source:
+            picked.append((source, ordinal))
+            taken[source_id] += 1
+            if len(picked) == size:
+                break
+    return picked
 
 
 def chat_payload(

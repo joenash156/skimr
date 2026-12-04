@@ -163,13 +163,19 @@ def test_theme_chunks_take_turns_between_sources_and_stop_at_the_limit() -> None
     assert {s.source_id for s, _ in picked[6:]} == {1}  # b has run out
 
 
-def test_theme_chunks_prefer_results_over_background_within_a_source() -> None:
-    source = source_with(1, {0: [1.0, 0.0], 1: [0.9, 0.1], 2: [0.1, 0.9]})
-    source.kinds = {0: "literature_review", 1: "introduction", 2: "results"}
+def test_theme_chunks_leave_out_background_when_a_source_has_results() -> None:
+    source = source_with(1, {0: [1.0, 0.0], 1: [0.9, 0.1], 2: [0.1, 0.9], 3: [0.5, 0.5]})
+    source.kinds = {0: "literature_review", 1: "introduction", 2: "results", 3: "body"}
     # The results chunk is the farthest from the centre, but it comes first.
+    assert [o for _, o in theme_chunks([source], limit=4)] == [2, 3]
+
+
+def test_theme_chunks_use_background_when_a_source_has_nothing_else() -> None:
+    source = source_with(1, {0: [1.0, 0.0], 1: [0.0, 1.0], 2: [0.5, 0.5]})
+    source.kinds = {0: "introduction", 1: "body", 2: "literature_review"}
     picked = [o for _, o in theme_chunks([source], limit=3)]
-    assert picked[0] == 2
-    assert sorted(picked[1:]) == [0, 1]
+    assert picked[0] == 1
+    assert sorted(picked[1:]) == [0, 2]
 
 
 def finding(n: int) -> Finding:

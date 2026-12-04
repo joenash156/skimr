@@ -448,9 +448,10 @@ def cluster_payload(project: Project, sources: Sequence[SourceRun]) -> dict[str,
     return {"language": project.language, "sources": entries}
 
 
-# Where a source states its own results come first; background (which reports other
-# works' results) only when a source has nothing else. Run 1 of the evaluation: 4 of 7
-# failed synthesis findings came from literature-review chunks.
+# Where a source states its own results come first. Background (introduction, literature
+# review), which reports other works' results, is used only when a source has no
+# results-type chunk at all. Evaluation runs 2 and 3: every theme finding that quoted
+# background was another paper's result.
 SECTION_TIERS: dict[str, int] = {
     "abstract": 0,
     "results": 0,
@@ -462,6 +463,7 @@ SECTION_TIERS: dict[str, int] = {
     "introduction": 2,
     "literature_review": 2,
 }
+BACKGROUND_TIER = 2
 
 
 def theme_chunks(
@@ -469,12 +471,18 @@ def theme_chunks(
 ) -> list[tuple[SourceRun, int]]:
     """Up to ``limit`` chunks for one theme, taken in turn from each source so that no
     single paper fills the prompt. Within a source: results-type sections first (see
-    ``SECTION_TIERS``), then closest to the theme's centre."""
+    ``SECTION_TIERS``), then closest to the theme's centre; background only if the
+    source has no results-type chunk."""
     centre = _mean([_mean(list(s.vectors.values())) for s in members])
 
+    def tier(source: SourceRun, ordinal: int) -> int:
+        return SECTION_TIERS.get(source.kinds.get(ordinal, "other"), 1)
+
     def ordered(source: SourceRun) -> list[int]:
-        ranked = closest(source, centre)
-        return sorted(ranked, key=lambda o: SECTION_TIERS.get(source.kinds.get(o, "other"), 1))
+        ranked = sorted(closest(source, centre), key=lambda o: tier(source, o))
+        if any(tier(source, o) == 0 for o in ranked):
+            ranked = [o for o in ranked if tier(source, o) < BACKGROUND_TIER]
+        return ranked
 
     queues = [[(s, o) for o in ordered(s)] for s in members]
     picked: list[tuple[SourceRun, int]] = []

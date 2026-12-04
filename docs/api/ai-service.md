@@ -346,7 +346,7 @@ The fields are the same as in `extract_source` (including `methods_status`), but
 ```
 
 - 1–6 themes, with unique `theme_id`s. `research_question` is at most 1,000 characters and may be `""`; `description` may be left out.
-- 1–12 chunks per theme, with unique `chunk_id`s within a theme, in the order PHP ranks them. ❓ **Which chunks:** take them in turn from the theme's sources, and within a source prefer the `abstract`, `results`, `discussion` and `conclusion` sections, then `methods`, `body` and `other`, and use `introduction` and `literature_review` only when a source has nothing else. Within each group, most similar to the theme first. In the B6 evaluation, chunks picked by similarity alone were often literature-review text, which reports *other* papers' results (§7, question 12). Each `text` is at most 20,000 characters. If a theme's chunks exceed about 24,000 characters in total, the last ones are left out of the prompt, and findings can't cite them.
+- 1–12 chunks per theme, with unique `chunk_id`s within a theme, in the order PHP ranks them. ❓ **Which chunks:** take them in turn from the theme's sources, and within a source prefer the `abstract`, `results`, `discussion` and `conclusion` sections, then `methods`, `body` and `other`. Leave out `introduction` and `literature_review` chunks unless the source has no `abstract`, `results`, `discussion` or `conclusion` chunk. Within each group, most similar to the theme first. In the B6 evaluation, chunks picked by similarity alone were often literature-review text, which reports *other* papers' results (§7, question 12). Each `text` is at most 20,000 characters. If a theme's chunks exceed about 24,000 characters in total, the last ones are left out of the prompt, and findings can't cite them.
 - `source_type` is the source's `WorkType`.
 - One LLM call per theme. At most 8 findings and 4 interpretations per theme.
 - Checks follow spec §6.4:
@@ -467,7 +467,7 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 9. New in v0.5, `images` input: optional `title` and `citation` (§6.1). Does PHP send the upload form's citation fields this way?
 10. OCR fallback quota (§6.1): `ocr_fallback_allowed` is a yes/no, so one job may use up to 10 Gemini pages. Is counting the `gemini` usage records afterwards enough, or would you rather send `ocr_fallback_pages` (pages left today)?
 11. Scanned PDFs are OCR'd up to their first 30 pages (§6.1). OK?
-12. New in v0.6, `synthesize` chunk choice (§6.4): can PHP prefer results-type sections over the introduction and literature review when it picks a theme's 12 chunks? `chunks.section_kind` is already stored. In the B6 evaluation, 4 of 7 rejected theme findings came from literature-review chunks (`docs/ai-evaluation.md`).
+12. New in v0.6, `synthesize` chunk choice (§6.4): can PHP pick a theme's 12 chunks from results-type sections, and leave out introduction and literature-review chunks when a source has results? `chunks.section_kind` is already stored. In the B6 evaluation, every rejected theme finding that quoted background was another paper's result (`docs/ai-evaluation.md`).
 
 ## 8. Changelog
 

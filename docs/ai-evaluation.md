@@ -4,7 +4,7 @@ How good are Skimr's findings and OCR? This file records the method, the results
 
 | What | Target | Status |
 | --- | --- | --- |
-| Findings that are exact **and** relevant (20 random per project, 3 projects) | at least 95% | en-pdfs run 2: 65%; prompts changed, run 3 next |
+| Findings that are exact **and** relevant (20 random per project, 3 projects) | at least 95% | en-pdfs: run 2 65%, run 3 85%; changes made, run 4 next |
 | OCR word accuracy, good-light photos | at least 90%, no Gemini fallback | Pending: photos |
 | Poor-light photos | some pages under 60% confidence, so the Gemini fallback runs | Pending: photos |
 | Tilted photos (one landscape, EXIF rotation) | at least 80% | Pending: photos |
@@ -70,6 +70,7 @@ docker run --rm skimr-ai:b6 python -m app.tools.evaluate coldstart https://<serv
 | Project | Reviewed | Exact | Relevant | Both (score) |
 | --- | --- | --- | --- | --- |
 | en-pdfs (run 2, methods@2 before its findings rule, synthesize@1) | 20 | 80% | 70% | 65% |
+| en-pdfs (run 3, methods@2 with the findings rule, synthesize@2, results sections first) | 20 | 95% | 90% | 85% |
 | fr-es | | | | |
 | mixed | | | | |
 | **All** | | | | |
@@ -78,6 +79,7 @@ Per run, from `run.json`: sources ready, themes, findings, quotes dropped by the
 
 | Project | Run date | Model | Prompt versions | Sources ready | Themes | Findings | Dropped | LLM calls | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| en-pdfs | 2026-12-04 (run 3) | gemini-3.5-flash-lite | methods@2, themes@1, synthesize@2, gaps@1 | 6 of 6 | 2 | 30 (20 key, 10 theme) | 3 theme findings | 10, all ok | 14 min |
 | en-pdfs | 2026-12-04 (run 2) | gemini-3.5-flash-lite | methods@2 (first draft), themes@1, synthesize@1, gaps@1 | 6 of 6 | 2 | 32 (20 key, 12 theme) | 9 (3 methods items, 4 key findings, 2 theme findings) | 10, all ok | 6 min |
 | en-pdfs | 2026-12-04 (run 1) | gemini-3.5-flash-lite | methods@1, themes@1, synthesize@1, gaps@1 | 6 of 6 | 2 | 8 (key findings only; `synthesize` failed on Gemini overloads) | 2 (most items had no quote at all, see section 5) | 14 | 36 min |
 
@@ -97,7 +99,17 @@ The model is `gemini-3.5-flash-lite` because `gemini-flash-latest` answered 503/
 | T2-F2 | n | n | Adds "when applying for grants or loans"; literature-review sentence citing [13, 37] |
 | T2-F4 | n | n | The quote names education and green orientation only; the finding adds attitudes and awareness. Literature review citing [35] |
 
-Three patterns: key findings that describe the sample, theme findings taken from literature-review text (other papers' results), and theme findings that add to or strengthen their quote. The 13 that passed were all study results, stated as strongly as their quotes. Section 5 has the changes.
+**en-pdfs, run 3** (3 of 20 failed).
+
+| Finding | Exact | Relevant | Why |
+| --- | --- | --- | --- |
+| S5-K3 | n | y | The quote says licensing "affects business performance"; the finding says "cumbersome... barriers to starting a business", from the next sentence (cut off by a table) |
+| T2-F3 | y | n | Introduction sentence citing [10]: another study's result |
+| T2-F4 | y | n | Literature-review sentence citing [13, 37]: other studies' results |
+
+T2-F3 and T2-F4 come from the scanned paper 10, which is only its first 4 pages (abstract, introduction, literature review), so its theme had little else to quote. The lite model also ignored the new rule against cited sentences there.
+
+**Run 2** patterns: key findings that describe the sample, theme findings taken from literature-review text (other papers' results), and theme findings that add to or strengthen their quote. The 13 that passed were all study results, stated as strongly as their quotes. Section 5 has the changes.
 
 ## 5. Prompt changes
 
@@ -106,9 +118,11 @@ Every prompt change bumps its `PROMPT_VERSION` (PHP's cache keys use it) and is 
 | Date | Prompt | Version | Change | Because of | Score before → after |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-04 | every prompt (the JSON schema sent with it) | unchanged | Every key in the schema is required; nullable keys stay nullable (`app/llm/router.py`, `json_schema_for`) | Run 1: in 7 of 9 methods replies Gemini filled every `value` and left out `chunk_ordinal` and `quote`, which the schema marked optional, so the evidence check dropped them. Where quotes were given, 25 of 27 verified. | not scored yet |
-| 2026-12-04 | `methods` | methods@2 (same, not released yet) | A finding is a result of this study; not a description of the sample, a definition, background, or a claim cited from other works | Run 2: S5-K1 and S5-K3 described the respondents | 65% → run 3 |
-| 2026-12-04 | `synthesize` | synthesize@2 | A finding states only what its quote says, at the same strength, adding nothing; skip sentences that cite other works, background, definitions and theory | Run 2: T1-F2, T1-F4, T2-F2 and T2-F4 | 65% → run 3 |
-| 2026-12-04 | theme chunk choice (eval tool; proposed to PHP, contract §7 question 12) | n/a | Results-type sections before methods/body, and introduction/literature review last | Run 2: 4 of 7 failures quoted literature-review chunks | 65% → run 3 |
+| 2026-12-04 | theme chunk choice (eval tool; contract §7 question 12) | n/a | Introduction and literature review left out when a source has a results-type chunk (they were only ranked last) | Run 3: T2-F3, T2-F4 | 85% → run 4 |
+| 2026-12-04 | `methods` | methods@2 (same, not released yet) | Finding `text` says only what its own quote says, at the same strength, nothing from the sentences around it | Run 3: S5-K3 | 85% → run 4 |
+| 2026-12-04 | `methods` | methods@2 (same, not released yet) | A finding is a result of this study; not a description of the sample, a definition, background, or a claim cited from other works | Run 2: S5-K1 and S5-K3 described the respondents | 65% → 85% |
+| 2026-12-04 | `synthesize` | synthesize@2 | A finding states only what its quote says, at the same strength, adding nothing; skip sentences that cite other works, background, definitions and theory | Run 2: T1-F2, T1-F4, T2-F2 and T2-F4 | 65% → 85% |
+| 2026-12-04 | theme chunk choice (eval tool; proposed to PHP, contract §7 question 12) | n/a | Results-type sections before methods/body, and introduction/literature review last | Run 2: 4 of 7 failures quoted literature-review chunks | 65% → 85% |
 | 2026-12-04 | `methods` | methods@2 | Says a field without its quote is deleted; `design` must be exactly one listed word; finding `text` is one sentence of at most 40 words | Run 1: one reply hit the output limit (very long finding texts), and one `design` value ran on for hundreds of characters | not scored yet |
 
 Also found by run 1, not changed: 2 of 27 quotes failed because of the PDF text itself, not the model. Table cells were extracted in the middle of a sentence, and one word was split without a hyphen ("techni cal"). The evidence rule rightly treats those as not verbatim.

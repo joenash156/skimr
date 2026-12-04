@@ -10,10 +10,11 @@ from typing import Any
 
 import httpx
 import pytest
+from pydantic import BaseModel
 
 from app.jobs.handlers import build_handlers
 from app.llm.base import LLMReply, ProviderError
-from app.llm.router import LLMRouter
+from app.llm.router import LLMRouter, ProviderUnavailable
 from app.pipeline.cited_by import CitedByClient
 from app.pipeline.metadata import MetadataClient
 from app.schemas.sources import ExtractSourcePayload
@@ -43,6 +44,10 @@ from app.tools.evaluate import (
 from tests.fakes import FakeEmbedder, FakeProvider
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+class Empty(BaseModel):
+    pass
 
 
 # ---------------------------------------------------------------- word accuracy
@@ -330,22 +335,42 @@ class Clock:
         return self.now
 
 
-def test_paced_provider_spaces_calls_and_retries_rate_limits_and_overloads() -> None:
+def test_paced_provider_spaces_calls_and_retries_rate_limits_and_overloads(
+    tmp_path: Path,
+) -> None:
     clock = Clock()
     limited, busy = ProviderError("rate_limited", "429"), ProviderError("server_error", "503")
-    inner = FakeProvider("gemini", ["{}", limited, busy, "{}", busy, busy, busy, busy])
-    paced = PacedProvider(inner, gap=7, sleep=clock.sleep, clock=clock)
-    assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
+    inner = FakeProvider("gemini", ["{}", limited, busy, '{"a": 1}', *[busy] * 6])
+    log = evaluate.LlmLog(tmp_path / "log.jsonl")
+    log.project = "p"
+    paced = PacedProvider(inner, gap=7, sleep=clock.sleep, clock=clock, log=log)
+    assert isinstance(paced.generate_json("system line\nmore", "u", {}, 10), LLMReply)
     assert clock.slept == []  # the first call never waits
     clock.now += 2
-    assert isinstance(paced.generate_json("s", "u", {}, 10), LLMReply)
-    assert clock.slept == [5.0, 60.0, 30.0]  # the gap, then a rate limit, then an overload
+    assert paced.generate_json("s", "u", {}, 10).text == '{"a": 1}'
+    # the gap, a rate limit (60 s), then an overload on the 2nd attempt (30 s x 2)
+    assert clock.slept == [5.0, 60.0, 60.0]
     assert len(inner.calls) == 4
     clock.slept.clear()
-    with pytest.raises(ProviderError):  # still overloaded after 3 retries: passed on
+    with pytest.raises(ProviderError):  # still overloaded after 5 retries: passed on
         paced.generate_json("s", "u", {}, 10)
-    assert clock.slept == [7.0, 30.0, 30.0, 30.0]
-    assert len(inner.calls) == 8
+    assert clock.slept == [7.0, 30.0, 60.0, 90.0, 120.0, 150.0]
+    assert len(inner.calls) == 10
+
+    lines = [json.loads(x) for x in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()]
+    assert lines[0] == {"project": "p", "prompt": "system line", "user": "u", "reply": "{}"}
+    assert lines[1]["error"] == "429"
+    assert len(lines) == 10
+
+
+def test_eval_router_never_skips_a_provider() -> None:
+    down = FakeProvider("gemini", [ProviderError("server_error", "503")] * 4 + ["{}"])
+    router = evaluate.EvalRouter([down])
+    for _ in range(4):
+        with pytest.raises(ProviderUnavailable):
+            router.generate("s", "u", Empty)
+    router.generate("s", "u", Empty)  # the service's router would skip it for 5 minutes
+    assert len(down.calls) == 5
 
 
 def test_paced_provider_passes_other_errors_straight_on() -> None:

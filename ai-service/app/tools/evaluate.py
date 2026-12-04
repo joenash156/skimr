@@ -43,6 +43,7 @@ from app.jobs.handlers import build_handlers
 from app.jobs.runner import Handler, JobContext, JobFailure
 from app.jobs.store import JobStore
 from app.llm.base import ImagePart, LLMReply, Provider, ProviderError
+from app.llm.router import LLMRouter
 from app.pipeline.evidence import normalize, verify
 from app.pipeline.intake.images import LOW_CONFIDENCE
 from app.pipeline.intake.ssrf import Resolver, system_resolver
@@ -64,8 +65,8 @@ PASTED_PAGES = 4  # the "pasted text" source is the first pages of a PDF
 TARGET_SCORE = 0.95
 PACE_SECONDS = 7.0  # Gemini's free tier allows about 10 calls a minute
 RATE_LIMIT_WAIT_SECONDS = 60.0
-OVERLOAD_WAIT_SECONDS = 30.0  # Gemini's 503 "high demand" usually passes within minutes
-MAX_RETRIES = 3
+OVERLOAD_WAIT_SECONDS = 30.0  # times the attempt: 30, 60, 90 ... ("high demand" passes)
+MAX_RETRIES = 5
 
 SourceKind = Literal["pdf", "url", "text", "images"]
 
@@ -241,7 +242,27 @@ def missing_files(spec: SourceSpec, fixtures: Path) -> list[str]:
 # ---------------------------------------------------------------- pacing
 
 
-_RETRY_WAITS = {"rate_limited": RATE_LIMIT_WAIT_SECONDS, "server_error": OVERLOAD_WAIT_SECONDS}
+_RETRY_WAITS = {
+    "rate_limited": RATE_LIMIT_WAIT_SECONDS,
+    "server_error": OVERLOAD_WAIT_SECONDS,
+    "timeout": OVERLOAD_WAIT_SECONDS,
+}
+_ESCALATES = {"server_error", "timeout"}
+
+
+class LlmLog:
+    """Every prompt and reply, one JSON line each, to see why quotes fail the check."""
+
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self.project = ""
+
+    def write(self, entry: dict[str, Any]) -> None:
+        if self.path is None:
+            return
+        line = json.dumps({"project": self.project, **entry}, ensure_ascii=False)
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
 
 
 class PacedProvider:
@@ -258,8 +279,10 @@ class PacedProvider:
         gap: float,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        log: LlmLog | None = None,
     ) -> None:
         self.inner = inner
+        self.log = log or LlmLog(None)
         self.name = inner.name
         self.model = inner.model
         self.reads_images = getattr(inner, "reads_images", False)
@@ -287,16 +310,31 @@ class PacedProvider:
                 else:
                     reply = self.inner.generate_json(system, user, json_schema, max_tokens, image)
             except ProviderError as exc:
+                self.log.write(
+                    {"prompt": system.split("\n", 1)[0], "user": user, "error": str(exc)}
+                )
                 pause = _RETRY_WAITS.get(exc.outcome)
                 if pause is None or attempt == MAX_RETRIES:
                     self._last = self._clock()
                     raise
+                if exc.outcome in _ESCALATES:
+                    pause *= attempt + 1
                 self._sleep(pause)
                 self._last = None  # that wait was long enough
                 continue
             self._last = self._clock()
+            self.log.write({"prompt": system.split("\n", 1)[0], "user": user, "reply": reply.text})
             return reply
         raise AssertionError("unreachable")
+
+
+class EvalRouter(LLMRouter):
+    """The service's router without its circuit breaker. After 3 failures the breaker
+    skips a provider for 5 minutes; with only Gemini, one overload spike then fails every
+    job that follows, which says nothing about answer quality."""
+
+    def is_open(self, name: str) -> bool:
+        return False
 
 
 # ---------------------------------------------------------------- running jobs
@@ -899,12 +937,13 @@ def ocr_table(results: Sequence[SheetResult]) -> str:
 # ---------------------------------------------------------------- command line
 
 
-def _services(fixtures: Path, pace: float = PACE_SECONDS) -> tuple[Any, list[Provider]]:
+def _services(
+    fixtures: Path, pace: float = PACE_SECONDS, log: LlmLog | None = None
+) -> tuple[Any, list[Provider]]:
     """The service's real helpers, with the fixture hosts added to its HTTP client."""
     from pydantic import ValidationError
 
     from app.config import load_settings
-    from app.llm.router import LLMRouter
     from app.pipeline.cited_by import CitedByClient
     from app.pipeline.embed import FastEmbedder
     from app.pipeline.metadata import MetadataClient
@@ -915,7 +954,7 @@ def _services(fixtures: Path, pace: float = PACE_SECONDS) -> tuple[Any, list[Pro
     except ValidationError as exc:  # hide_input_in_errors: no secret values in the message
         first = exc.errors()[0]
         raise SystemExit(f"error: settings: {first['loc']}: {first['msg']}") from None
-    providers: list[Provider] = [PacedProvider(p, pace) for p in build_providers(settings)]
+    providers: list[Provider] = [PacedProvider(p, pace, log=log) for p in build_providers(settings)]
     if not providers:
         raise SystemExit("error: no LLM key: set GEMINI_API_KEY (or GROQ_API_KEY) in .env")
     http = httpx.Client(
@@ -928,7 +967,7 @@ def _services(fixtures: Path, pace: float = PACE_SECONDS) -> tuple[Any, list[Pro
     services = Services(
         http=http,
         embedder=FastEmbedder(),
-        router=LLMRouter(providers),
+        router=EvalRouter(providers),
         metadata=MetadataClient(http, settings.openalex_api_key),
         cited_by=CitedByClient(http, settings.openalex_api_key, settings.semantic_scholar_api_key),
         resolve=resolver,
@@ -994,15 +1033,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    services, providers = _services(fixtures, args.pace)
+    prepare_out(args.out)
+    log = LlmLog(args.out / "llm-log.jsonl")
+    services, providers = _services(fixtures, args.pace, log)
     if not check_providers(providers):
         services.close()
         print("error: no LLM provider answered; fix the key or model above, then run again")
         return 1
-    prepare_out(args.out)
     try:
         handlers = build_handlers(services)
         for project in projects:
+            log.project = project.name
             run = run_project(handlers, project, fixtures)
             sample = sample_findings(run.findings, args.sample, args.seed)
             write_review(run, sample, args.out / project.name)

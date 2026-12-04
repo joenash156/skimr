@@ -435,8 +435,10 @@ export interface paths {
         put?: never;
         /**
          * Add a source (owner or editor)
-         * @description R1 accepts `type=pdf` (multipart, one `file`, at most 10 MB, must start with `%PDF-`).
-         *     Links, pasted text and images follow in later batches and answer 422 until then.
+         * @description `type=pdf`: multipart, one `file`, at most 10 MB, must start with `%PDF-`.
+         *     `type=url`: JSON; 30 links per user per day; a link that can't be read ends `unreadable`
+         *     with an `error_code` (`login_required`, `js_required`, `blocked`, `too_short`, `unsafe_url`, `fetch_failed`).
+         *     `type=text`: JSON; at most 50,000 characters. Images follow in R5 and answer 422 until then.
          *     The source starts as `processing` with an `extract_source` job; poll `GET /jobs/{jobId}`.
          *     Quotas (spec 6.6): 30 sources per project, 100 per user, 200 MB of storage.
          */
@@ -651,6 +653,137 @@ export interface paths {
          *     (`null` puts it first); `remove` deletes a `user_text` item. Keys of later items may change; use the response.
          */
         patch: operations["updateSynthesis"];
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Citation chasing - the works this source cites (OpenAlex, F21)
+         * @description Empty when the source has no OpenAlex record. Works already in the project have `in_project` set.
+         */
+        get: operations["getSourceReferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}/cited-by": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        /** Citation chasing - newer works that cite this source (OpenAlex, F21) */
+        get: operations["getSourceCitedBy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/suggestions/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The latest suggested searches for this project (F21) */
+        get: operations["getQuerySuggestions"];
+        put?: never;
+        /** Suggest 5-8 searches from the research question and themes (owner or editor; uses 1 AI request) */
+        post: operations["suggestQueries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search OpenAlex and Semantic Scholar for papers (F16)
+         * @description Results are merged by DOI and cached 7 days. With `project_id`, they are ranked by meaning-similarity
+         *     to that project's research question (`relevance`) and marked `in_project` when already added.
+         *     Every result is a real database record; the AI never invents a paper.
+         */
+        get: operations["discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/discover/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a found work as a source (owner or editor)
+         * @description Open-access works are fetched with their PDF (`job` runs `extract_source`). Others become
+         *     `abstract_only` sources straight away (`job` is null). Same quotas as any source.
+         */
+        post: operations["addDiscoveredWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The citation graph of the project's sources (F13)
+         * @description Starts `citation_analysis` when sources changed since the last run (`job`); the graph is
+         *     the last finished one meanwhile. Nodes are sources; an edge means `source` cites `target`.
+         */
+        get: operations["getCitationGraph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/jobs/{jobId}": {
@@ -1225,6 +1358,78 @@ export interface components {
             /** @constant */
             op: "remove";
             key: number;
+        };
+        AddLinkSource: {
+            /** @constant */
+            type: "url";
+            /** @description An http(s) link, a DOI (`doi:10.x/y` or `https://doi.org/...`) or an arXiv link. */
+            url: string;
+        };
+        AddTextSource: {
+            /** @constant */
+            type: "text";
+            title: string;
+            text: string;
+            authors?: components["schemas"]["Author"][];
+            year?: number | null;
+            publisher?: string | null;
+            url?: string | null;
+        };
+        /** @description A paper from OpenAlex or Semantic Scholar (never invented). */
+        Work: {
+            /** @example W4391234567 */
+            openalex_id: string | null;
+            doi: string | null;
+            title: string;
+            /** @description Display names, at most 10. */
+            authors: string[];
+            year: number | null;
+            venue: string | null;
+            cited_by_count: number;
+            /** @description A free full text (PDF) is available. */
+            open_access: boolean;
+            abstract: string | null;
+            /** @description Similarity to the project's research question (with `project_id`). */
+            relevance: number | null;
+            in_project: boolean;
+            /**
+             * Format: uri
+             * @description The landing page.
+             */
+            url?: string | null;
+        };
+        QuerySuggestions: {
+            queries: string[];
+            /** Format: date-time */
+            generated_at: string | null;
+            job: components["schemas"]["Job"] | null;
+        };
+        CitationNode: {
+            id: components["schemas"]["Uuid"];
+            title: string | null;
+            year: number | null;
+            source_type: components["schemas"]["SourceType"];
+            work_type: components["schemas"]["WorkType"];
+            status: components["schemas"]["SourceStatus"];
+            theme_id: components["schemas"]["Uuid"] | null;
+            theme_name: string | null;
+            /** @description Citations worldwide (OpenAlex). */
+            cited_by_count: number;
+            /** @description Cited by how many sources in this project. */
+            in_degree: number;
+            /** @description How much it bridges otherwise separate groups (1 = most). */
+            betweenness: number;
+        };
+        CitationEdge: {
+            source: components["schemas"]["Uuid"];
+            target: components["schemas"]["Uuid"];
+        };
+        CitationGraph: {
+            nodes: components["schemas"]["CitationNode"][];
+            edges: components["schemas"]["CitationEdge"][];
+            /** Format: date-time */
+            generated_at: string | null;
+            job: components["schemas"]["Job"] | null;
         };
     };
     responses: {
@@ -2254,6 +2459,7 @@ export interface operations {
                      */
                     file: string;
                 };
+                "application/json": components["schemas"]["AddLinkSource"] | components["schemas"]["AddTextSource"];
             };
         };
         responses: {
@@ -2740,6 +2946,233 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getSourceReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cited works. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Work"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSourceCitedBy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The citing works, most cited first (at most 25). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Work"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getQuerySuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `queries` is empty until the first run. Cached 7 days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["QuerySuggestions"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    suggestQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started; poll the job, then GET the suggestions. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `JOB_RUNNING`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    discover: {
+        parameters: {
+            query: {
+                q: string;
+                project_id?: components["schemas"]["Uuid"];
+                /** @description Only works with a free full text. */
+                open_access?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 20 works per page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Work"][];
+                        meta: components["schemas"]["Pagination"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            /** @description `DISCOVERY_UNAVAILABLE`: OpenAlex and Semantic Scholar both failed. Try again shortly. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addDiscoveredWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example W4391234567 */
+                    openalex_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            source: components["schemas"]["Source"];
+                            job: components["schemas"]["Job"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `DUPLICATE_SOURCE`: this work is already in the project. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    getCitationGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The graph. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CitationGraph"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     getJob: {

@@ -335,7 +335,7 @@ The fields are the same as in `extract_source` (including `methods_status`), but
  "themes": [{"theme_id": 7, "name": "…", "description": "…",
              "chunks": [{"chunk_id": 4812, "source_id": 41, "source_type": "journal_article", "text": "…"}]}]}
 // result
-{"prompt_version": "synthesize@2",
+{"prompt_version": "synthesize@3",
  "themes": [{"theme_id": 7,
              "findings": [{"key": "f1", "text": "Cost was the main barrier for 62% of firms",
                            "chunk_id": 4812, "quote": "62% of respondents cited cost as the primary barrier"}],
@@ -478,4 +478,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.3 | 2026-12-03 | B3: `cluster_project` and `synthesize` implemented; their payload limits, grouping rules, naming fallback and `provider_unavailable` failure written down |
 | 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |
 | 0.5 | 2026-12-03 | B5: OCR for `images` and scanned PDFs (rules, fallback, 30-page cap ❓); `images` input `title`/`citation` ❓; `resolved_kind: "images"`; `gap_report` implemented with its counts, evidence checks and limits |
-| 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. ❓ Question 12: which chunks PHP sends to `synthesize`. Prompt versions `methods@2` and `synthesize@2`. No change to any payload or result. |
+| 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. ❓ Question 12: which chunks PHP sends to `synthesize`. Prompt versions `methods@2` and `synthesize@3`. No change to any payload or result. |

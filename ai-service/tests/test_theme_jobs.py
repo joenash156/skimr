@@ -255,7 +255,7 @@ def test_synthesize_checks_every_item() -> None:
         view = run_job(client, "synthesize", synth_payload("es"))
     assert view["status"] == "succeeded", view
     result = SynthesizeResult.model_validate(view["result"])
-    assert result.prompt_version == "synthesize@2"
+    assert result.prompt_version == "synthesize@3"
     first, second = result.themes
     assert first.theme_id == 7
     assert [f.key for f in first.findings] == ["f1", "f2"]

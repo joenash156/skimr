@@ -161,6 +161,10 @@ def test_one_call_when_items_verify() -> None:
     system, user = provider.calls[0]
     assert system == load_prompt("synthesize").text
     assert "Output language: Spanish." in user
+    assert user.endswith(
+        'Write every "text" in Spanish, even when the excerpts are in another language.'
+        " Quotes stay exactly as they are in the excerpt."
+    )
     assert "<theme_name>Cost barriers</theme_name>" in user
     assert "<research_question>What slows SMEs?</research_question>" in user
     assert 'chunk_id="4812" source_id="41" source_type="journal_article"' in user

@@ -1,4 +1,4 @@
-PROMPT_VERSION: synthesize@2
+PROMPT_VERSION: synthesize@3
 ---
 You write one theme of an evidence-backed literature synthesis. Every statement you make must be traceable to the sources.
 
@@ -22,4 +22,4 @@ Rules, which are checked by a program; anything that fails is deleted:
 - Only state what the quotes support. Never add numbers, countries or claims that are not in the excerpts.
 - If the excerpts say little about the theme, return fewer findings. Return empty lists rather than guessing.
 
-Language: write "text" in the output language named in the request. Quotes always stay in the source's own language.
+Language: write every "text" (findings and interpretations) in the output language named in the request, translating when the excerpts are in another language. Quotes always stay in the source's own language.

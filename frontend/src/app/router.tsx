@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router';
 import { AppShell } from './layout/AppShell';
 import { ComingSoonPage } from './routes/ComingSoonPage';
 import { GuestOnly } from './routes/GuestOnly';
@@ -56,9 +56,55 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          // B2-B5 replace these placeholders with the real screens.
-          { index: true, element: <ComingSoonPage titleKey="nav.overview" /> },
-          { path: 'projects/*', element: <ComingSoonPage titleKey="nav.projects" /> },
+          {
+            index: true,
+            ...page(() => import('@/features/overview/OverviewPage'), 'OverviewPage'),
+          },
+          {
+            path: 'projects',
+            ...page(() => import('@/features/projects/ProjectsPage'), 'ProjectsPage'),
+          },
+          {
+            // The project workspace: one URL per tab (spec 5.3).
+            path: 'projects/:projectId',
+            ...page(
+              () => import('@/features/projects/workspace/ProjectWorkspace'),
+              'ProjectWorkspace',
+            ),
+            children: [
+              { index: true, element: <Navigate to="sources" replace /> },
+              {
+                path: 'sources',
+                ...page(() => import('@/features/sources/SourcesTab'), 'SourcesTab'),
+              },
+              {
+                path: 'search',
+                ...page(() => import('@/features/research/SearchTab'), 'SearchTab'),
+              },
+              {
+                path: 'themes',
+                ...page(() => import('@/features/research/ThemesTab'), 'ThemesTab'),
+              },
+              {
+                path: 'methods',
+                ...page(() => import('@/features/research/MethodsTab'), 'MethodsTab'),
+              },
+              {
+                path: 'synthesis',
+                ...page(() => import('@/features/research/SynthesisTab'), 'SynthesisTab'),
+              },
+              // R3-R5 replace these with the real tabs.
+              ...['find', 'citations', 'gaps', 'export', 'sharing'].map((tab) => ({
+                path: tab,
+                ...page(
+                  () => import('@/features/projects/workspace/ComingSoonTab'),
+                  'ComingSoonTab',
+                ),
+              })),
+              { path: '*', element: <Navigate to="sources" replace /> },
+            ],
+          },
+          // R2-R5 replace these placeholders with the real screens.
           { path: 'find-sources', element: <ComingSoonPage titleKey="nav.find_sources" /> },
           { path: 'shared', element: <ComingSoonPage titleKey="nav.shared" /> },
           { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },

@@ -76,7 +76,11 @@ final class JobResultRepository
         ], ['id' => $sourceId]);
     }
 
-    /** @param array<string, mixed> $result @param array<string, mixed> $metadata @param array<string, mixed> $ocr */
+    /**
+     * @param array<string, mixed> $result
+     * @param array<string, mixed> $metadata
+     * @param array<string, mixed> $ocr
+     */
     private function updateSource(Job $job, string $status, array $result, array $metadata, array $ocr): void
     {
         $allowed = [

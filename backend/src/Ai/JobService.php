@@ -6,9 +6,9 @@ namespace App\Ai;
 
 use App\Media\CloudinaryService;
 use App\Projects\Project;
-use App\Sources\Source;
 use App\Shared\Clock\Clock;
 use App\Shared\Exception\NotFoundException;
+use App\Sources\Source;
 use App\Users\User;
 use Psr\Log\LoggerInterface;
 use Throwable;

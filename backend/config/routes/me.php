@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Security\Middleware\AuthMiddleware;
 use App\Projects\UsageController;
+use App\Security\Middleware\AuthMiddleware;
 use App\Users\Http\MeController;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;

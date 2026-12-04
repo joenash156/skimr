@@ -78,9 +78,11 @@ docker run --rm skimr-ai:b6 python -m app.tools.evaluate coldstart https://<serv
 
 Per run, from `run.json`: sources ready, themes, findings, quotes dropped by the evidence check, LLM calls and tokens, time.
 
-| Project | Run date | Prompt versions | Sources ready | Themes | Findings | Dropped | LLM calls | Time |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | |
+| Project | Run date | Model | Prompt versions | Sources ready | Themes | Findings | Dropped | LLM calls | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| en-pdfs | 2026-12-04 (run 1) | gemini-3.5-flash-lite | methods@1, themes@1, synthesize@1, gaps@1 | 6 of 6 | 2 | 8 (key findings only; `synthesize` failed on Gemini overloads) | 2 (most items had no quote at all, see section 5) | 14 | 36 min |
+
+The model is `gemini-3.5-flash-lite` because `gemini-flash-latest` answered 503/504 ("high demand") all afternoon on 4 Dec, and `gemini-2.5-flash` is closed to new API keys. Render should use the model the evaluation used (`GEMINI_MODEL`).
 
 ### What failed review, and why
 
@@ -92,7 +94,10 @@ Every prompt change bumps its `PROMPT_VERSION` (PHP's cache keys use it) and is 
 
 | Date | Prompt | Version | Change | Because of | Score before → after |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| 2026-12-04 | every prompt (the JSON schema sent with it) | unchanged | Every key in the schema is required; nullable keys stay nullable (`app/llm/router.py`, `json_schema_for`) | Run 1: in 7 of 9 methods replies Gemini filled every `value` and left out `chunk_ordinal` and `quote`, which the schema marked optional, so the evidence check dropped them. Where quotes were given, 25 of 27 verified. | not scored yet |
+| 2026-12-04 | `methods` | methods@2 | Says a field without its quote is deleted; `design` must be exactly one listed word; finding `text` is one sentence of at most 40 words | Run 1: one reply hit the output limit (very long finding texts), and one `design` value ran on for hundreds of characters | not scored yet |
+
+Also found by run 1, not changed: 2 of 27 quotes failed because of the PDF text itself, not the model. Table cells were extracted in the middle of a sentence, and one word was split without a hyphen ("techni cal"). The evidence rule rightly treats those as not verbatim.
 
 ## 6. Results: OCR
 

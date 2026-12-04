@@ -160,6 +160,23 @@ def test_json_schema_inlines_refs() -> None:
     assert schema["properties"]["items"]["items"]["properties"]["count"]["type"] == "integer"
 
 
+def test_json_schema_requires_every_key_even_nullable_ones() -> None:
+    from app.pipeline.methods import MethodsReply
+
+    schema = json_schema_for(MethodsReply)
+    finding = schema["properties"]["findings"]["items"]
+    assert finding["required"] == ["chunk_ordinal", "quote", "text"]
+    assert {"type": "null"} in finding["properties"]["quote"]["anyOf"]  # still nullable
+    design = next(
+        option
+        for option in schema["properties"]["methods"]["anyOf"][0]["properties"]["design"]["anyOf"]
+        if option.get("type") == "object"
+    )
+    assert design["required"] == ["chunk_ordinal", "quote", "value"]
+    # Parsing stays lenient: a reply without those keys still parses (and is then dropped).
+    assert MethodsReply.model_validate({"methods_described": False}).findings == []
+
+
 def test_build_providers_follows_order_and_skips_missing_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

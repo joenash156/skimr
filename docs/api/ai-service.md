@@ -231,7 +231,7 @@ Link `error_code`s: `login_required` (HTTP 401, or a sign-in/subscription wall),
   "resolved_kind": "pdf",
   "uploaded_public_id": null,
   "snapshot_public_id": null,
-  "prompt_version": "methods@1",
+  "prompt_version": "methods@2",
   "metadata": {
     "title": "AI adoption among SMEs in Ghana", "authors": [{"given": "Ama", "family": "Mensah"}],
     "year": 2024, "doi": "10.1234/abcd.5678", "openalex_id": "W4391234567", "url": null,
@@ -289,7 +289,7 @@ Re-runs method extraction only, for sources that are missing it.
 {"language": "en",
  "sources": [{"source_id": 41, "chunks": [{"chunk_id": 4812, "section_kind": "methods", "page": 4, "text": "…"}]}]}
 // result
-{"prompt_version": "methods@1",
+{"prompt_version": "methods@2",
  "sources": [{"source_id": 41,
               "methods": {"design": "survey", "…": "…",
                           "evidence": {"design": {"chunk_id": 4812, "quote": "…"}}},
@@ -335,7 +335,7 @@ The fields are the same as in `extract_source` (including `methods_status`), but
  "themes": [{"theme_id": 7, "name": "…", "description": "…",
              "chunks": [{"chunk_id": 4812, "source_id": 41, "source_type": "journal_article", "text": "…"}]}]}
 // result
-{"prompt_version": "synthesize@1",
+{"prompt_version": "synthesize@2",
  "themes": [{"theme_id": 7,
              "findings": [{"key": "f1", "text": "Cost was the main barrier for 62% of firms",
                            "chunk_id": 4812, "quote": "62% of respondents cited cost as the primary barrier"}],
@@ -346,7 +346,7 @@ The fields are the same as in `extract_source` (including `methods_status`), but
 ```
 
 - 1–6 themes, with unique `theme_id`s. `research_question` is at most 1,000 characters and may be `""`; `description` may be left out.
-- 1–12 chunks per theme, with unique `chunk_id`s within a theme, in the order PHP ranks them. Each `text` is at most 20,000 characters. If a theme's chunks exceed about 24,000 characters in total, the last ones are left out of the prompt, and findings can't cite them.
+- 1–12 chunks per theme, with unique `chunk_id`s within a theme, in the order PHP ranks them. ❓ **Which chunks:** take them in turn from the theme's sources, and within a source prefer the `abstract`, `results`, `discussion` and `conclusion` sections, then `methods`, `body` and `other`, and use `introduction` and `literature_review` only when a source has nothing else. Within each group, most similar to the theme first. In the B6 evaluation, chunks picked by similarity alone were often literature-review text, which reports *other* papers' results (§7, question 12). Each `text` is at most 20,000 characters. If a theme's chunks exceed about 24,000 characters in total, the last ones are left out of the prompt, and findings can't cite them.
 - `source_type` is the source's `WorkType`.
 - One LLM call per theme. At most 8 findings and 4 interpretations per theme.
 - Checks follow spec §6.4:
@@ -467,6 +467,7 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 9. New in v0.5, `images` input: optional `title` and `citation` (§6.1). Does PHP send the upload form's citation fields this way?
 10. OCR fallback quota (§6.1): `ocr_fallback_allowed` is a yes/no, so one job may use up to 10 Gemini pages. Is counting the `gemini` usage records afterwards enough, or would you rather send `ocr_fallback_pages` (pages left today)?
 11. Scanned PDFs are OCR'd up to their first 30 pages (§6.1). OK?
+12. New in v0.6, `synthesize` chunk choice (§6.4): can PHP prefer results-type sections over the introduction and literature review when it picks a theme's 12 chunks? `chunks.section_kind` is already stored. In the B6 evaluation, 4 of 7 rejected theme findings came from literature-review chunks (`docs/ai-evaluation.md`).
 
 ## 8. Changelog
 
@@ -477,4 +478,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.3 | 2026-12-03 | B3: `cluster_project` and `synthesize` implemented; their payload limits, grouping rules, naming fallback and `provider_unavailable` failure written down |
 | 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |
 | 0.5 | 2026-12-03 | B5: OCR for `images` and scanned PDFs (rules, fallback, 30-page cap ❓); `images` input `title`/`citation` ❓; `resolved_kind: "images"`; `gap_report` implemented with its counts, evidence checks and limits |
-| 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. No change to any payload or result. |
+| 0.6 | 2026-12-04 | B6: P1's answers to questions 1–8 recorded (§7) and their ❓ marks removed; 9–11 stay open. ❓ Question 12: which chunks PHP sends to `synthesize`. Prompt versions `methods@2` and `synthesize@2`. No change to any payload or result. |

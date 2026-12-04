@@ -374,6 +374,7 @@ class SourceRun:
     job: JobRun
     chunks: dict[int, str] = field(default_factory=dict)  # ordinal -> text
     vectors: dict[int, list[float]] = field(default_factory=dict)
+    kinds: dict[int, str] = field(default_factory=dict)  # ordinal -> section_kind
 
     @property
     def result(self) -> dict[str, Any]:
@@ -447,13 +448,35 @@ def cluster_payload(project: Project, sources: Sequence[SourceRun]) -> dict[str,
     return {"language": project.language, "sources": entries}
 
 
+# Where a source states its own results come first; background (which reports other
+# works' results) only when a source has nothing else. Run 1 of the evaluation: 4 of 7
+# failed synthesis findings came from literature-review chunks.
+SECTION_TIERS: dict[str, int] = {
+    "abstract": 0,
+    "results": 0,
+    "discussion": 0,
+    "conclusion": 0,
+    "methods": 1,
+    "body": 1,
+    "other": 1,
+    "introduction": 2,
+    "literature_review": 2,
+}
+
+
 def theme_chunks(
     members: Sequence[SourceRun], limit: int = MAX_THEME_CHUNKS
 ) -> list[tuple[SourceRun, int]]:
-    """Up to ``limit`` chunks for one theme: closest to the theme's centre, taken in turn
-    from each source so that no single paper fills the prompt."""
+    """Up to ``limit`` chunks for one theme, taken in turn from each source so that no
+    single paper fills the prompt. Within a source: results-type sections first (see
+    ``SECTION_TIERS``), then closest to the theme's centre."""
     centre = _mean([_mean(list(s.vectors.values())) for s in members])
-    queues = [[(s, o) for o in closest(s, centre)] for s in members]
+
+    def ordered(source: SourceRun) -> list[int]:
+        ranked = closest(source, centre)
+        return sorted(ranked, key=lambda o: SECTION_TIERS.get(source.kinds.get(o, "other"), 1))
+
+    queues = [[(s, o) for o in ordered(s)] for s in members]
     picked: list[tuple[SourceRun, int]] = []
     while len(picked) < limit and any(queues):
         for queue in queues:
@@ -519,6 +542,7 @@ def run_project(
         source = SourceRun(source_id, spec, job)
         for chunk in source.result.get("chunks", []):
             source.chunks[chunk["ordinal"]] = chunk["text"]
+            source.kinds[chunk["ordinal"]] = chunk["section_kind"]
             source.vectors[chunk["ordinal"]] = chunk.pop("embedding")
         run.sources.append(source)
         result = source.result

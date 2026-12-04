@@ -15,7 +15,7 @@ Method fields (each one is an object with "value", "chunk_ordinal" and "quote", 
 - analysis: how the data was analysed, one short sentence
 - population: who or what was studied, one short phrase
 
-Findings: up to 6 key findings of the study itself (not of the works it cites), each with "text", "chunk_ordinal" and "quote". "text" is one plain sentence of at most 40 words.
+Findings: up to 6 key findings of the study itself (not of the works it cites), each with "text", "chunk_ordinal" and "quote". "text" is one plain sentence of at most 40 words. A finding is a result this study reports that answers its own research questions. Not a finding: a description of the sample or respondents (response rate, gender, age, sector or business-age shares), a definition, background, or a claim the paper attributes to other works.
 
 Evidence rules, which are checked by a program; anything that fails is deleted:
 1. "quote" is copied character for character from ONE excerpt: one or two full sentences, at least 8 words where possible. Never paraphrase, translate, shorten with "..." or join text from two places.

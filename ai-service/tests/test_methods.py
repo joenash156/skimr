@@ -70,7 +70,7 @@ def test_verified_fields_and_findings() -> None:
     router, _ = router_with(GOOD)
     result = extract_methods(router, CHUNKS, "en")
     assert result.called and result.dropped_count == 0
-    assert result.prompt_version == "methods@1"
+    assert result.prompt_version == "methods@2"
     assert result.values == {
         "design": "survey", "sample_size": 312, "countries": ["GH", "NG"],
         "period_start": 2021, "period_end": 2022,

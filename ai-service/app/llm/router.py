@@ -45,7 +45,15 @@ class RouterResult(Generic[T]):
 
 
 def json_schema_for(model: type[BaseModel]) -> dict[str, Any]:
-    """The model's JSON schema with every ``$ref`` inlined (providers handle that best)."""
+    """The model's JSON schema for the provider: every ``$ref`` inlined (providers handle
+    that best), and every key **required**.
+
+    Our reply models give most fields a default, so that a reply missing a key still
+    parses. In the schema sent to the provider, though, an optional key is one it may
+    leave out, and under structured output Gemini did: it filled in "value" and skipped
+    "chunk_ordinal" and "quote", so the evidence check dropped nearly everything (B6
+    evaluation). Nullable keys stay nullable; they just can't be left out.
+    """
     schema = model.model_json_schema()
     defs: dict[str, Any] = schema.pop("$defs", {})
 
@@ -54,7 +62,10 @@ def json_schema_for(model: type[BaseModel]) -> dict[str, Any]:
             ref = node.get("$ref")
             if isinstance(ref, str) and ref.startswith("#/$defs/"):
                 return resolve(defs[ref.split("/")[-1]])
-            return {key: resolve(value) for key, value in node.items() if key != "title"}
+            out = {key: resolve(value) for key, value in node.items() if key != "title"}
+            if isinstance(out.get("properties"), dict):
+                out["required"] = list(out["properties"])
+            return out
         if isinstance(node, list):
             return [resolve(item) for item in node]
         return node

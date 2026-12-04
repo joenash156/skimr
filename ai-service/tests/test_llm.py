@@ -160,6 +160,23 @@ def test_json_schema_inlines_refs() -> None:
     assert schema["properties"]["items"]["items"]["properties"]["count"]["type"] == "integer"
 
 
+def test_json_schema_requires_every_key_even_nullable_ones() -> None:
+    from app.pipeline.methods import MethodsReply
+
+    schema = json_schema_for(MethodsReply)
+    finding = schema["properties"]["findings"]["items"]
+    assert finding["required"] == ["chunk_ordinal", "quote", "text"]
+    assert {"type": "null"} in finding["properties"]["quote"]["anyOf"]  # still nullable
+    design = next(
+        option
+        for option in schema["properties"]["methods"]["anyOf"][0]["properties"]["design"]["anyOf"]
+        if option.get("type") == "object"
+    )
+    assert design["required"] == ["chunk_ordinal", "quote", "value"]
+    # Parsing stays lenient: a reply without those keys still parses (and is then dropped).
+    assert MethodsReply.model_validate({"methods_described": False}).findings == []
+
+
 def test_build_providers_follows_order_and_skips_missing_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -224,10 +241,12 @@ def test_gemini_success_and_request_shape() -> None:
     reply = gemini_with(handler).generate_json("system!", "user!", {"type": "object"}, 512)
     assert reply == LLMReply(text=ANSWER, model="gemini-2.5-flash", tokens_in=120, tokens_out=35)
     request = seen[0]
-    assert request.url.path.endswith("/models/gemini-flash-latest:generateContent")
+    # v1beta: the SDK's default (v1) has no "-latest" aliases and no JSON-schema output.
+    assert request.url.path == "/v1beta/models/gemini-flash-latest:generateContent"
     body = json.loads(request.content)
     assert body["generationConfig"]["responseMimeType"] == "application/json"
     assert body["generationConfig"]["maxOutputTokens"] == 512
+    assert body["generationConfig"]["responseJsonSchema"] == {"type": "object"}
     assert body["systemInstruction"]["parts"][0]["text"] == "system!"
     assert "g-test-key" not in str(request.url)  # the key goes in a header
 

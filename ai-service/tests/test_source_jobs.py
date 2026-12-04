@@ -211,7 +211,7 @@ def test_every_fixture_pdf_returns_a_valid_result(
         finding = result.findings[0]
         assert finding.quote in result.chunks[finding.chunk_ordinal].text
         assert result.dropped_count == 1
-        assert result.prompt_version == "methods@1"
+        assert result.prompt_version == "methods@2"
         assert [(u["provider"], u["outcome"]) for u in view["usage"]] == [("gemini", "ok")]
     else:
         assert result.methods_status == "not_found" and result.methods is None
@@ -347,7 +347,7 @@ def test_compare_methods_uses_chunk_ids(api: TestClient) -> None:
     view = run_job(api, "compare_methods", compare_payload())
     assert view["status"] == "succeeded", view
     result = CompareMethodsResult.model_validate(view["result"])
-    assert result.prompt_version == "methods@1"
+    assert result.prompt_version == "methods@2"
     first, second = result.sources
     assert first.source_id == 41 and first.methods_status == "ok"
     assert first.methods is not None and first.methods.design == "survey"

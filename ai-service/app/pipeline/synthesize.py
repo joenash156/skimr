@@ -170,6 +170,13 @@ def _user_message(
                 source_type=chunk.source_type,
             )
         )
+    # Repeated last: after many excerpts in another language, the model wrote its
+    # findings in that language (B6 evaluation, fr-es project).
+    parts += [
+        "",
+        f'Write every "text" in {LANGUAGE_NAMES[language]}, even when the excerpts are in'
+        " another language. Quotes stay exactly as they are in the excerpt.",
+    ]
     return "\n".join(parts)
 
 

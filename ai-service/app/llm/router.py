@@ -19,7 +19,7 @@ from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from app.llm.base import Outcome, Provider, ProviderError
+from app.llm.base import ImagePart, Outcome, Provider, ProviderError
 from app.schemas.jobs import UsageRecord
 
 FAILURES_TO_OPEN = 3
@@ -96,13 +96,22 @@ class LLMRouter:
             return self._breakers[name].open_until > self._clock()
 
     def generate(
-        self, system: str, user: str, model: type[T], max_tokens: int = 4096
+        self,
+        system: str,
+        user: str,
+        model: type[T],
+        max_tokens: int = 4096,
+        image: ImagePart | None = None,
     ) -> RouterResult[T]:
-        """The first provider's valid answer, or ``ProviderUnavailable``."""
+        """The first provider's valid answer, or ``ProviderUnavailable``.
+
+        With an ``image``, only providers that read images are tried."""
         schema = json_schema_for(model)
         usage: list[UsageRecord] = []
         for provider in self._providers:
             if self.is_open(provider.name):
+                continue
+            if image is not None and not getattr(provider, "reads_images", False):
                 continue
             started = self._clock()
             outcome: Outcome = "ok"
@@ -110,7 +119,10 @@ class LLMRouter:
             model_name = provider.model
             value: T | None = None
             try:
-                reply = provider.generate_json(system, user, schema, max_tokens)
+                if image is None:
+                    reply = provider.generate_json(system, user, schema, max_tokens)
+                else:
+                    reply = provider.generate_json(system, user, schema, max_tokens, image=image)
                 model_name, tokens_in, tokens_out = reply.model, reply.tokens_in, reply.tokens_out
                 value = parse_reply(reply.text, model)
             except ProviderError as exc:

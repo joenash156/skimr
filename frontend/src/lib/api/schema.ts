@@ -370,6 +370,351 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my projects and the projects shared with me
+         * @description Newest activity first by default. Deleted projects never appear.
+         */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create a project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** One project */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a project (owner only)
+         * @description Soft delete. The project disappears at once; its files are removed by the purge job.
+         */
+        delete: operations["deleteProject"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit, archive or restore a project (owner or editor)
+         * @description Send only the fields to change. `status` archives (`archived`) or restores (`active`); only the owner may change it.
+         */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/projects/{projectId}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a project's sources
+         * @description Oldest first (the order they were added). At most 30 per project, so this is not paginated.
+         */
+        get: operations["listSources"];
+        put?: never;
+        /**
+         * Add a source (owner or editor)
+         * @description R1 accepts `type=pdf` (multipart, one `file`, at most 10 MB, must start with `%PDF-`).
+         *     Links, pasted text and images follow in later batches and answer 422 until then.
+         *     The source starts as `processing` with an `extract_source` job; poll `GET /jobs/{jobId}`.
+         *     Quotas (spec 6.6): 30 sources per project, 100 per user, 200 MB of storage.
+         */
+        post: operations["addSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        /** One source */
+        get: operations["getSource"];
+        put?: never;
+        post?: never;
+        /** Delete a source and its stored files (owner or editor) */
+        delete: operations["deleteSource"];
+        options?: never;
+        head?: never;
+        /** Correct a source's citation details (owner or editor) */
+        patch: operations["updateSource"];
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        /** The source's stored files, with download links valid 10 minutes */
+        get: operations["listSourceFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sources/{sourceId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Process a failed or unreadable source again (owner or editor) */
+        post: operations["retrySource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Search every ready source by meaning and keywords (F08)
+         * @description Embeds the query, ranks the project's passages by cosine similarity and by MySQL FULLTEXT,
+         *     and merges both lists with reciprocal rank fusion (k = 60). Returns the top 10.
+         *     Snippets are plain text; `highlights` are character ranges to emphasise (never HTML).
+         */
+        get: operations["searchProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The latest themes (F09)
+         * @description `themes` is empty before the first run. `job` is the running clustering job, if any.
+         */
+        get: operations["getThemes"];
+        put?: never;
+        /**
+         * Group the ready sources into themes (owner or editor; uses 1 AI request)
+         * @description Replaces the previous run when it finishes. Needs at least 2 ready sources (`NOT_ENOUGH_SOURCES`).
+         */
+        post: operations["runThemes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/themes/{themeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                themeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a theme, or merge another theme into it (owner or editor)
+         * @description Send `name` (and optionally `description`) to rename, or `merge_with` to move that theme's sources into this one and delete it.
+         */
+        patch: operations["updateTheme"];
+        trace?: never;
+    };
+    "/projects/{projectId}/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The methods comparison table (F10)
+         * @description One row per ready source. Opening it starts `compare_methods` for sources whose extraction failed (`job`).
+         */
+        get: operations["getMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/syntheses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Synthesis versions, newest first (F11) */
+        get: operations["listSyntheses"];
+        put?: never;
+        /**
+         * Generate a new synthesis version (owner or editor; uses 1 AI request)
+         * @description Uses the current themes and their 12 best passages each. Needs themes (`THEMES_REQUIRED`).
+         */
+        post: operations["generateSynthesis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/syntheses/{synthesisId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** One synthesis version */
+        get: operations["getSynthesis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit headings and your own notes (owner or editor)
+         * @description Findings and AI interpretations can't be edited (the evidence rule). Operations run in order:
+         *     `edit` changes a `heading` or `user_text` item; `add_note` inserts a `user_text` item after `after_key`
+         *     (`null` puts it first); `remove` deletes a `user_text` item. Keys of later items may change; use the response.
+         */
+        patch: operations["updateSynthesis"];
+        trace?: never;
+    };
+    "/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Job status and progress (poll every 3 seconds while running)
+         * @description Each call may check the AI service (at most once every 3 seconds per job) and save a finished result.
+         */
+        get: operations["getJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/warmup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wake the AI service (call when a project opens)
+         * @description The free AI host sleeps after 15 idle minutes and takes about a minute to wake. `ready` is false while it starts; call again after a few seconds.
+         */
+        get: operations["warmUpAi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My quota meters (spec 6.6, F20)
+         * @description Daily counters reset at midnight UTC (`resets_at`).
+         */
+        get: operations["getMyUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -570,8 +915,375 @@ export interface components {
             citation_style?: "apa7" | "mla9" | "harvard";
             notification_prefs?: components["schemas"]["NotificationPrefs"];
         };
+        /**
+         * @description The signed-in user's role in the project. Viewers read only.
+         * @enum {string}
+         */
+        ProjectRole: "owner" | "editor" | "viewer";
+        ProjectInput: {
+            title: string;
+            research_question?: string | null;
+            discipline?: string | null;
+            language?: components["schemas"]["Locale"];
+        };
+        /** @description Every field is optional; send only what changes. A status-only body archives or restores. */
+        ProjectUpdate: {
+            title?: string;
+            research_question?: string | null;
+            discipline?: string | null;
+            language?: components["schemas"]["Locale"];
+            /**
+             * @description Owner only.
+             * @enum {string}
+             */
+            status?: "active" | "archived";
+        };
+        Project: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            research_question: string | null;
+            discipline: string | null;
+            language: components["schemas"]["Locale"];
+            /** @enum {string} */
+            status: "active" | "archived";
+            role: components["schemas"]["ProjectRole"];
+            source_count: number;
+            ready_count: number;
+            processing_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @enum {string} */
+        SourceType: "pdf" | "images" | "url" | "text" | "discovered";
+        /** @enum {string} */
+        SourceStatus: "uploaded" | "processing" | "ready" | "failed" | "unreadable" | "abstract_only";
+        /** @enum {string} */
+        WorkType: "journal_article" | "book" | "chapter" | "report" | "web_page" | "thesis" | "other";
+        Author: {
+            given: string;
+            family: string;
+        };
+        Source: {
+            id: components["schemas"]["Uuid"];
+            project_id: components["schemas"]["Uuid"];
+            source_type: components["schemas"]["SourceType"];
+            work_type: components["schemas"]["WorkType"];
+            /** @description A PDF starts with its file name; extraction replaces it with the real title when it finds one. */
+            title: string | null;
+            authors: components["schemas"]["Author"][];
+            year: number | null;
+            venue?: string | null;
+            publisher?: string | null;
+            page_range?: string | null;
+            doi?: string | null;
+            url?: string | null;
+            /** Format: date-time */
+            accessed_at?: string | null;
+            abstract?: string | null;
+            language?: string | null;
+            cited_by_count?: number;
+            is_peer_reviewed?: boolean | null;
+            ocr_used?: boolean;
+            ocr_confidence?: number | null;
+            page_count?: number | null;
+            status: components["schemas"]["SourceStatus"];
+            /** @description Why a source is `unreadable` or `failed`, e.g. `invalid_pdf`, `encrypted_pdf`, `ocr_unreadable`, `timed_out`. */
+            error_code: string | null;
+            /** @description Translated explanation of `error_code`. */
+            error_message: string | null;
+            /** @description The latest processing job, while there is one to watch. */
+            job: components["schemas"]["Job"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Send only the fields to change. `null` clears a field. */
+        SourceMetadataInput: {
+            title?: string;
+            authors?: components["schemas"]["Author"][];
+            year?: number | null;
+            venue?: string | null;
+            publisher?: string | null;
+            page_range?: string | null;
+            doi?: string | null;
+            work_type?: components["schemas"]["WorkType"];
+        };
+        SourceFile: {
+            ordinal: number;
+            /** @enum {string} */
+            kind: "pdf" | "image" | "web_snapshot";
+            mime: string | null;
+            bytes: number;
+            /**
+             * Format: uri
+             * @description Signed download link.
+             */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        Job: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @example extract_source
+             * @example cluster_project
+             * @example synthesize
+             */
+            type: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            progress: number;
+            /**
+             * @example timed_out
+             * @example provider_unavailable
+             * @example ai_unavailable
+             */
+            error_code: string | null;
+            source_id: components["schemas"]["Uuid"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        UsageMeter: {
+            used: number;
+            limit: number;
+        };
+        /**
+         * @example {
+         *       "ai_requests": {
+         *         "used": 3,
+         *         "limit": 40
+         *       },
+         *       "links_added": {
+         *         "used": 0,
+         *         "limit": 30
+         *       },
+         *       "ocr_fallback_pages": {
+         *         "used": 0,
+         *         "limit": 10
+         *       },
+         *       "sources": {
+         *         "used": 12,
+         *         "limit": 100
+         *       },
+         *       "storage_bytes": {
+         *         "used": 18350080,
+         *         "limit": 209715200
+         *       },
+         *       "resets_at": "2026-12-04T00:00:00+00:00"
+         *     }
+         */
+        Usage: {
+            ai_requests: components["schemas"]["UsageMeter"];
+            links_added: components["schemas"]["UsageMeter"];
+            ocr_fallback_pages: components["schemas"]["UsageMeter"];
+            sources: components["schemas"]["UsageMeter"];
+            storage_bytes: components["schemas"]["UsageMeter"];
+            /**
+             * Format: date-time
+             * @description When the daily meters reset (midnight UTC).
+             */
+            resets_at: string;
+        };
+        JobResponse: {
+            data: {
+                job: components["schemas"]["Job"];
+            };
+        };
+        /** @description Enough about a source to show its chip and type badge. */
+        SourceRef: {
+            id: components["schemas"]["Uuid"];
+            title: string | null;
+            source_type: components["schemas"]["SourceType"];
+            work_type: components["schemas"]["WorkType"];
+            status: components["schemas"]["SourceStatus"];
+            year: number | null;
+            /** @description Family name of the first author, e.g. `Mensah`. */
+            first_author: string | null;
+            author_count?: number;
+        };
+        /** @description [start, end) character offsets into the text. */
+        TextRange: number[];
+        SearchResult: {
+            source: components["schemas"]["SourceRef"];
+            /** @description Page, or image number for photographed sources. */
+            page: number | null;
+            /**
+             * @example methods
+             * @example results
+             */
+            section_kind: string | null;
+            /** @description The passage: plain text, at most about 600 characters around the match. */
+            text: string;
+            highlights: components["schemas"]["TextRange"][];
+            /** @description Relevance; 1 is the best result. */
+            score: number;
+        };
+        /** @description A statement taken from a source, with its verbatim quote (spec 2, the evidence rule). */
+        Finding: {
+            text: string;
+            /** @description Verbatim from the source's stored text. */
+            quote: string;
+            page: number | null;
+            section_kind: string | null;
+            /** @description The source text changed after this was written (OCR correction): show "Source text changed: review". */
+            needs_review: boolean;
+            source: components["schemas"]["SourceRef"];
+        };
+        ThemeSource: {
+            source: components["schemas"]["SourceRef"];
+            /** @description How typical of the theme (1 = most). */
+            score: number;
+        };
+        Theme: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            description: string | null;
+            user_renamed: boolean;
+            /** @description Most typical first. */
+            sources: components["schemas"]["ThemeSource"][];
+            /** @description Representative quotes from the theme's most typical sources. */
+            quotes: components["schemas"]["Finding"][];
+        };
+        ThemeRun: {
+            /** @description 0 before the first run. */
+            run_no: number;
+            /** Format: date-time */
+            generated_at: string | null;
+            themes: components["schemas"]["Theme"][];
+            unclustered: components["schemas"]["SourceRef"][];
+            job: components["schemas"]["Job"] | null;
+        };
+        MethodCell: {
+            value: string;
+            /** @description The verbatim evidence (null when entered by hand). */
+            quote: string | null;
+            page: number | null;
+        };
+        MethodRow: {
+            source: components["schemas"]["SourceRef"];
+            /**
+             * @description `not_found`: the source describes no method (common for web pages). `failed`/`pending`: being extracted again.
+             * @enum {string}
+             */
+            status: "ok" | "not_found" | "failed" | "pending";
+            design: components["schemas"]["MethodCell"] | null;
+            sample_size: components["schemas"]["MethodCell"] | null;
+            /** @description `value` lists ISO codes, e.g. `GH, NG`. */
+            countries: components["schemas"]["MethodCell"] | null;
+            /** @description `value` like `2021–2022`. */
+            period: components["schemas"]["MethodCell"] | null;
+            data_collection: components["schemas"]["MethodCell"] | null;
+            analysis: components["schemas"]["MethodCell"] | null;
+            population: components["schemas"]["MethodCell"] | null;
+            key_finding: components["schemas"]["MethodCell"] | null;
+        };
+        SynthesisSummary: {
+            id: components["schemas"]["Uuid"];
+            version: number;
+            language: components["schemas"]["Locale"];
+            /** Format: date-time */
+            created_at: string;
+            dropped_count: number;
+            is_public: boolean;
+        };
+        SynthesisItem: {
+            /** @description Position in the synthesis; used by PATCH. */
+            key: number;
+            /** @enum {string} */
+            kind: "heading" | "finding" | "interpretation" | "user_text";
+            theme_id: components["schemas"]["Uuid"] | null;
+            text: string;
+            /** @description Only for `finding` items. */
+            finding?: components["schemas"]["Finding"] | null;
+            /** @description Only for `interpretation` items, at least 1. The `key`s of the finding items it rests on. */
+            supported_by?: number[];
+        };
+        Synthesis: components["schemas"]["SynthesisSummary"] & {
+            /**
+             * Format: uri
+             * @description Set while published (F19, R5).
+             */
+            public_url: string | null;
+            items: components["schemas"]["SynthesisItem"][];
+        };
+        SynthesisOperation: {
+            /** @constant */
+            op: "edit";
+            key: number;
+            text: string;
+        } | {
+            /** @constant */
+            op: "add_note";
+            after_key: number | null;
+            text: string;
+        } | {
+            /** @constant */
+            op: "remove";
+            key: number;
+        };
     };
     responses: {
+        /** @description Not found, or not yours (the API never says which). */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "message": "We couldn't find what you were looking for.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The file is over its size limit. */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "PAYLOAD_TOO_LARGE",
+                 *         "message": "The file is too large.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `QUOTA_EXCEEDED` (a spec 6.6 limit) or `RATE_LIMITED`. */
+        QuotaExceeded: {
+            headers: {
+                /** @description Seconds to wait. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "QUOTA_EXCEEDED",
+                 *         "message": "This project already has 30 sources, the most allowed.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Malformed request. */
         BadRequest: {
             headers: {
@@ -760,6 +1472,8 @@ export interface components {
         };
     };
     parameters: {
+        ProjectId: components["schemas"]["Uuid"];
+        SourceId: components["schemas"]["Uuid"];
         /** @description CSRF guard for cookie endpoints (spec 11.1). */
         XRequestedWith: "skimr";
     };
@@ -1335,6 +2049,778 @@ export interface operations {
             403: components["responses"]["TurnstileFailed"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Defaults to `active`. */
+                status?: "active" | "archived";
+                /** @description Matches the title or research question. */
+                q?: string;
+                sort?: "updated" | "created" | "title";
+                /** @description `mine` (owned), `shared` (member of), or `all`. */
+                scope?: "all" | "mine" | "shared";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of projects. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Project"][];
+                        meta: components["schemas"]["Pagination"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "AI adoption in Ghanaian SMEs",
+                 *       "research_question": "What stops small firms in Ghana from adopting AI tools?",
+                 *       "discipline": "Business",
+                 *       "language": "en"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The project. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "status": "archived"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ProjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listSources: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["SourceType"];
+                status?: components["schemas"]["SourceStatus"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sources. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Source"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    type: "pdf";
+                    /**
+                     * Format: binary
+                     * @description The PDF.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created and queued for processing. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            source: components["schemas"]["Source"];
+                            job: components["schemas"]["Job"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `DUPLICATE_SOURCE`: the same file is already in this project. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    getSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Source"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceMetadataInput"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Source"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listSourceFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The files in page order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SourceFile"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    retrySource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sourceId: components["parameters"]["SourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued again. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            source: components["schemas"]["Source"];
+                            job: components["schemas"]["Job"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `CONFLICT`: the source is ready or still processing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    searchProject: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The best passages, most relevant first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchResult"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            /** @description `AI_UNAVAILABLE`: the AI service didn't answer (it may be waking up). Try again shortly. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getThemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest theme run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ThemeRun"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    runThemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started; poll the job. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `JOB_RUNNING`: clustering is already running for this project. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_ENOUGH_SOURCES`: fewer than 2 ready sources. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    updateTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                themeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    description?: string | null;
+                    merge_with?: components["schemas"]["Uuid"];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated run (a merge changes two themes). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ThemeRun"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: components["schemas"]["MethodRow"][];
+                            job: components["schemas"]["Job"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSyntheses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The versions, and the running generation job if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            versions: components["schemas"]["SynthesisSummary"][];
+                            job: components["schemas"]["Job"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    generateSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started; poll the job, then list the versions. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `THEMES_REQUIRED` (run themes first) or `JOB_RUNNING`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    getSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The synthesis, items in reading order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "operations": [
+                 *         {
+                 *           "op": "add_note",
+                 *           "after_key": 4,
+                 *           "text": "These two studies use the same 2021 survey."
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    operations: components["schemas"]["SynthesisOperation"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated synthesis. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Job"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    warmUpAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the AI service answered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ready": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            ready: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getMyUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage against each limit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Usage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
         };
     };
 }

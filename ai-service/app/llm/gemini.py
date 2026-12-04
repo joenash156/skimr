@@ -14,13 +14,26 @@ from google import genai
 from google.genai import errors, types
 from pydantic import SecretStr
 
-from app.llm.base import CALL_TIMEOUT_SECONDS, LLMReply, ProviderError, outcome_for_status
+from app.llm.base import (
+    CALL_TIMEOUT_SECONDS,
+    ImagePart,
+    LLMReply,
+    ProviderError,
+    outcome_for_status,
+)
 
 DEFAULT_MODEL = "gemini-flash-latest"
 
 
+def _contents(user: str, image: ImagePart | None) -> Any:
+    if image is None:
+        return user
+    return [types.Part.from_bytes(data=image.data, mime_type=image.mime_type), user]
+
+
 class GeminiProvider:
     name = "gemini"
+    reads_images = True
 
     def __init__(
         self,
@@ -37,7 +50,12 @@ class GeminiProvider:
         self._client = genai.Client(api_key=api_key.get_secret_value(), http_options=options)
 
     def generate_json(
-        self, system: str, user: str, json_schema: dict[str, Any], max_tokens: int
+        self,
+        system: str,
+        user: str,
+        json_schema: dict[str, Any],
+        max_tokens: int,
+        image: ImagePart | None = None,
     ) -> LLMReply:
         config = types.GenerateContentConfig(
             system_instruction=system,
@@ -48,7 +66,7 @@ class GeminiProvider:
         )
         try:
             response = self._client.models.generate_content(
-                model=self.model, contents=user, config=config
+                model=self.model, contents=_contents(user, image), config=config
             )
         except errors.APIError as exc:
             raise ProviderError(outcome_for_status(exc.code), f"Gemini HTTP {exc.code}") from exc

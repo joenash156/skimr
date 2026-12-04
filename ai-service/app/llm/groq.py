@@ -13,7 +13,13 @@ import httpx2
 import openai
 from pydantic import SecretStr
 
-from app.llm.base import CALL_TIMEOUT_SECONDS, LLMReply, ProviderError, outcome_for_status
+from app.llm.base import (
+    CALL_TIMEOUT_SECONDS,
+    ImagePart,
+    LLMReply,
+    ProviderError,
+    outcome_for_status,
+)
 
 BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
@@ -21,6 +27,7 @@ DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 class GroqProvider:
     name = "groq"
+    reads_images = False
 
     def __init__(
         self,
@@ -39,8 +46,15 @@ class GroqProvider:
         )
 
     def generate_json(
-        self, system: str, user: str, json_schema: dict[str, Any], max_tokens: int
+        self,
+        system: str,
+        user: str,
+        json_schema: dict[str, Any],
+        max_tokens: int,
+        image: ImagePart | None = None,
     ) -> LLMReply:
+        if image is not None:
+            raise ProviderError("error", "Groq can't read images")
         schema_note = (
             "\n\nReply with one JSON object only, matching this JSON Schema:\n"
             + json.dumps(json_schema, ensure_ascii=False)

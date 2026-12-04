@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Draft v0.4**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` (B2), `cluster_project` and `synthesize` (B3), and `extract_source` (url, text, discovered), `suggest_queries` and `citation_analysis` (B4) are implemented as described here. |
+| **Status** | **Draft v0.5**, waiting for P2's sign-off. `extract_source` (pdf) and `compare_methods` (B2), `cluster_project` and `synthesize` (B3), `extract_source` (url, text, discovered), `suggest_queries` and `citation_analysis` (B4), and `extract_source` (images, scanned PDFs) and `gap_report` (B5) are implemented as described here. |
 | **Owners** | P3 (Kwantsimah) and P2 (Prince); changes need both (see `.github/CODEOWNERS`). |
 | **Source of truth** | Master spec §6, §10.3, §11.2 and §9.2. If this file and the spec disagree, the spec wins; tell P1. |
 | **Code** | Pydantic models in `ai-service/app/schemas/` mirror this file. |
@@ -187,13 +187,21 @@ Until a job type exists, `POST /v1/jobs` answers `422 unknown_job_type`. `embed_
 | `input.kind` | Other fields of `input` |
 | --- | --- |
 | `pdf` | `file_url`: signed Cloudinary URL, valid 15 minutes, at most 10 MB |
-| `images` | `file_urls`: 1–20 signed URLs **in page order**, at most 5 MB each |
+| `images` | `file_urls`: 1–20 signed URLs **in page order**, at most 5 MB each. ❓ Also optional `title` (up to 500 characters) and `citation` (as for `text`, plus `work_type` and `page_range`), from the upload form. |
 | `url` | `url`: at most 2,048 characters: an http(s) link, a DOI (`https://doi.org/10.x/y`, `doi:10.x/y`) or an arXiv link; `upload_params` (below) |
 | `text` | `title` (1–500 characters), `text` (up to 50,000 characters; longer or empty text is `unreadable`, not a 422). ❓ Also `citation`: optional `{authors: [{given, family}], year, venue, publisher, doi, url}`, as typed by the user. Typed values win; with a `doi`, OpenAlex/Crossref fill only what wasn't typed. |
 | `discovered` | `work`: the OpenAlex work object; `pdf_url`: string or `null`; `upload_params`. With a `pdf_url` that gives a PDF: `ready`, like a PDF link. Otherwise (no `pdf_url`, or it fails): `abstract_only`, with chunks from `work`'s abstract (none if it has no abstract). |
 
 - `language` is the source's language as PHP knows it. It picks the OCR language and is the starting point for detection. Python reports the detected language in `metadata.language`.
-- `ocr_fallback_allowed` (from B5): whether this user still has Gemini OCR-fallback pages left today (spec §6.6). Python only uses the fallback when this is `true`, and each fallback page appears as one `usage` record.
+- `ocr_fallback_allowed` (from B5): whether this user still has Gemini OCR-fallback pages left today (spec §6.6). Python only uses the fallback when this is `true`, and each fallback page appears as one `usage` record. ❓ Python can't see how many pages are left, so one job may use up to 10. PHP should count the `usage` records with `provider: "gemini"` from `extract_source` toward the daily 10 pages; a user with 3 pages left could go over by up to 7 in one job. If that matters, PHP could send the number of pages left instead (an `ocr_fallback_pages` field).
+
+**OCR** (images, and PDFs with under 200 text characters per page):
+
+1. Each image (or PDF page rendered at up to 300 DPI) is cleaned up with Pillow: EXIF rotation, greyscale, enlarged to 1,500 px wide if smaller or reduced to 3,000 px on its longest side if larger, contrast stretched. It is read by Tesseract in `language` (eng, fra or spa). Pages are read one at a time.
+2. If **every** page is under 30% confidence: `unreadable` with `ocr_unreadable`. No fallback is spent.
+3. Otherwise, pages under 60% are read again by Gemini when `ocr_fallback_allowed` is true, at most 10 per job. Gemini's text replaces Tesseract's when it returns any (`engine: "gemini"`).
+4. The text keeps its page numbers. Lines naming a known section ("Methods", "Résultats") start sections, and a references section becomes `references[]`.
+5. ❓ A scanned PDF is read up to its first **30 pages** (OCR is slow on Render's small CPU).
 
 ❓ **`upload_params`**: when a link turns out to be a PDF, or a web page is saved as a snapshot, Python uploads the file to Cloudinary, because only Python fetched it. PHP signs the upload in advance:
 
@@ -251,11 +259,11 @@ Link `error_code`s: `login_required` (HTTP 401, or a sign-in/subscription wall),
 | --- | --- |
 | `status` | `ready`, `unreadable` or `abstract_only` (a discovered paper with no PDF: chunks come from the abstract only). These match `sources.status`. |
 | `error_code` | `null` unless the status is `unreadable`. One of: `invalid_pdf`, `encrypted_pdf`, `file_too_large`, `login_required`, `js_required`, `blocked`, `too_short`, ❓ `unsafe_url`, ❓ `fetch_failed`, `ocr_unreadable`, `empty_text`, `text_too_long`. (A failed download of a PHP-signed Cloudinary URL is not the source's fault: the job **fails** with `download_failed`, and PHP resubmits.) When `unreadable`, every list is empty and `metadata` holds whatever was found. |
-| `resolved_kind` | What the source turned out to be: `pdf`, `web_page`, `text` or `abstract` (e.g. a `url` that resolved to a `pdf`). Set on `unreadable` results too. |
+| `resolved_kind` | What the source turned out to be: `pdf`, `images`, `web_page`, `text` or `abstract` (e.g. a `url` that resolved to a `pdf`). Set on `unreadable` results too. |
 | `uploaded_public_id` | Set when Python uploaded a PDF it fetched (`url`, `discovered`) |
 | `snapshot_public_id` | Set when Python uploaded a web-page text snapshot |
 | `metadata` | Any field may be `null`, or `""` / `[]`. OpenAlex/Crossref values replace values guessed from the PDF. `page_count` counts images for `images` sources. For links, `url` is the link the user gave. |
-| `ocr` | `used: false` with `pages: []` for text PDFs, links and pasted text. Otherwise there is one entry per page or image: `confidence` is 0–1 (the mean word confidence), `engine` is `tesseract` or `gemini`, and `text` goes into `source_files.ocr_text`. `mean_confidence` goes into `sources.ocr_confidence`. |
+| `ocr` | `used: false` with `pages: []` for text PDFs, links and pasted text. Otherwise there is one entry per page or image: `confidence` is 0–1 (the mean word confidence), `engine` is `tesseract` or `gemini`, and `text` goes into `source_files.ocr_text`. `mean_confidence` goes into `sources.ocr_confidence`. `confidence` is always Tesseract's, also on a page Gemini re-read: it says how readable the image was. On an `ocr_unreadable` result, `used` is true and `mean_confidence` is set, but `pages` is empty. |
 | `sections[].page_*` | 1-based pages (or image numbers). Web pages, pasted text and abstracts use page 1. |
 | `chunks` | About 1,800 characters each, 15% overlap, never crossing a section; `page` is where the chunk starts. `embedding` is 384 floats (store as float32: 1,536 bytes). The reference list is **not** chunked (it is in `references`). Text before the first heading (title page, authors) is a chunk with `section_kind: "other"`. At most 600 chunks. |
 | `methods` | `null` when no method is described (common for web pages and pasted text), or when no field passed verification. Any field whose quote fails verification is `null` and counted in `dropped_count`. `evidence` holds only the fields that have a value. Only the Methods and Results chunks are sent to the LLM (Methods first, at most 20 chunks / 24,000 characters), and the step is skipped (no LLM call) when there is no Methods section. |
@@ -268,7 +276,7 @@ Progress: download or fetch 10, extract 30, embed 60, LLM 90, done 100.
 
 `references[].title` is guessed from the raw text when the style shows it (quoted titles, APA, Vancouver); otherwise `null`.
 
-**Until B5**, a scanned PDF (under 200 text characters per page) returns `status: "unreadable"` with `error_code: "ocr_unreadable"`; B5 adds OCR. Until B5, `input.kind: "images"` is rejected with `422 invalid_request`.
+Progress for OCR sources moves from 10 to 29 as pages are read. An image over 5 MB is `unreadable` with `file_too_large`. A failed image download fails the job with `download_failed`, as for PDFs.
 
 **Payloads are validated when the job is submitted** (`extract_source`, `compare_methods`): a bad payload gets `422 invalid_request` straight away, and the message names the field (`payload.input.file_url: Field required`) without echoing its value.
 
@@ -402,13 +410,22 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
  "counts": {"countries": {"GH": 9, "NG": 2}, "years": {"2019": 1, "2024": 5},
             "designs": {"survey": 9, "case_study": 4}, "populations": {"…": 3},
             "thin_themes": [{"theme_id": 9, "source_count": 1}]},
- "gaps": [{"text": "No longitudinal studies were found.",
-           "evidence": {"counts": {"designs.longitudinal": 0}, "finding_ids": [501, 502]}}],
+ "gaps": [{"text": "No experimental studies were found.",
+           "evidence": {"counts": {"designs.experiment": 0}, "finding_ids": [501, 502]}}],
  "dropped_count": 0}
 ```
 
+- Counts are computed by Python, one per source:
+  - `countries`: upper-case codes.
+  - `years`: every year inside each source's `period_start`–`period_end`, up to 50 years.
+  - `designs`: every design value, with 0 for unused ones, so "no experiments" can be cited.
+  - `populations`: lower-cased, at most 20.
+  - `thin_themes`: themes with fewer than 2 sources.
+- An evidence count is a path into `counts`: `countries.GH`, `years.2019`, `designs.experiment`, `populations.sme owners` or `thin_themes.9` (theme id → source count).
 - There are at most 8 gaps.
-- Each `evidence` must cite counts that appear in `counts`, or `finding_ids` that were sent. Gaps without evidence are dropped.
+- Each `evidence` must cite counts that appear in `counts` **with that exact value**, or `finding_ids` that were sent. Wrong citations are removed. Gaps left without evidence are dropped and counted in `dropped_count`. If more than 30% are dropped, Python asks once more and keeps the better answer.
+- Payload limits: 200 `methods`, 30 `themes`, 300 `findings` (the prompt uses the first 120, 300 characters each).
+- If every LLM provider fails, the job **fails** with `provider_unavailable`.
 - `gaps[].text` maps to `gap_items.text` and `evidence` to `gap_items.evidence`.
 
 ### 6.8 `chat_answer` (stretch, F15)
@@ -441,6 +458,9 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 
 7. New in v0.4: the error codes `unsafe_url` and `fetch_failed` (unreadable links) and `upload_failed` (a failed job), and one `upload_params` used for either the PDF or the snapshot (§6.1). OK?
 8. `citation_analysis` containment matches at confidence 0.9 (§6.6): fine to store as `title` edges, or should PHP get a separate `match_method`?
+9. New in v0.5, `images` input: optional `title` and `citation` (§6.1). Does PHP send the upload form's citation fields this way?
+10. OCR fallback quota (§6.1): `ocr_fallback_allowed` is a yes/no, so one job may use up to 10 Gemini pages. Is counting the `gemini` usage records afterwards enough, or would you rather send `ocr_fallback_pages` (pages left today)?
+11. Scanned PDFs are OCR'd up to their first 30 pages (§6.1). OK?
 
 ## 8. Changelog
 
@@ -450,3 +470,4 @@ There are 5–8 queries. `rationale` is in `language`; the query text may be in 
 | 0.2 | 2026-11-28 | B2: real embeddings in `/v1/embed`; `extract_source` (pdf) and `compare_methods` implemented; ❓ `methods_status`; references not chunked; scanned PDFs `unreadable` until B5; payloads validated on submit |
 | 0.3 | 2026-12-03 | B3: `cluster_project` and `synthesize` implemented; their payload limits, grouping rules, naming fallback and `provider_unavailable` failure written down |
 | 0.4 | 2026-12-03 | B4: `extract_source` for `url`, `text` and `discovered`; link resolution and SSRF rules; `resolved_kind` values; ❓ `unsafe_url`, `fetch_failed`, `upload_failed`; reference titles guessed; `suggest_queries` and `citation_analysis` implemented with their limits |
+| 0.5 | 2026-12-03 | B5: OCR for `images` and scanned PDFs (rules, fallback, 30-page cap ❓); `images` input `title`/`citation` ❓; `resolved_kind: "images"`; `gap_report` implemented with its counts, evidence checks and limits |

@@ -1,0 +1,37 @@
+{
+  "greeting_morning": "Bonjour, {{name}}",
+  "greeting_afternoon": "Bon après-midi, {{name}}",
+  "greeting_evening": "Bonsoir, {{name}}",
+  "subtitle": "Voici où en sont vos recherches.",
+  "quick": {
+    "label": "Actions rapides",
+    "new_project": "Nouveau projet",
+    "new_project_hint": "Commencer une revue à partir d'une question de recherche",
+    "find": "Trouver des sources",
+    "find_hint": "Chercher dans des bases de recherche ouvertes",
+    "projects": "Tous les projets",
+    "projects_hint": "Ouvrir un espace de travail"
+  },
+  "recent": {
+    "title": "Projets récents",
+    "all": "Tout voir",
+    "empty_title": "Commencez votre premier projet",
+    "empty_body": "Un projet regroupe les sources d'une question de recherche. Skimr les classe par thèmes et rédige une synthèse qui les cite."
+  },
+  "processing": {
+    "title": "En cours de traitement",
+    "empty": "Rien n'est en cours de traitement. Les nouvelles sources apparaissent ici pendant que Skimr les lit.",
+    "count_one": "{{count}} source en cours",
+    "count_other": "{{count}} sources en cours"
+  },
+  "usage": {
+    "title": "Vos limites",
+    "resets": "Les limites quotidiennes se réinitialisent à {{time}}.",
+    "ai_requests": "Requêtes IA aujourd'hui",
+    "sources": "Sources",
+    "storage": "Stockage",
+    "links_added": "Liens ajoutés aujourd'hui",
+    "storage_value": "{{used}} sur {{limit}}",
+    "load_failed": "Impossible de charger votre utilisation."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "greeting_morning": "Good morning, {{name}}",
+  "greeting_afternoon": "Good afternoon, {{name}}",
+  "greeting_evening": "Good evening, {{name}}",
+  "subtitle": "Here's where your research stands.",
+  "quick": {
+    "label": "Quick actions",
+    "new_project": "New project",
+    "new_project_hint": "Start a review from a research question",
+    "find": "Find sources",
+    "find_hint": "Search open research databases",
+    "projects": "All projects",
+    "projects_hint": "Open a workspace"
+  },
+  "recent": {
+    "title": "Recent projects",
+    "all": "View all",
+    "empty_title": "Start your first project",
+    "empty_body": "A project holds the sources for one research question. Skimr groups them into themes and writes a synthesis that quotes them."
+  },
+  "processing": {
+    "title": "Processing now",
+    "empty": "Nothing is processing. New sources appear here while Skimr reads them.",
+    "count_one": "{{count}} source in progress",
+    "count_other": "{{count}} sources in progress"
+  },
+  "usage": {
+    "title": "Your limits",
+    "resets": "Daily limits reset at {{time}}.",
+    "ai_requests": "AI requests today",
+    "sources": "Sources",
+    "storage": "Storage",
+    "links_added": "Links added today",
+    "storage_value": "{{used}} of {{limit}}",
+    "load_failed": "We couldn't load your usage."
+  }
+}

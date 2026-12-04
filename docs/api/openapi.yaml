@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.2.0
+  version: 0.3.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -42,6 +42,8 @@ tags:
     description: Sources inside a project, of every type (F06, F22, F23).
   - name: Jobs
     description: Background AI jobs and the AI service's wake-up call.
+  - name: Research
+    description: Search, themes, methods and syntheses inside a project (F08-F11).
   - name: Public
     description: Endpoints used by the public website, no account needed (P5).
 security:
@@ -817,6 +819,263 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /projects/{projectId}/search:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: Search every ready source by meaning and keywords (F08)
+      description: |
+        Embeds the query, ranks the project's passages by cosine similarity and by MySQL FULLTEXT,
+        and merges both lists with reciprocal rank fusion (k = 60). Returns the top 10.
+        Snippets are plain text; `highlights` are character ranges to emphasise (never HTML).
+      operationId: searchProject
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 300 }
+      responses:
+        '200':
+          description: The best passages, most relevant first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SearchResult' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: "`AI_UNAVAILABLE`: the AI service didn't answer (it may be waking up). Try again shortly."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /projects/{projectId}/themes:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The latest themes (F09)
+      description: "`themes` is empty before the first run. `job` is the running clustering job, if any."
+      operationId: getThemes
+      responses:
+        '200':
+          description: The latest theme run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ThemeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Research]
+      summary: Group the ready sources into themes (owner or editor; uses 1 AI request)
+      description: Replaces the previous run when it finishes. Needs at least 2 ready sources (`NOT_ENOUGH_SOURCES`).
+      operationId: runThemes
+      responses:
+        '202':
+          description: Started; poll the job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`JOB_RUNNING`: clustering is already running for this project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: "`NOT_ENOUGH_SOURCES`: fewer than 2 ready sources."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/themes/{themeId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: themeId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    patch:
+      tags: [Research]
+      summary: Rename a theme, or merge another theme into it (owner or editor)
+      description: Send `name` (and optionally `description`) to rename, or `merge_with` to move that theme's sources into this one and delete it.
+      operationId: updateTheme
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: [string, 'null'], maxLength: 500 }
+                merge_with: { $ref: '#/components/schemas/Uuid' }
+            examples:
+              rename: { value: { name: Cost and infrastructure barriers } }
+              merge: { value: { merge_with: 9b2f0c1e-7b5d-4e8a-9c1f-2a6b8d0e4f17 } }
+      responses:
+        '200':
+          description: The updated run (a merge changes two themes).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ThemeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/methods:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The methods comparison table (F10)
+      description: One row per ready source. Opening it starts `compare_methods` for sources whose extraction failed (`job`).
+      operationId: getMethods
+      responses:
+        '200':
+          description: The table.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows, job]
+                    properties:
+                      rows: { type: array, items: { $ref: '#/components/schemas/MethodRow' } }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/syntheses:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: Synthesis versions, newest first (F11)
+      operationId: listSyntheses
+      responses:
+        '200':
+          description: The versions, and the running generation job if any.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [versions, job]
+                    properties:
+                      versions: { type: array, items: { $ref: '#/components/schemas/SynthesisSummary' } }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Research]
+      summary: Generate a new synthesis version (owner or editor; uses 1 AI request)
+      description: Uses the current themes and their 12 best passages each. Needs themes (`THEMES_REQUIRED`).
+      operationId: generateSynthesis
+      responses:
+        '202':
+          description: Started; poll the job, then list the versions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`THEMES_REQUIRED` (run themes first) or `JOB_RUNNING`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/syntheses/{synthesisId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: synthesisId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    get:
+      tags: [Research]
+      summary: One synthesis version
+      operationId: getSynthesis
+      responses:
+        '200':
+          description: The synthesis, items in reading order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Research]
+      summary: Edit headings and your own notes (owner or editor)
+      description: |
+        Findings and AI interpretations can't be edited (the evidence rule). Operations run in order:
+        `edit` changes a `heading` or `user_text` item; `add_note` inserts a `user_text` item after `after_key`
+        (`null` puts it first); `remove` deletes a `user_text` item. Keys of later items may change; use the response.
+      operationId: updateSynthesis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operations]
+              properties:
+                operations:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: '#/components/schemas/SynthesisOperation' }
+            example:
+              operations:
+                - { op: add_note, after_key: 4, text: These two studies use the same 2021 survey. }
+      responses:
+        '200':
+          description: The updated synthesis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /jobs/{jobId}:
     parameters:
       - name: jobId
@@ -1288,6 +1547,182 @@ components:
         sources: { used: 12, limit: 100 }
         storage_bytes: { used: 18350080, limit: 209715200 }
         resets_at: '2026-12-04T00:00:00+00:00'
+
+    JobResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [job]
+          properties:
+            job: { $ref: '#/components/schemas/Job' }
+
+    SourceRef:
+      type: object
+      description: Enough about a source to show its chip and type badge.
+      required: [id, title, source_type, work_type, status, year, first_author]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: [string, 'null'] }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        year: { type: [integer, 'null'] }
+        first_author: { type: [string, 'null'], description: "Family name of the first author, e.g. `Mensah`." }
+        author_count: { type: integer, minimum: 0 }
+
+    TextRange:
+      type: array
+      description: "[start, end) character offsets into the text."
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 0 }
+
+    SearchResult:
+      type: object
+      required: [source, page, section_kind, text, highlights, score]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        page: { type: [integer, 'null'], description: "Page, or image number for photographed sources." }
+        section_kind: { type: [string, 'null'], examples: [methods, results] }
+        text: { type: string, description: "The passage: plain text, at most about 600 characters around the match." }
+        highlights: { type: array, items: { $ref: '#/components/schemas/TextRange' } }
+        score: { type: number, minimum: 0, maximum: 1, description: Relevance; 1 is the best result. }
+
+    Finding:
+      type: object
+      description: A statement taken from a source, with its verbatim quote (spec 2, the evidence rule).
+      required: [text, quote, page, section_kind, needs_review, source]
+      properties:
+        text: { type: string }
+        quote: { type: string, description: Verbatim from the source's stored text. }
+        page: { type: [integer, 'null'] }
+        section_kind: { type: [string, 'null'] }
+        needs_review: { type: boolean, description: "The source text changed after this was written (OCR correction): show \"Source text changed: review\"." }
+        source: { $ref: '#/components/schemas/SourceRef' }
+
+    ThemeSource:
+      type: object
+      required: [source, score]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        score: { type: number, minimum: 0, maximum: 1, description: How typical of the theme (1 = most). }
+
+    Theme:
+      type: object
+      required: [id, name, description, user_renamed, sources, quotes]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        user_renamed: { type: boolean }
+        sources: { type: array, items: { $ref: '#/components/schemas/ThemeSource' }, description: Most typical first. }
+        quotes:
+          type: array
+          maxItems: 2
+          description: Representative quotes from the theme's most typical sources.
+          items: { $ref: '#/components/schemas/Finding' }
+
+    ThemeRun:
+      type: object
+      required: [run_no, generated_at, themes, unclustered, job]
+      properties:
+        run_no: { type: integer, minimum: 0, description: 0 before the first run. }
+        generated_at: { type: [string, 'null'], format: date-time }
+        themes: { type: array, items: { $ref: '#/components/schemas/Theme' } }
+        unclustered: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+
+    MethodCell:
+      type: object
+      required: [value, quote, page]
+      properties:
+        value: { type: string }
+        quote: { type: [string, 'null'], description: The verbatim evidence (null when entered by hand). }
+        page: { type: [integer, 'null'] }
+
+    MethodRow:
+      type: object
+      required: [source, status, design, sample_size, countries, period, data_collection, analysis, population, key_finding]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        status:
+          type: string
+          enum: [ok, not_found, failed, pending]
+          description: "`not_found`: the source describes no method (common for web pages). `failed`/`pending`: being extracted again."
+        design: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        sample_size: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        countries: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }], description: "`value` lists ISO codes, e.g. `GH, NG`." }
+        period: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }], description: "`value` like `2021–2022`." }
+        data_collection: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        analysis: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        population: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        key_finding: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+
+    SynthesisSummary:
+      type: object
+      required: [id, version, language, created_at, dropped_count, is_public]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        language: { $ref: '#/components/schemas/Locale' }
+        created_at: { type: string, format: date-time }
+        dropped_count: { type: integer, minimum: 0 }
+        is_public: { type: boolean }
+
+    SynthesisItem:
+      type: object
+      required: [key, kind, theme_id, text]
+      properties:
+        key: { type: integer, minimum: 0, description: Position in the synthesis; used by PATCH. }
+        kind: { type: string, enum: [heading, finding, interpretation, user_text] }
+        theme_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        text: { type: string }
+        finding:
+          description: Only for `finding` items.
+          oneOf:
+            - $ref: '#/components/schemas/Finding'
+            - type: 'null'
+        supported_by:
+          type: array
+          description: Only for `interpretation` items, at least 1. The `key`s of the finding items it rests on.
+          items: { type: integer, minimum: 0 }
+
+    Synthesis:
+      allOf:
+        - $ref: '#/components/schemas/SynthesisSummary'
+        - type: object
+          required: [public_url, items]
+          properties:
+            public_url: { type: [string, 'null'], format: uri, description: "Set while published (F19, R5)." }
+            items: { type: array, items: { $ref: '#/components/schemas/SynthesisItem' } }
+
+    SynthesisOperation:
+      oneOf:
+        - type: object
+          required: [op, key, text]
+          properties:
+            op: { const: edit }
+            key: { type: integer, minimum: 0 }
+            text: { type: string, minLength: 1, maxLength: 5000 }
+        - type: object
+          required: [op, after_key, text]
+          properties:
+            op: { const: add_note }
+            after_key: { type: [integer, 'null'], minimum: 0 }
+            text: { type: string, minLength: 1, maxLength: 5000 }
+        - type: object
+          required: [op, key]
+          properties:
+            op: { const: remove }
+            key: { type: integer, minimum: 0 }
 
   responses:
     NotFound:

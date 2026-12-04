@@ -509,6 +509,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Search every ready source by meaning and keywords (F08)
+         * @description Embeds the query, ranks the project's passages by cosine similarity and by MySQL FULLTEXT,
+         *     and merges both lists with reciprocal rank fusion (k = 60). Returns the top 10.
+         *     Snippets are plain text; `highlights` are character ranges to emphasise (never HTML).
+         */
+        get: operations["searchProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The latest themes (F09)
+         * @description `themes` is empty before the first run. `job` is the running clustering job, if any.
+         */
+        get: operations["getThemes"];
+        put?: never;
+        /**
+         * Group the ready sources into themes (owner or editor; uses 1 AI request)
+         * @description Replaces the previous run when it finishes. Needs at least 2 ready sources (`NOT_ENOUGH_SOURCES`).
+         */
+        post: operations["runThemes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/themes/{themeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                themeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a theme, or merge another theme into it (owner or editor)
+         * @description Send `name` (and optionally `description`) to rename, or `merge_with` to move that theme's sources into this one and delete it.
+         */
+        patch: operations["updateTheme"];
+        trace?: never;
+    };
+    "/projects/{projectId}/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The methods comparison table (F10)
+         * @description One row per ready source. Opening it starts `compare_methods` for sources whose extraction failed (`job`).
+         */
+        get: operations["getMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/syntheses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Synthesis versions, newest first (F11) */
+        get: operations["listSyntheses"];
+        put?: never;
+        /**
+         * Generate a new synthesis version (owner or editor; uses 1 AI request)
+         * @description Uses the current themes and their 12 best passages each. Needs themes (`THEMES_REQUIRED`).
+         */
+        post: operations["generateSynthesis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/syntheses/{synthesisId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** One synthesis version */
+        get: operations["getSynthesis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit headings and your own notes (owner or editor)
+         * @description Findings and AI interpretations can't be edited (the evidence rule). Operations run in order:
+         *     `edit` changes a `heading` or `user_text` item; `add_note` inserts a `user_text` item after `after_key`
+         *     (`null` puts it first); `remove` deletes a `user_text` item. Keys of later items may change; use the response.
+         */
+        patch: operations["updateSynthesis"];
+        trace?: never;
+    };
     "/jobs/{jobId}": {
         parameters: {
             query?: never;
@@ -944,6 +1088,143 @@ export interface components {
              * @description When the daily meters reset (midnight UTC).
              */
             resets_at: string;
+        };
+        JobResponse: {
+            data: {
+                job: components["schemas"]["Job"];
+            };
+        };
+        /** @description Enough about a source to show its chip and type badge. */
+        SourceRef: {
+            id: components["schemas"]["Uuid"];
+            title: string | null;
+            source_type: components["schemas"]["SourceType"];
+            work_type: components["schemas"]["WorkType"];
+            status: components["schemas"]["SourceStatus"];
+            year: number | null;
+            /** @description Family name of the first author, e.g. `Mensah`. */
+            first_author: string | null;
+            author_count?: number;
+        };
+        /** @description [start, end) character offsets into the text. */
+        TextRange: number[];
+        SearchResult: {
+            source: components["schemas"]["SourceRef"];
+            /** @description Page, or image number for photographed sources. */
+            page: number | null;
+            /**
+             * @example methods
+             * @example results
+             */
+            section_kind: string | null;
+            /** @description The passage: plain text, at most about 600 characters around the match. */
+            text: string;
+            highlights: components["schemas"]["TextRange"][];
+            /** @description Relevance; 1 is the best result. */
+            score: number;
+        };
+        /** @description A statement taken from a source, with its verbatim quote (spec 2, the evidence rule). */
+        Finding: {
+            text: string;
+            /** @description Verbatim from the source's stored text. */
+            quote: string;
+            page: number | null;
+            section_kind: string | null;
+            /** @description The source text changed after this was written (OCR correction): show "Source text changed: review". */
+            needs_review: boolean;
+            source: components["schemas"]["SourceRef"];
+        };
+        ThemeSource: {
+            source: components["schemas"]["SourceRef"];
+            /** @description How typical of the theme (1 = most). */
+            score: number;
+        };
+        Theme: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            description: string | null;
+            user_renamed: boolean;
+            /** @description Most typical first. */
+            sources: components["schemas"]["ThemeSource"][];
+            /** @description Representative quotes from the theme's most typical sources. */
+            quotes: components["schemas"]["Finding"][];
+        };
+        ThemeRun: {
+            /** @description 0 before the first run. */
+            run_no: number;
+            /** Format: date-time */
+            generated_at: string | null;
+            themes: components["schemas"]["Theme"][];
+            unclustered: components["schemas"]["SourceRef"][];
+            job: components["schemas"]["Job"] | null;
+        };
+        MethodCell: {
+            value: string;
+            /** @description The verbatim evidence (null when entered by hand). */
+            quote: string | null;
+            page: number | null;
+        };
+        MethodRow: {
+            source: components["schemas"]["SourceRef"];
+            /**
+             * @description `not_found`: the source describes no method (common for web pages). `failed`/`pending`: being extracted again.
+             * @enum {string}
+             */
+            status: "ok" | "not_found" | "failed" | "pending";
+            design: components["schemas"]["MethodCell"] | null;
+            sample_size: components["schemas"]["MethodCell"] | null;
+            /** @description `value` lists ISO codes, e.g. `GH, NG`. */
+            countries: components["schemas"]["MethodCell"] | null;
+            /** @description `value` like `2021–2022`. */
+            period: components["schemas"]["MethodCell"] | null;
+            data_collection: components["schemas"]["MethodCell"] | null;
+            analysis: components["schemas"]["MethodCell"] | null;
+            population: components["schemas"]["MethodCell"] | null;
+            key_finding: components["schemas"]["MethodCell"] | null;
+        };
+        SynthesisSummary: {
+            id: components["schemas"]["Uuid"];
+            version: number;
+            language: components["schemas"]["Locale"];
+            /** Format: date-time */
+            created_at: string;
+            dropped_count: number;
+            is_public: boolean;
+        };
+        SynthesisItem: {
+            /** @description Position in the synthesis; used by PATCH. */
+            key: number;
+            /** @enum {string} */
+            kind: "heading" | "finding" | "interpretation" | "user_text";
+            theme_id: components["schemas"]["Uuid"] | null;
+            text: string;
+            /** @description Only for `finding` items. */
+            finding?: components["schemas"]["Finding"] | null;
+            /** @description Only for `interpretation` items, at least 1. The `key`s of the finding items it rests on. */
+            supported_by?: number[];
+        };
+        Synthesis: components["schemas"]["SynthesisSummary"] & {
+            /**
+             * Format: uri
+             * @description Set while published (F19, R5).
+             */
+            public_url: string | null;
+            items: components["schemas"]["SynthesisItem"][];
+        };
+        SynthesisOperation: {
+            /** @constant */
+            op: "edit";
+            key: number;
+            text: string;
+        } | {
+            /** @constant */
+            op: "add_note";
+            after_key: number | null;
+            text: string;
+        } | {
+            /** @constant */
+            op: "remove";
+            key: number;
         };
     };
     responses: {
@@ -2152,6 +2433,313 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    searchProject: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The best passages, most relevant first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SearchResult"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            /** @description `AI_UNAVAILABLE`: the AI service didn't answer (it may be waking up). Try again shortly. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getThemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest theme run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ThemeRun"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    runThemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started; poll the job. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `JOB_RUNNING`: clustering is already running for this project. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `NOT_ENOUGH_SOURCES`: fewer than 2 ready sources. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    updateTheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                themeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    description?: string | null;
+                    merge_with?: components["schemas"]["Uuid"];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated run (a merge changes two themes). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ThemeRun"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rows: components["schemas"]["MethodRow"][];
+                            job: components["schemas"]["Job"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSyntheses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The versions, and the running generation job if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            versions: components["schemas"]["SynthesisSummary"][];
+                            job: components["schemas"]["Job"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    generateSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started; poll the job, then list the versions. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `THEMES_REQUIRED` (run themes first) or `JOB_RUNNING`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    getSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The synthesis, items in reading order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "operations": [
+                 *         {
+                 *           "op": "add_note",
+                 *           "after_key": 4,
+                 *           "text": "These two studies use the same 2021 survey."
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    operations: components["schemas"]["SynthesisOperation"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated synthesis. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
     getJob: {

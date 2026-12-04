@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { EvidencePanelProvider } from '@/features/research/evidence/EvidencePanel';
 import { useAiWarmup } from '@/features/sources/queries';
 import { normalizeError } from '@/lib/api/errors';
 import { cn } from '@/lib/cn';
@@ -139,7 +140,9 @@ export function ProjectWorkspace() {
         </ul>
       </nav>
 
-      <Outlet context={context} />
+      <EvidencePanelProvider projectId={data.id}>
+        <Outlet context={context} />
+      </EvidencePanelProvider>
     </div>
   );
 }

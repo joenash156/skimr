@@ -77,18 +77,24 @@ export const routes: RouteObject[] = [
                 path: 'sources',
                 ...page(() => import('@/features/sources/SourcesTab'), 'SourcesTab'),
               },
-              // R2-R5 replace these with the real tabs.
-              ...[
-                'find',
-                'search',
-                'themes',
-                'methods',
-                'synthesis',
-                'citations',
-                'gaps',
-                'export',
-                'sharing',
-              ].map((tab) => ({
+              {
+                path: 'search',
+                ...page(() => import('@/features/research/SearchTab'), 'SearchTab'),
+              },
+              {
+                path: 'themes',
+                ...page(() => import('@/features/research/ThemesTab'), 'ThemesTab'),
+              },
+              {
+                path: 'methods',
+                ...page(() => import('@/features/research/MethodsTab'), 'MethodsTab'),
+              },
+              {
+                path: 'synthesis',
+                ...page(() => import('@/features/research/SynthesisTab'), 'SynthesisTab'),
+              },
+              // R3-R5 replace these with the real tabs.
+              ...['find', 'citations', 'gaps', 'export', 'sharing'].map((tab) => ({
                 path: tab,
                 ...page(
                   () => import('@/features/projects/workspace/ComingSoonTab'),

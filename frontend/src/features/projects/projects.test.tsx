@@ -7,7 +7,16 @@ import { meFixture, renderApp } from '@/test/renderApp';
 
 vi.mock('@marsidev/react-turnstile', () => import('@/test/turnstileMock'));
 
-beforeAll(() => loadTranslations(['common', 'projects', 'sources', 'overview']));
+// Load the lazy route modules up front: a cold import under a full parallel run
+// can take longer than a findBy* wait, which made the first test in a file flaky.
+beforeAll(async () => {
+  await Promise.all([
+    loadTranslations(['common', 'projects', 'sources', 'overview']),
+    import('./ProjectsPage'),
+    import('./workspace/ProjectWorkspace'),
+    import('@/features/sources/SourcesTab'),
+  ]);
+});
 beforeEach(() => {
   tokenStore.clear();
   localStorage.clear();

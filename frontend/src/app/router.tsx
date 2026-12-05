@@ -102,8 +102,12 @@ export const routes: RouteObject[] = [
                 path: 'citations',
                 ...page(() => import('@/features/research/CitationsTab'), 'CitationsTab'),
               },
+              {
+                path: 'export',
+                ...page(() => import('@/features/export/ExportTab'), 'ExportTab'),
+              },
               // R5 replaces these with the real tabs.
-              ...['gaps', 'export', 'sharing'].map((tab) => ({
+              ...['gaps', 'sharing'].map((tab) => ({
                 path: tab,
                 ...page(
                   () => import('@/features/projects/workspace/ComingSoonTab'),

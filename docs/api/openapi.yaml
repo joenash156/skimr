@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.6.0
+  version: 0.7.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -46,6 +46,8 @@ tags:
     description: Search, themes, methods and syntheses inside a project (F08-F11).
   - name: Discovery
     description: Find sources - suggested searches, paper search, citation chasing (F16, F21).
+  - name: Export
+    description: Word, BibTeX and RIS downloads (F17).
   - name: Public
     description: Endpoints used by the public website, no account needed (P5).
 security:
@@ -1261,6 +1263,50 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/export:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Export]
+      summary: Download the synthesis (Word) or the references (BibTeX, RIS)
+      description: |
+        Built on request, never stored. `docx` is the latest synthesis (or `synthesis_id`): themes,
+        numbered findings with an in-text citation and the exact quote, AI interpretations in shaded
+        boxes naming the findings they rest on, then the reference list in `style`. `bibtex` and `ris`
+        list every ready or abstract-only source. Web pages include their URL and accessed date.
+      operationId: exportProject
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema: { type: string, enum: [docx, bibtex, ris] }
+        - name: style
+          in: query
+          description: Citation style of the Word document's citations and references.
+          schema: { type: string, enum: [apa7, mla9, harvard], default: apa7 }
+        - name: synthesis_id
+          in: query
+          description: A synthesis version (Word only). Default the latest.
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: The file, as an attachment (`Content-Disposition` names it).
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+            application/x-bibtex:
+              schema: { type: string }
+            application/x-research-info-systems:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`NO_SOURCES` (nothing ready to export) or `SYNTHESIS_REQUIRED` (Word needs a synthesis)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /projects/{projectId}/citations:
     parameters:

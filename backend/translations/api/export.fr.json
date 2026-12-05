@@ -1,0 +1,18 @@
+{
+  "export": {
+    "errors": {
+      "no_sources": "Ajoutez au moins une source prête avant d’exporter.",
+      "synthesis_required": "Rédigez d’abord une synthèse : l’export Word, c’est la synthèse."
+    },
+    "docx": {
+      "version": "Synthèse, version {version} · {date}",
+      "question": "Question de recherche :",
+      "how_to_read": "Chaque constat numéroté cite sa source mot pour mot, avec la page. Les encadrés grisés sont des interprétations de l’IA : vérifiez-les à l’aide des constats qu’ils indiquent.",
+      "page": "p. {page}",
+      "interpretation": "Interprétation de l’IA",
+      "based_on": "D’après les constats {findings}",
+      "references": "Références",
+      "footer": "Réalisé avec Skimr. Vérifiez chaque citation dans la source originale avant de rendre votre travail."
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Notificaciones",
+  "description": "Fuentes y síntesis terminadas, invitaciones y nuevos miembros.",
+  "mark_all": "Marcar todo como leído",
+  "filter": {
+    "label": "Mostrar",
+    "all": "Todas",
+    "unread_count": "No leídas ({{count}})"
+  },
+  "empty": {
+    "title": "Aún no hay notificaciones",
+    "body": "Cuando tus fuentes terminen de procesarse o alguien comparta un proyecto contigo, aparecerá aquí.",
+    "unread_title": "Estás al día",
+    "unread_body": "Has leído todas las notificaciones."
+  },
+  "pages": "Páginas",
+  "unread": "No leída",
+  "role": {
+    "editor": "editor",
+    "viewer": "lector"
+  },
+  "types": {
+    "sources_ready": {
+      "title": "Fuentes procesadas en «{{project}}»",
+      "body_one": "{{count}} fuente está lista.",
+      "body_other": "{{count}} fuentes están listas.",
+      "body_failed": "{{ready}} lista(s), {{failed}} no se pudieron leer."
+    },
+    "synthesis_ready": {
+      "title": "La versión {{version}} de la síntesis está lista"
+    },
+    "project_invite": {
+      "title": "{{name}} te invitó a «{{project}}»",
+      "body": "Como {{role}}. Ábrela para aceptar."
+    },
+    "member_joined": {
+      "title": "{{name}} se unió a «{{project}}»",
+      "body": "Como {{role}}."
+    }
+  }
+}

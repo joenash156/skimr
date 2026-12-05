@@ -7,6 +7,8 @@
 {% elseif template == 'email_changed' %}Your email address was changed
 {% elseif template == 'admin_invite' %}You've been invited to administer Skimr
 {% elseif template == 'project_invite' %}{{ inviter_name }} shared a Skimr project with you
+{% elseif template == 'sources_ready' %}{% if failed == 0 %}Your sources are ready{% else %}Your sources have finished processing{% endif %}
+{% elseif template == 'synthesis_ready' %}Your synthesis is ready
 {% elseif template == 'account_suspended' %}Your Skimr account was suspended
 {% elseif template == 'account_reactivated' %}Your Skimr account was reactivated
 {% elseif template == 'contact_message' %}New contact message

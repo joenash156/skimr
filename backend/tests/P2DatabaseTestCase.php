@@ -20,6 +20,7 @@ abstract class P2DatabaseTestCase extends DatabaseTestCase
         $db = $this->db();
         $db->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
         foreach ([
+            'notifications',
             'usage_counters',
             'ai_usage',
             'findings',

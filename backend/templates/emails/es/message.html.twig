@@ -46,6 +46,21 @@
         <p>{{ inviter_name }} te invitó al proyecto de Skimr «{{ project_title }}» como {% if role == 'editor' %}editor{% else %}lector{% endif %}. Esta invitación vence en {{ expires_days }} días.</p>
         <p>Inicia sesión (o crea una cuenta) con esta dirección de correo para aceptarla.</p>
         <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Abrir la invitación</a></p>
+    {% elseif template == 'sources_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">{% if failed == 0 %}Tus fuentes están listas{% else %}Tus fuentes terminaron de procesarse{% endif %}</h1>
+        <p>{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}</p>
+        <p>Las fuentes que añadiste a «{{ project_title }}» terminaron de procesarse: {{ ready }} lista(s){% if failed > 0 %}, {{ failed }} no se pudieron leer{% endif %}.</p>
+        <ul style="margin:0 0 16px;padding-left:20px;">
+            {% for source in sources %}<li>{{ source.title ?? 'Fuente sin título' }} · {% if source.ok %}lista{% else %}<strong>no se pudo leer</strong>{% endif %}</li>{% endfor %}
+            {% if more > 0 %}<li>y {{ more }} más</li>{% endif %}
+        </ul>
+        {% if failed > 0 %}<p>{% if failed > 0 %}Puedes reintentar o reemplazar las fuentes que no se pudieron leer en la pestaña Fuentes.{% endif %}</p>{% endif %}
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Abrir tus fuentes</a></p>
+    {% elseif template == 'synthesis_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Tu síntesis está lista</h1>
+        <p>{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}</p>
+        <p>La versión {{ version }} de la síntesis de «{{ project_title }}» está lista. Cada hallazgo cita su fuente, así que puedes comprobarlo antes de usarlo.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Leer la síntesis</a></p>
     {% elseif template == 'account_suspended' %}
         <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Tu cuenta fue suspendida</h1>
         <p>Hola {{ first_name }},</p>

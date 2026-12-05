@@ -877,6 +877,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My notifications, newest first
+         * @description In-app notifications are always created; the matching emails follow the user's
+         *     `notification_prefs` (spec 15.2). `meta.unread` feeds the bell. The dashboard writes the
+         *     text from `type` and `data`, in the user's language.
+         */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mark notifications as read
+         * @description Marks the listed notifications as read, or all of them when `ids` is left out. Unknown ids are ignored.
+         */
+        patch: operations["markNotificationsRead"];
+        trace?: never;
+    };
     "/projects/{projectId}/export": {
         parameters: {
             query?: never;
@@ -1418,6 +1444,54 @@ export interface components {
              * @description The emailed link, for the owner to pass on.
              */
             invite_link: string;
+        };
+        Notification: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @description - `sources_ready`: every source added together has finished (one notification per batch, spec 15.2).
+             *     - `synthesis_ready`: a synthesis version was generated.
+             *     - `project_invite`: someone invited me to a project; `data.link` accepts it.
+             *     - `member_joined`: someone accepted my invitation.
+             * @enum {string}
+             */
+            type: "sources_ready" | "synthesis_ready" | "project_invite" | "member_joined";
+            data: components["schemas"]["NotificationData"];
+            read: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description What the text needs. Which fields are set depends on `type`. */
+        NotificationData: {
+            /** @description Set for every type but `project_invite` (not a member yet). */
+            project_id?: components["schemas"]["Uuid"] | null;
+            project_title: string;
+            /** @description `sources_ready`: sources that are ready to use. */
+            ready?: number;
+            /** @description `sources_ready`: sources that could not be read. */
+            failed?: number;
+            /** @description `sources_ready`: the batch, at most 20. */
+            sources?: {
+                id: components["schemas"]["Uuid"];
+                title: string | null;
+                status: components["schemas"]["SourceStatus"];
+            }[];
+            synthesis_id?: components["schemas"]["Uuid"];
+            /** @description `synthesis_ready`. */
+            version?: number;
+            /** @description `project_invite`. */
+            inviter_name?: string;
+            /** @description `member_joined`. */
+            member_name?: string;
+            /**
+             * @description `project_invite` and `member_joined`.
+             * @enum {string}
+             */
+            role?: "editor" | "viewer";
+            /**
+             * Format: uri
+             * @description `project_invite`: the accept link.
+             */
+            link?: string;
         };
         /** @enum {string} */
         UserRole: "user" | "admin" | "super_admin";
@@ -3879,6 +3953,77 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description `1` lists only unread notifications. */
+                unread?: 0 | 1;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of notifications. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"][];
+                        meta: components["schemas"]["Pagination"] & {
+                            /** @description All my unread notifications, whatever the page. */
+                            unread: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "ids": [
+                 *         "3f1c9a1e-8b8f-4d0a-9d38-5b8c2f1e7a10"
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    ids?: components["schemas"]["Uuid"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Done; how many are still unread. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            unread: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
             422: components["responses"]["ValidationFailed"];
         };
     };

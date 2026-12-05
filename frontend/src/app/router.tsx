@@ -138,7 +138,13 @@ export const routes: RouteObject[] = [
               'AcceptInvitationPage',
             ),
           },
-          { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
+          {
+            path: 'notifications',
+            ...page(
+              () => import('@/features/notifications/NotificationsPage'),
+              'NotificationsPage',
+            ),
+          },
           {
             // Settings (spec 5.4): one URL per section.
             path: 'settings',

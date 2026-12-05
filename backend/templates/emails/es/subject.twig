@@ -7,6 +7,8 @@
 {% elseif template == 'email_changed' %}Se cambió tu correo electrónico
 {% elseif template == 'admin_invite' %}Has sido invitado a administrar Skimr
 {% elseif template == 'project_invite' %}{{ inviter_name }} compartió contigo un proyecto de Skimr
+{% elseif template == 'sources_ready' %}{% if failed == 0 %}Tus fuentes están listas{% else %}Tus fuentes terminaron de procesarse{% endif %}
+{% elseif template == 'synthesis_ready' %}Tu síntesis está lista
 {% elseif template == 'account_suspended' %}Tu cuenta de Skimr fue suspendida
 {% elseif template == 'account_reactivated' %}Tu cuenta de Skimr fue reactivada
 {% elseif template == 'contact_message' %}Nuevo mensaje de contacto

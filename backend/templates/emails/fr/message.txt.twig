@@ -55,6 +55,24 @@ Vous avez été invité à un projet
 Connectez-vous (ou créez un compte) avec cette adresse e-mail pour l’accepter.
 
 {{ link }}
+{% elseif template == 'sources_ready' %}
+{% if failed == 0 %}Vos sources sont prêtes{% else %}Le traitement de vos sources est terminé{% endif %}
+
+{% if first_name %}Bonjour {{ first_name }},{% else %}Bonjour,{% endif %}
+Les sources ajoutées à « {{ project_title }} » ont été traitées : {{ ready }} prête(s){% if failed > 0 %}, {{ failed }} illisible(s){% endif %}.
+
+{% for source in sources %}- {{ source.title ?? 'Source sans titre' }} · {% if source.ok %}prête{% else %}illisible{% endif %}
+{% endfor %}{% if more > 0 %}- et {{ more }} de plus
+{% endif %}{% if failed > 0 %}Vous pouvez relancer ou remplacer les sources illisibles dans l’onglet Sources.{% endif %}
+
+{{ link }}
+{% elseif template == 'synthesis_ready' %}
+Votre synthèse est prête
+
+{% if first_name %}Bonjour {{ first_name }},{% else %}Bonjour,{% endif %}
+La version {{ version }} de la synthèse de « {{ project_title }} » est prête. Chaque résultat cite sa source : vous pouvez le vérifier avant de l’utiliser.
+
+{{ link }}
 {% elseif template == 'account_suspended' %}
 Votre compte a été suspendu
 

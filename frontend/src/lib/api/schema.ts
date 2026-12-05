@@ -1194,6 +1194,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every admin and super admin, newest first (super admin) */
+        get: operations["adminListAdmins"];
+        put?: never;
+        /**
+         * Invite an admin (super admin)
+         * @description Creates the account with `role = admin`, `status = invited` and no password, and emails a
+         *     one-time set-password link that expires in 24 hours (spec 4). The link opens
+         *     `/app/accept-invite`, which calls `POST /auth/invite/accept`.
+         */
+        post: operations["adminInviteAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/admins/{userId}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+                action: "resend" | "suspend" | "reactivate" | "delete" | "demote";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Act on an admin, with a reason (super admin)
+         * @description Every action needs a reason and writes an audit row (`superadmin.admin.*`).
+         *     - `resend`: a new invitation link; the old one stops working. Only `invited` accounts.
+         *     - `suspend`: signs them out everywhere. Only `active` accounts.
+         *     - `reactivate`: a `suspended` admin becomes `active` again.
+         *     - `delete`: soft delete, as for users.
+         *     - `demote`: the account becomes a `user` and is signed out everywhere. Not for `invited` accounts (delete those).
+         *     Nobody acts on themselves this way, and the last active super admin can't be suspended, deleted or demoted: `403`.
+         *     A `user` account is `404` here (use `/admin/users`). An action that doesn't fit the status is `409 INVALID_STATE`.
+         */
+        post: operations["adminActOnAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Global settings (super admin) */
+        get: operations["adminGetSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change global settings (super admin)
+         * @description Send only what changes; each group is merged into the stored value. Writes one
+         *     `settings.updated` audit row listing what changed (before and after).
+         *     Maintenance mode turns away every signed-in `user` with `503 MAINTENANCE` except on
+         *     `/me` and `/auth/*`; admins keep working. Turning a feature flag off makes its endpoints
+         *     answer `403 FEATURE_DISABLED`. Quota changes apply on the next request.
+         */
+        patch: operations["adminUpdateSettings"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1317,10 +1395,10 @@ export interface components {
          *         "weekly_digest": false
          *       },
          *       "features": {
-         *         "upload_images": false,
-         *         "add_link": false,
-         *         "paste_text": false,
-         *         "discover": false,
+         *         "upload_images": true,
+         *         "add_link": true,
+         *         "paste_text": true,
+         *         "discover": true,
          *         "chat": false
          *       }
          *     }
@@ -1328,16 +1406,13 @@ export interface components {
         Me: components["schemas"]["User"] & {
             notification_prefs: components["schemas"]["NotificationPrefs"];
             /**
-             * @description Feature flags the super admin controls (spec 5.4). The dashboard shows or hides
-             *     options from these, e.g. the "Add source" menu items until B4/B5.
+             * @description Feature flags the super admin controls (spec 5.4). The dashboard hides options
+             *     that are off; their endpoints answer `403 FEATURE_DISABLED`. Built features
+             *     default to on, `chat` to off.
              */
-            features: {
-                upload_images: boolean;
-                add_link: boolean;
-                paste_text: boolean;
-                discover: boolean;
-                chat: boolean;
-            };
+            features: components["schemas"]["FeatureFlags"];
+            /** @description Present while maintenance mode is on, so the dashboard can show a banner. */
+            maintenance?: components["schemas"]["Maintenance"];
         };
         SessionResponse: {
             data: {
@@ -1476,54 +1551,6 @@ export interface components {
              */
             invite_link: string;
         };
-        Notification: {
-            id: components["schemas"]["Uuid"];
-            /**
-             * @description - `sources_ready`: every source added together has finished (one notification per batch, spec 15.2).
-             *     - `synthesis_ready`: a synthesis version was generated.
-             *     - `project_invite`: someone invited me to a project; `data.link` accepts it.
-             *     - `member_joined`: someone accepted my invitation.
-             * @enum {string}
-             */
-            type: "sources_ready" | "synthesis_ready" | "project_invite" | "member_joined";
-            data: components["schemas"]["NotificationData"];
-            read: boolean;
-            /** Format: date-time */
-            created_at: string;
-        };
-        /** @description What the text needs. Which fields are set depends on `type`. */
-        NotificationData: {
-            /** @description Set for every type but `project_invite` (not a member yet). */
-            project_id?: components["schemas"]["Uuid"] | null;
-            project_title: string;
-            /** @description `sources_ready`: sources that are ready to use. */
-            ready?: number;
-            /** @description `sources_ready`: sources that could not be read. */
-            failed?: number;
-            /** @description `sources_ready`: the batch, at most 20. */
-            sources?: {
-                id: components["schemas"]["Uuid"];
-                title: string | null;
-                status: components["schemas"]["SourceStatus"];
-            }[];
-            synthesis_id?: components["schemas"]["Uuid"];
-            /** @description `synthesis_ready`. */
-            version?: number;
-            /** @description `project_invite`. */
-            inviter_name?: string;
-            /** @description `member_joined`. */
-            member_name?: string;
-            /**
-             * @description `project_invite` and `member_joined`.
-             * @enum {string}
-             */
-            role?: "editor" | "viewer";
-            /**
-             * Format: uri
-             * @description `project_invite`: the accept link.
-             */
-            link?: string;
-        };
         /** @enum {string} */
         UserRole: "user" | "admin" | "super_admin";
         /** @enum {string} */
@@ -1550,14 +1577,90 @@ export interface components {
             institution: string | null;
             discipline: string | null;
             usage: {
-                /** @description Counts toward today's limit of 40. */
+                /** @description Counts toward `ai_calls_limit`. */
                 ai_calls_today: number;
+                /** @description The daily AI limit (Settings, default 40). */
+                ai_calls_limit: number;
                 ai_calls_this_month: number;
-                /** @description Of 200 MB. */
                 storage_bytes: number;
+                /** @description Settings, default 200 MB. */
+                storage_limit_bytes: number;
             };
             /** @description Newest first. */
             activity: components["schemas"]["AdminUserActivity"][];
+        };
+        AdminAccount: components["schemas"]["AdminUser"] & {
+            /**
+             * Format: date-time
+             * @description When the current invitation link expires; `null` unless `status` is `invited`. In the past means it expired.
+             */
+            invite_expires_at: string | null;
+        };
+        AdminInvite: {
+            first_name: string;
+            last_name: string;
+            /** Format: email */
+            email: string;
+        };
+        FeatureFlags: {
+            upload_images: boolean;
+            add_link: boolean;
+            paste_text: boolean;
+            discover: boolean;
+            chat: boolean;
+        };
+        /** @description Spec 6.6 limits for every user. */
+        QuotaDefaults: {
+            /** @default 40 */
+            ai_requests_per_day: number;
+            /** @default 30 */
+            links_per_day: number;
+            /** @default 10 */
+            ocr_pages_per_day: number;
+            /** @default 30 */
+            sources_per_project: number;
+            /** @default 100 */
+            sources_per_user: number;
+            /** @default 200 */
+            storage_mb: number;
+        };
+        Maintenance: {
+            enabled: boolean;
+            /** @description Shown to users while maintenance is on. */
+            message: string | null;
+        };
+        AdminSettings: {
+            maintenance: components["schemas"]["Maintenance"];
+            features: components["schemas"]["FeatureFlags"];
+            quotas: components["schemas"]["QuotaDefaults"];
+            /**
+             * Format: date-time
+             * @description Last change to any of these.
+             */
+            updated_at: string | null;
+        };
+        AdminSettingsUpdate: {
+            maintenance?: {
+                enabled?: boolean;
+                message?: string | null;
+            };
+            features?: {
+                upload_images?: boolean;
+                add_link?: boolean;
+                paste_text?: boolean;
+                discover?: boolean;
+                chat?: boolean;
+            };
+            quotas?: {
+                ai_requests_per_day?: number;
+                links_per_day?: number;
+                ocr_pages_per_day?: number;
+                sources_per_project?: number;
+                sources_per_user?: number;
+                storage_mb?: number;
+            };
+            /** @description Optional; saved in the audit row. */
+            reason?: string;
         };
         AdminUserActivity: {
             id: string;
@@ -1622,6 +1725,54 @@ export interface components {
             ip: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        Notification: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @description - `sources_ready`: every source added together has finished (one notification per batch, spec 15.2).
+             *     - `synthesis_ready`: a synthesis version was generated.
+             *     - `project_invite`: someone invited me to a project; `data.link` accepts it.
+             *     - `member_joined`: someone accepted my invitation.
+             * @enum {string}
+             */
+            type: "sources_ready" | "synthesis_ready" | "project_invite" | "member_joined";
+            data: components["schemas"]["NotificationData"];
+            read: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description What the text needs. Which fields are set depends on `type`. */
+        NotificationData: {
+            /** @description Set for every type but `project_invite` (not a member yet). */
+            project_id?: components["schemas"]["Uuid"] | null;
+            project_title: string;
+            /** @description `sources_ready`: sources that are ready to use. */
+            ready?: number;
+            /** @description `sources_ready`: sources that could not be read. */
+            failed?: number;
+            /** @description `sources_ready`: the batch, at most 20. */
+            sources?: {
+                id: components["schemas"]["Uuid"];
+                title: string | null;
+                status: components["schemas"]["SourceStatus"];
+            }[];
+            synthesis_id?: components["schemas"]["Uuid"];
+            /** @description `synthesis_ready`. */
+            version?: number;
+            /** @description `project_invite`. */
+            inviter_name?: string;
+            /** @description `member_joined`. */
+            member_name?: string;
+            /**
+             * @description `project_invite` and `member_joined`.
+             * @enum {string}
+             */
+            role?: "editor" | "viewer";
+            /**
+             * Format: uri
+             * @description `project_invite`: the accept link.
+             */
+            link?: string;
         };
         /** @enum {string} */
         SourceType: "pdf" | "images" | "url" | "text" | "discovered";
@@ -2018,6 +2169,42 @@ export interface components {
         };
     };
     responses: {
+        /** @description `MAINTENANCE`: maintenance mode is on; the message says when it should end. */
+        Maintenance: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "MAINTENANCE",
+                 *         "message": "Skimr is down for maintenance. Back by 18:00 UTC.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `FEATURE_DISABLED`: the super admin turned this feature off. */
+        FeatureDisabled: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "FEATURE_DISABLED",
+                 *         "message": "This feature is turned off for now.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description `FORBIDDEN`: your role may not do this (e.g. an admin acting on another admin). */
         Forbidden: {
             headers: {
@@ -3172,6 +3359,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["FeatureDisabled"];
             404: components["responses"]["NotFound"];
             /** @description `DUPLICATE_SOURCE`: the same file is already in this project. */
             409: {
@@ -3773,6 +3961,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["FeatureDisabled"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -3797,6 +3986,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["FeatureDisabled"];
             404: components["responses"]["NotFound"];
             /** @description `JOB_RUNNING`. */
             409: {
@@ -3847,6 +4037,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["FeatureDisabled"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             /** @description `DISCOVERY_UNAVAILABLE`: OpenAlex and Semantic Scholar both failed. Try again shortly. */
@@ -3893,6 +4084,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["FeatureDisabled"];
             404: components["responses"]["NotFound"];
             /** @description `DUPLICATE_SOURCE`: this work is already in the project. */
             409: {
@@ -4486,6 +4678,186 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminListAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The admins, deleted ones included. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminAccount"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminInviteAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "first_name": "Abena",
+                 *       "last_name": "Owusu",
+                 *       "email": "abena@example.com"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AdminInvite"];
+            };
+        };
+        responses: {
+            /** @description Invited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminAccount"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description `CONFLICT`: an account with this email already exists (promoting isn't offered; invite another address). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminActOnAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+                action: "resend" | "suspend" | "reactivate" | "delete" | "demote";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Left the team."
+                 *     }
+                 */
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done; the admin as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminAccount"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `INVALID_STATE`: e.g. resending to an admin who already accepted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminGetSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current values, defaults filled in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminUpdateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "maintenance": {
+                 *         "enabled": true,
+                 *         "message": "Back by 18:00 UTC."
+                 *       },
+                 *       "reason": "Database upgrade."
+                 *     }
+                 */
+                "application/json": components["schemas"]["AdminSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description The settings as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSettings"];
+                    };
                 };
             };
             401: components["responses"]["Unauthenticated"];

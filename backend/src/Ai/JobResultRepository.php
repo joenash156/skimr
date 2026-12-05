@@ -39,7 +39,11 @@ final class JobResultRepository
                 throw new RuntimeException('The source for the completed extraction no longer exists.');
             }
 
-            $this->db->delete('findings', ['source_id' => $job->sourceId]);
+            // Extraction's own findings only: findings quoted by a synthesis stay with it.
+            $this->db->executeStatement(
+                "DELETE FROM findings WHERE source_id = ? AND (kind IS NULL OR kind <> 'synthesis')",
+                [$job->sourceId],
+            );
             $this->db->delete('source_methods', ['source_id' => $job->sourceId]);
             $this->db->delete('source_references', ['source_id' => $job->sourceId]);
             $this->db->delete('source_sections', ['source_id' => $job->sourceId]);
@@ -48,6 +52,10 @@ final class JobResultRepository
             $metadata = is_array($result['metadata'] ?? null) ? $result['metadata'] : [];
             $ocr = is_array($result['ocr'] ?? null) ? $result['ocr'] : [];
             $this->updateSource($job, $status, $result, $metadata, $ocr);
+            $methodsStatus = $result['methods_status'] ?? null;
+            $this->db->update('sources', [
+                'methods_status' => in_array($methodsStatus, ['ok', 'not_found', 'failed'], true) ? $methodsStatus : null,
+            ], ['id' => $job->sourceId]);
             if ($status === 'unreadable') {
                 $this->db->commit();
                 return;
@@ -374,7 +382,8 @@ final class JobResultRepository
         }
     }
 
-    private static function quoteMatches(string $text, string $quote): bool
+    /** Spec 6.4 check 2: the quote appears in the passage once both are normalised. */
+    public static function quoteMatches(string $text, string $quote): bool
     {
         $normalize = static function (string $value): string {
             $value = strtr($value, [

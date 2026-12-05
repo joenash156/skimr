@@ -19,8 +19,12 @@ final class AiJobRepository
     ) {
     }
 
-    /** @param array<string, mixed> $payload */
-    public function create(User $user, Project $project, Source $source, string $type, array $payload): Job
+    /**
+     * A job on one source (extract_source) or on the whole project (cluster_project, synthesize, ...).
+     *
+     * @param array<string, mixed> $payload
+     */
+    public function create(User $user, Project $project, ?Source $source, string $type, array $payload): Job
     {
         $now = $this->now();
         $storedPayload = self::storedPayload($payload);
@@ -28,7 +32,7 @@ final class AiJobRepository
             'uuid' => Uuid::uuid4()->toString(),
             'user_id' => $user->id,
             'project_id' => $project->id,
-            'source_id' => $source->id,
+            'source_id' => $source?->id,
             'type' => $type,
             'status' => 'queued',
             'attempts' => 0,
@@ -76,6 +80,19 @@ final class AiJobRepository
              FROM ai_jobs j LEFT JOIN sources s ON s.id = j.source_id
              WHERE j.source_id = :source ORDER BY j.id DESC LIMIT 1',
             ['source' => $sourceId],
+        );
+
+        return $row === false ? null : Job::fromRow($row);
+    }
+
+    /** The newest project-level job of a type (themes, synthesis, ...), whatever its state. */
+    public function latestForProject(int $projectId, string $type): ?Job
+    {
+        $row = $this->db->fetchAssociative(
+            'SELECT j.*, NULL AS source_uuid FROM ai_jobs j
+             WHERE j.project_id = :project AND j.type = :type AND j.source_id IS NULL
+             ORDER BY j.id DESC LIMIT 1',
+            ['project' => $projectId, 'type' => $type],
         );
 
         return $row === false ? null : Job::fromRow($row);

@@ -1,0 +1,13 @@
+{
+  "research": {
+    "errors": {
+      "job_running": "This is already running for the project. Wait for it to finish.",
+      "themes_required": "Find themes first: a synthesis is written theme by theme.",
+      "not_enough_sources": "Add at least 2 ready sources first.",
+      "ai_unavailable": "The AI service is waking up. Try again in a minute."
+    },
+    "validation": {
+      "merge_self": "Choose a different theme to merge."
+    }
+  }
+}

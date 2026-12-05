@@ -29,6 +29,9 @@ use Psr\Log\LoggerInterface;
  *   rate_limits and users tables don't exist yet.
  * - It shows version names and counts only, never SQL or error details.
  *
+ * It can also copy the demo project into an existing account (R6), since
+ * staging has no shell for `app:seed-demo` either.
+ *
  * This is an internal operations page for P1, not a user screen, so it is
  * English-only by design.
  */
@@ -43,6 +46,8 @@ final class MigrationPageController
         private readonly LoggerInterface $logger,
         private readonly ?string $token,
         private readonly int $failureDelay = self::FAILURE_DELAY_MICROSECONDS,
+        /** @var (\Closure(string): ?string)|null email → new demo project UUID, or null when no such account */
+        private readonly ?\Closure $seedDemo = null,
     ) {
     }
 
@@ -69,7 +74,13 @@ final class MigrationPageController
         }
 
         try {
-            if ($action === 'run') {
+            if ($action === 'seed' && $this->seedDemo !== null) {
+                $email = is_array($body) && is_string($body['email'] ?? null) ? mb_strtolower(trim($body['email'])) : '';
+                $uuid = $email === '' ? null : ($this->seedDemo)($email);
+                $summary = $uuid === null
+                    ? '<p class="bad">No account with that email. Sign up first, then seed.</p>'
+                    : '<p class="ok">Demo project created: <a href="/app/projects/' . self::e($uuid) . '">open it</a>.</p>';
+            } elseif ($action === 'run') {
                 $ran = $this->runner->migrate();
                 $this->auditRun($ran, ClientIp::of($request));
                 $summary = $ran === []
@@ -113,11 +124,17 @@ final class MigrationPageController
 
     private function form(): string
     {
-        return <<<'HTML'
+        $seed = $this->seedDemo === null ? '' : <<<'HTML'
+              <p><label>Account email for the demo project <input type="email" name="email"></label>
+              <button name="action" value="seed">Seed demo project</button></p>
+            HTML;
+
+        return <<<HTML
             <form method="post" action="/_system/migrate" autocomplete="off">
               <label>Migration token <input type="password" name="token" required></label>
               <button name="action" value="status">Show status</button>
               <button name="action" value="run">Run pending migrations</button>
+              {$seed}
             </form>
             HTML;
     }

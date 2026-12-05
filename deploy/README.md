@@ -65,6 +65,16 @@ InfinityFree's browser check blocks GitHub's servers, and its MySQL can't be rea
     The very first deploy works the same way: the page needs no existing tables. Locked down: it exists only while the token is set (32+ characters), compares it in constant time, answers wrong tokens slowly and logs them, and never shows SQL or error details.
   - Why not import an SQL dump through phpMyAdmin? Doctrine's `--write-sql` export leaves out the `doctrine_migration_versions` rows, so the next real migration run would try to create every table again.
 
+## Demo project (R6)
+
+The demo project ("AI adoption in Ghanaian SMEs") ships as a fixture in `backend/resources/demo/`: real open-access papers with their passages, findings, methods, themes, synthesis, citation map and suggested searches, all made by the real pipeline. Seeding copies it into an account, so the demo works even when the free AI quotas run out.
+
+- **Locally:** `php bin/console app:seed-demo --email=you@example.com` (the account must exist).
+- **Staging:** sign up on the site first, then on `/_system/migrate` (token set as above) enter that email and click **Seed demo project**. Remove the token afterwards.
+- **Refreshing the fixture** (P1, local): build a project with the real pipeline, then `php bin/console app:demo-export --project=<uuid>` and commit the JSON.
+
+Seeded sources have no uploaded file (Files shows none); everything else behaves like a normal project.
+
 ## Security checklist for every deploy
 
 - [ ] `.env` on the server has `APP_ENV=staging` (or `production`) and `APP_DEBUG=false`. The app ignores `APP_DEBUG=true` outside local anyway.

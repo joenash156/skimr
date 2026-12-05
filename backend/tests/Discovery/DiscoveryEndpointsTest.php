@@ -224,7 +224,11 @@ final class DiscoveryEndpointsTest extends P2DatabaseTestCase
         $this->ai->append($this->aiResponse(200, [
             'status' => 'succeeded',
             'progress' => 100,
-            'usage' => [],
+            // As the AI service reports it: Gemini failed, Groq answered.
+            'usage' => [
+                ['provider' => 'gemini', 'model' => 'gemini-flash-latest', 'tokens_in' => 0, 'tokens_out' => 0, 'latency_ms' => 400, 'outcome' => 'server_error'],
+                ['provider' => 'groq', 'model' => 'gpt-oss-120b', 'tokens_in' => 50, 'tokens_out' => 40, 'latency_ms' => 900, 'outcome' => 'ok'],
+            ],
             'result' => ['prompt_version' => 'q@1', 'queries' => [
                 ['text' => 'AI adoption small firms Africa', 'rationale' => 'Region.'],
                 ['text' => 'technology acceptance SMEs', 'rationale' => 'Theory.'],
@@ -232,6 +236,7 @@ final class DiscoveryEndpointsTest extends P2DatabaseTestCase
         ]));
         $job = self::json($started)['data']['job']['id'];
         self::assertSame('succeeded', self::json($this->callAs($user, 'GET', '/api/v1/jobs/' . $job))['data']['status']);
+        self::assertSame(['failed', 'ok'], array_map('strval', $this->db()->fetchFirstColumn('SELECT outcome FROM ai_usage ORDER BY id')), 'detailed outcomes map onto the column');
         $kept = self::json($this->callAs($user, 'GET', '/api/v1/projects/' . $project . '/suggestions/queries'))['data'];
         self::assertSame(['AI adoption small firms Africa', 'technology acceptance SMEs'], $kept['queries']);
         self::assertNotNull($kept['generated_at']);

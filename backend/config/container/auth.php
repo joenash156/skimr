@@ -154,6 +154,11 @@ return [
             $c->get(AuditLogger::class),
             $c->get(LoggerInterface::class),
             $s['deploy']['migration_token'],
+            seedDemo: static function (string $email) use ($c): ?string {
+                $user = $c->get(\App\Users\UserRepository::class)->findByEmail($email);
+
+                return $user === null ? null : $c->get(\App\Demo\DemoProject::class)->import($user, \App\Demo\DemoProject::readFixture());
+            },
         );
     },
 

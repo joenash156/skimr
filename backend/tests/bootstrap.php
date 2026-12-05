@@ -30,6 +30,18 @@ if (!preg_match('/^[A-Za-z0-9_]+$/', $db['name']) || !str_contains($db['name'], 
     exit(1);
 }
 
+// The tests empty their tables. If the app itself is pointed at the same
+// database in the repo-root .env, a test run would wipe your local data.
+$rootEnv = dirname(__DIR__, 2) . '/.env';
+if (is_file($rootEnv)) {
+    $appDb = Dotenv::parse((string) file_get_contents($rootEnv))['DB_NAME'] ?? null;
+    if ($appDb === $db['name']) {
+        fwrite(STDERR, "Refusing to run tests: the app's .env uses DB_NAME={$appDb}, the test database. "
+            . "Give the app its own database (e.g. DB_NAME=skimr) so tests can't wipe your data.\n");
+        exit(1);
+    }
+}
+
 try {
     $serverParams = Db::params($db);
     unset($serverParams['dbname']); // connect to the server only; the database may not exist yet

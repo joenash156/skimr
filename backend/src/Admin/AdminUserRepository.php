@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin;
 
+use App\Shared\Settings\QuotaLimits;
 use App\Users\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -11,14 +12,16 @@ use Doctrine\DBAL\ParameterType;
 /** The admin console's reads over `users` (spec 5.4, F12), deleted accounts included. */
 final class AdminUserRepository
 {
-    private const SUMMARY = 'SELECT u.uuid, u.first_name, u.last_name, u.other_names, u.email, u.role, u.status,
+    private const SUMMARY = 'SELECT u.id, u.uuid, u.first_name, u.last_name, u.other_names, u.email, u.role, u.status,
                u.email_verified_at, u.created_at, u.last_login_at,
                (SELECT COUNT(*) FROM projects p WHERE p.owner_id = u.id AND p.deleted_at IS NULL) AS project_count,
                (SELECT COUNT(*) FROM sources s WHERE s.added_by = u.id) AS source_count
         FROM users u';
 
-    public function __construct(private readonly Connection $db)
-    {
+    public function __construct(
+        private readonly Connection $db,
+        private readonly QuotaLimits $limits,
+    ) {
     }
 
     /**
@@ -57,6 +60,42 @@ final class AdminUserRepository
         return ['items' => array_map(self::summary(...), $rows), 'total' => $total];
     }
 
+    /**
+     * Every admin and super admin, newest first (deleted ones included).
+     *
+     * @return list<array<string, mixed>> the `AdminAccount` shape
+     */
+    public function adminAccounts(): array
+    {
+        $rows = $this->db->fetchAllAssociative(
+            self::SUMMARY . " WHERE u.role IN ('admin', 'super_admin') ORDER BY u.created_at DESC, u.id DESC LIMIT 500",
+        );
+
+        return array_map(fn (array $row): array => self::summary($row) + ['invite_expires_at' => $this->inviteExpiry($row)], $rows);
+    }
+
+    /** @return array<string, mixed>|null the `AdminAccount` shape */
+    public function adminAccount(int $userId): ?array
+    {
+        $row = $this->db->fetchAssociative(self::SUMMARY . ' WHERE u.id = ?', [$userId]);
+
+        return $row === false ? null : self::summary($row) + ['invite_expires_at' => $this->inviteExpiry($row)];
+    }
+
+    /** @param array<string, mixed> $row */
+    private function inviteExpiry(array $row): ?string
+    {
+        if ($row['status'] !== User::STATUS_INVITED) {
+            return null;
+        }
+        $expires = $this->db->fetchOne(
+            "SELECT MAX(expires_at) FROM user_tokens WHERE user_id = ? AND type = 'admin_invite' AND used_at IS NULL",
+            [(int) $row['id']],
+        );
+
+        return is_string($expires) ? self::iso($expires) : null;
+    }
+
     /** Deleted accounts too, so an admin can still open them. */
     public function findByUuid(string $uuid): ?User
     {
@@ -73,7 +112,7 @@ final class AdminUserRepository
         return $row === false ? null : self::summary($row);
     }
 
-    /** @return array{ai_calls_today: int, ai_calls_this_month: int, storage_bytes: int} */
+    /** @return array{ai_calls_today: int, ai_calls_limit: int, ai_calls_this_month: int, storage_bytes: int, storage_limit_bytes: int} */
     public function usage(int $userId, \DateTimeImmutable $now): array
     {
         $today = $now->setTimezone(new \DateTimeZone('UTC'));
@@ -90,8 +129,10 @@ final class AdminUserRepository
 
         return [
             'ai_calls_today' => (int) ($row['today'] ?? 0),
+            'ai_calls_limit' => $this->limits->get('ai_requests_per_day'),
             'ai_calls_this_month' => (int) ($row['month'] ?? 0),
             'storage_bytes' => (int) $storage,
+            'storage_limit_bytes' => $this->limits->storageBytes(),
         ];
     }
 

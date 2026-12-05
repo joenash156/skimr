@@ -78,7 +78,7 @@ final class AdminConsoleTest extends P2DatabaseTestCase
         self::assertSame('suspended', $data['activity'][0]['type']);
         self::assertSame('Spam uploads', $data['activity'][0]['reason']);
         self::assertSame('admin', $data['activity'][0]['actor_role']);
-        self::assertSame(['ai_calls_today' => 0, 'ai_calls_this_month' => 0, 'storage_bytes' => 0], $data['usage']);
+        self::assertSame(['ai_calls_today' => 0, 'ai_calls_limit' => 40, 'ai_calls_this_month' => 0, 'storage_bytes' => 0, 'storage_limit_bytes' => 209715200], $data['usage']);
 
         $audit = $this->auditRows(AuditEvent::ADMIN_USER_SUSPENDED);
         self::assertCount(1, $audit);

@@ -13,6 +13,7 @@ use App\Shared\Http\Input;
 use App\Shared\Http\JsonResponder;
 use App\Shared\Http\RequestAttributes;
 use App\Shared\Settings\FeatureFlags;
+use App\Shared\Settings\MaintenanceMode;
 use App\Shared\Translator;
 use App\Users\AccountService;
 use App\Users\NotificationPrefs;
@@ -39,6 +40,7 @@ final class MeController
         private readonly AccountService $accounts,
         private readonly PasswordPolicy $passwordPolicy,
         private readonly FeatureFlags $features,
+        private readonly MaintenanceMode $maintenance,
         private readonly UserPresenter $presenter,
         private readonly RefreshCookie $cookie,
         private readonly JsonResponder $json,
@@ -157,10 +159,15 @@ final class MeController
     /** @return array<string, mixed> the contract's `Me` object */
     public function me(User $user): array
     {
-        return $this->presenter->present($user) + [
+        $me = $this->presenter->present($user) + [
             'notification_prefs' => NotificationPrefs::resolve($user),
             'features' => $this->features->all(),
         ];
+        if ($this->maintenance->isOn()) {
+            $me['maintenance'] = $this->maintenance->state();
+        }
+
+        return $me;
     }
 
     private function user(Request $request): User

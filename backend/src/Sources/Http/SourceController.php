@@ -16,6 +16,7 @@ use App\Shared\Exception\UnauthorizedException;
 use App\Shared\Exception\ValidationException;
 use App\Shared\Http\JsonResponder;
 use App\Shared\Http\RequestAttributes;
+use App\Shared\Settings\FeatureFlags;
 use App\Shared\Translator;
 use App\Sources\Source;
 use App\Sources\SourceRepository;
@@ -41,6 +42,7 @@ final class SourceController
         private readonly JsonResponder $json,
         private readonly Translator $translator,
         private readonly Clock $clock,
+        private readonly FeatureFlags $features,
     ) {
     }
 
@@ -83,9 +85,11 @@ final class SourceController
         $body = is_array($body) ? $body : [];
         $type = $body['type'] ?? null;
         if ($type === 'url') {
+            $this->features->assertEnabled('add_link');
             $url = self::link($body['url'] ?? null) ?? throw new ValidationException(['url' => 'sources.link.invalid']);
             $created = $this->sourceService->addLink($user, $project, $url);
         } elseif ($type === 'text') {
+            $this->features->assertEnabled('paste_text');
             $created = $this->sourceService->addText($user, $project, $this->textValues($body));
         } elseif ($type === 'pdf') {
             $file = $request->getUploadedFiles()['file'] ?? null;

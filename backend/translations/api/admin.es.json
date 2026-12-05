@@ -1,7 +1,10 @@
 {
   "admin": {
     "errors": {
-      "invalid_state": "Esa acción no se aplica a una cuenta con el estado {status}."
+      "invalid_state": "Esa acción no se aplica a una cuenta con el estado {status}.",
+      "feature_disabled": "Esta función está desactivada por ahora.",
+      "maintenance": "Skimr está en mantenimiento. Vuelve a intentarlo pronto.",
+      "maintenance_message": "Skimr está en mantenimiento: {message}"
     }
   }
 }

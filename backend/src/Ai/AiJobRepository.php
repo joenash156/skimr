@@ -212,9 +212,22 @@ final class AiJobRepository
                 'tokens_in' => max(0, (int) ($item['tokens_in'] ?? 0)),
                 'tokens_out' => max(0, (int) ($item['tokens_out'] ?? 0)),
                 'latency_ms' => max(0, (int) ($item['latency_ms'] ?? 0)),
-                'outcome' => mb_substr((string) ($item['outcome'] ?? 'error'), 0, 32),
+                'outcome' => self::outcome($item['outcome'] ?? null),
             ]);
         }
+    }
+
+    /**
+     * The AI service reports detailed outcomes (`ok`, `server_error`,
+     * `rate_limited`, ...); `ai_usage.outcome` keeps ok | fallback | failed.
+     */
+    private static function outcome(mixed $value): string
+    {
+        return match ($value) {
+            'ok' => 'ok',
+            'fallback' => 'fallback',
+            default => 'failed',
+        };
     }
 
     private function now(): string

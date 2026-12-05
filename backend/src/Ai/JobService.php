@@ -119,7 +119,12 @@ final class JobService
             return $this->jobs->updateProgress($job, $status, $remote['progress']);
         }
 
-        $this->jobs->recordUsage($job, $remote['usage']);
+        try {
+            $this->jobs->recordUsage($job, $remote['usage']);
+        } catch (Throwable $exception) {
+            // Usage is bookkeeping: it must never stop a finished result from being saved.
+            $this->logger->warning('AI usage could not be recorded.', ['job_id' => $job->uuid, 'exception' => $exception::class]);
+        }
         if ($status === 'failed') {
             $errorCode = (string) ($remote['error']['code'] ?? 'ai_unavailable');
             $this->results->markSourceFailed($job->sourceId ?? 0, $errorCode);

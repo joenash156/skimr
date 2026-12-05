@@ -1,0 +1,78 @@
+{% extends "en/layout.html.twig" %}
+
+{% block content %}
+    {% if template == 'verify_email' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Verify your email address</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>Verify your email address to activate your Skimr account. This link expires in {{ expires_hours }} hours.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Verify email</a></p>
+    {% elseif template == 'reset_password' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Reset your password</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>We received a request to reset your Skimr password. This link expires in {{ expires_minutes }} minutes.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Reset password</a></p>
+        <p>If you did not request this, you can ignore this message.</p>
+    {% elseif template == 'new_sign_in' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">New sign-in to your account</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>A new device signed in to your Skimr account at {{ at|date('Y-m-d H:i', 'UTC') }} UTC.</p>
+        <p>IP address: {{ ip }}<br>Device: {{ user_agent }}</p>
+        <p>If this was not you, reset your password and review your account security.</p>
+    {% elseif template == 'password_changed' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Your password was changed</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>Your Skimr password was changed at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. If you did not make this change, secure your account immediately.</p>
+    {% elseif template == 'suspicious_activity' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Security alert</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>We detected unusual activity on your Skimr account at {{ at|date('Y-m-d H:i', 'UTC') }} UTC and signed you out everywhere. Please sign in and review your account security.</p>
+    {% elseif template == 'email_change_requested' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Email change requested</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>A request was made at {{ at|date('Y-m-d H:i', 'UTC') }} UTC to change the email address on your Skimr account to {{ new_email }}. The change will take effect only after that address is confirmed.</p>
+        <p>If you did not make this request, secure your account immediately.</p>
+    {% elseif template == 'email_changed' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Your email address was changed</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>Your Skimr account email address was changed to {{ new_email }} at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. If you did not make this change, secure your account immediately.</p>
+    {% elseif template == 'admin_invite' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">You've been invited to administer Skimr</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>You've been invited to join Skimr as an administrator. This invitation expires in {{ expires_hours }} hours.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Accept invitation</a></p>
+    {% elseif template == 'project_invite' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">You've been invited to a project</h1>
+        <p>{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}</p>
+        <p>{{ inviter_name }} invited you to the Skimr project “{{ project_title }}” as {% if role == 'editor' %}an editor{% else %}a viewer{% endif %}. This invitation expires in {{ expires_days }} days.</p>
+        <p>Sign in (or create an account) with this email address to accept it.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Open the invitation</a></p>
+    {% elseif template == 'sources_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">{% if failed == 0 %}Your sources are ready{% else %}Your sources have finished processing{% endif %}</h1>
+        <p>{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}</p>
+        <p>The sources you added to “{{ project_title }}” have finished processing: {{ ready }} ready{% if failed > 0 %}, {{ failed }} could not be read{% endif %}.</p>
+        <ul style="margin:0 0 16px;padding-left:20px;">
+            {% for source in sources %}<li>{{ source.title ?? 'Untitled source' }} · {% if source.ok %}ready{% else %}<strong>could not be read</strong>{% endif %}</li>{% endfor %}
+            {% if more > 0 %}<li>and {{ more }} more</li>{% endif %}
+        </ul>
+        {% if failed > 0 %}<p>{% if failed > 0 %}Sources that could not be read can be retried or replaced on the Sources tab.{% endif %}</p>{% endif %}
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Open your sources</a></p>
+    {% elseif template == 'synthesis_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Your synthesis is ready</h1>
+        <p>{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}</p>
+        <p>Version {{ version }} of the synthesis for “{{ project_title }}” is ready. Every finding quotes its source, so you can check it before you use it.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Read the synthesis</a></p>
+    {% elseif template == 'account_suspended' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Your account was suspended</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>Your Skimr account was suspended at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Reason: {{ reason }}</p>
+    {% elseif template == 'account_reactivated' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Your account was reactivated</h1>
+        <p>Hello {{ first_name }},</p>
+        <p>Your Skimr account was reactivated at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. You can sign in again.</p>
+    {% elseif template == 'contact_message' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">New contact message</h1>
+        <p><strong>From:</strong> {{ name }} ({{ email }})<br><strong>Received:</strong> {{ at|date('Y-m-d H:i', 'UTC') }} UTC<br><strong>Visitor language:</strong> {{ locale }}</p>
+        <p style="white-space:normal;">{{ message|e|nl2br }}</p>
+    {% endif %}
+{% endblock %}
+

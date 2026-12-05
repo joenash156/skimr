@@ -1,0 +1,57 @@
+{
+  "greeting_morning": "Good morning, {{name}}",
+  "greeting_afternoon": "Good afternoon, {{name}}",
+  "greeting_evening": "Good evening, {{name}}",
+  "subtitle": "Here's where your research stands.",
+  "quick": {
+    "label": "Quick actions",
+    "new_project": "New project",
+    "new_project_hint": "Start a review from a research question",
+    "find": "Find sources",
+    "find_hint": "Search open research databases",
+    "projects": "All projects",
+    "projects_hint": "Open a workspace"
+  },
+  "recent": {
+    "title": "Recent projects",
+    "all": "View all",
+    "empty_title": "Start your first project",
+    "empty_body": "A project holds the sources for one research question. Skimr groups them into themes and writes a synthesis that quotes them."
+  },
+  "processing": {
+    "title": "Processing now",
+    "empty": "Nothing is processing. New sources appear here while Skimr reads them.",
+    "count_one": "{{count}} source in progress",
+    "count_other": "{{count}} sources in progress"
+  },
+  "usage": {
+    "title": "Your limits",
+    "resets": "Daily limits reset at {{time}}.",
+    "ai_requests": "AI requests today",
+    "sources": "Sources",
+    "storage": "Storage",
+    "links_added": "Links added today",
+    "storage_value": "{{used}} of {{limit}}",
+    "load_failed": "We couldn't load your usage."
+  },
+  "stats": {
+    "label": "Your research at a glance",
+    "projects": "Projects",
+    "sources": "Sources",
+    "ready_one": "{{count}} ready",
+    "ready_other": "{{count}} ready",
+    "findings": "Findings",
+    "findings_hint": "Quotes checked against sources",
+    "syntheses": "Syntheses",
+    "load_failed": "We couldn't load your numbers."
+  },
+  "charts": {
+    "per_day_title": "Sources added, last 30 days",
+    "per_day_total_one": "{{count}} in total",
+    "per_day_total_other": "{{count}} in total",
+    "by_type_title": "Sources by type",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "empty": "No sources yet."
+  }
+}

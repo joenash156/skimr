@@ -1,0 +1,101 @@
+{{ app_name }}
+{% if template == 'verify_email' %}
+Verify your email address
+
+Hello {{ first_name }},
+Verify your email address to activate your Skimr account. This link expires in {{ expires_hours }} hours.
+{{ link }}
+{% elseif template == 'reset_password' %}
+Reset your password
+
+Hello {{ first_name }},
+We received a request to reset your Skimr password. This link expires in {{ expires_minutes }} minutes.
+{{ link }}
+If you did not request this, you can ignore this message.
+{% elseif template == 'new_sign_in' %}
+New sign-in to your account
+
+Hello {{ first_name }},
+A new device signed in to your Skimr account at {{ at|date('Y-m-d H:i', 'UTC') }} UTC.
+IP address: {{ ip }}
+Device: {{ user_agent }}
+If this was not you, reset your password and review your account security.
+{% elseif template == 'password_changed' %}
+Your password was changed
+
+Hello {{ first_name }},
+Your Skimr password was changed at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. If you did not make this change, secure your account immediately.
+{% elseif template == 'suspicious_activity' %}
+Security alert
+
+Hello {{ first_name }},
+We detected unusual activity on your Skimr account at {{ at|date('Y-m-d H:i', 'UTC') }} UTC and signed you out everywhere. Please sign in and review your account security.
+{% elseif template == 'email_change_requested' %}
+Email change requested
+
+Hello {{ first_name }},
+A request was made at {{ at|date('Y-m-d H:i', 'UTC') }} UTC to change the email address on your Skimr account to {{ new_email }}. The change will take effect only after that address is confirmed.
+If you did not make this request, secure your account immediately.
+{% elseif template == 'email_changed' %}
+Your email address was changed
+
+Hello {{ first_name }},
+Your Skimr account email address was changed to {{ new_email }} at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. If you did not make this change, secure your account immediately.
+{% elseif template == 'admin_invite' %}
+You've been invited to administer Skimr
+
+Hello {{ first_name }},
+You've been invited to join Skimr as an administrator. This invitation expires in {{ expires_hours }} hours.
+{{ link }}
+{% elseif template == 'project_invite' %}
+You've been invited to a project
+
+{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}
+{{ inviter_name }} invited you to the Skimr project “{{ project_title }}” as {% if role == 'editor' %}an editor{% else %}a viewer{% endif %}. This invitation expires in {{ expires_days }} days.
+Sign in (or create an account) with this email address to accept it.
+
+{{ link }}
+{% elseif template == 'sources_ready' %}
+{% if failed == 0 %}Your sources are ready{% else %}Your sources have finished processing{% endif %}
+
+{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}
+The sources you added to “{{ project_title }}” have finished processing: {{ ready }} ready{% if failed > 0 %}, {{ failed }} could not be read{% endif %}.
+
+{% for source in sources %}- {{ source.title ?? 'Untitled source' }} · {% if source.ok %}ready{% else %}could not be read{% endif %}
+{% endfor %}{% if more > 0 %}- and {{ more }} more
+{% endif %}{% if failed > 0 %}Sources that could not be read can be retried or replaced on the Sources tab.{% endif %}
+
+{{ link }}
+{% elseif template == 'synthesis_ready' %}
+Your synthesis is ready
+
+{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}
+Version {{ version }} of the synthesis for “{{ project_title }}” is ready. Every finding quotes its source, so you can check it before you use it.
+
+{{ link }}
+{% elseif template == 'account_suspended' %}
+Your account was suspended
+
+Hello {{ first_name }},
+Your Skimr account was suspended at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Reason: {{ reason }}
+{% elseif template == 'account_reactivated' %}
+Your account was reactivated
+
+Hello {{ first_name }},
+Your Skimr account was reactivated at {{ at|date('Y-m-d H:i', 'UTC') }} UTC. You can sign in again.
+{% elseif template == 'contact_message' %}
+New contact message
+
+From: {{ name }} ({{ email }})
+Received: {{ at|date('Y-m-d H:i', 'UTC') }} UTC
+Visitor language: {{ locale }}
+
+{{ message }}
+{% endif %}
+
+{% if template == 'contact_message' %}
+This message was submitted through the Skimr contact form.
+{% else %}
+You received this message to help protect or manage your Skimr account.
+{% if optional %}Notification settings: {{ notification_settings_url }}{% endif %}
+{% endif %}

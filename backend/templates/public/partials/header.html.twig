@@ -1,0 +1,67 @@
+{% import 'macros/icons.html.twig' as ui %}
+{% set nav = {features: 'grid', how_it_works: 'workflow', about: 'info', contact: 'mail'} %}
+<header class="site-header" x-data="mobileMenu" x-on:keydown.escape.window="close" x-on:auth-open.window="close">
+    <div class="wrap site-header__inner">
+        {% include 'partials/brand.html.twig' with {uid: 'h'} %}
+
+        {% if page_urls is defined %}
+            <nav class="site-nav" aria-label="{{ trans('public.main_navigation') }}">
+                {# The home page has no page_key; inner pages do. #}
+                <a class="site-nav__link anim-host" href="/{{ locale }}/"
+                   {% if page_key is not defined %}aria-current="page"{% endif %}>
+                    {{ ui.icon('home', 'icon icon--draw') }}
+                    <span>{{ trans('public.navigation.home') }}</span>
+                </a>
+                {% for page, icon in nav %}
+                    <a class="site-nav__link anim-host" href="{{ page_urls[page] }}"
+                       {% if page_key is defined and page_key == page %}aria-current="page"{% endif %}>
+                        {{ ui.icon(icon, 'icon icon--draw') }}
+                        <span>{{ trans('public.navigation.' ~ page) }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+
+        <div class="site-header__actions">
+            <div class="desktop-only site-header__tools">
+                {% include 'partials/languages.html.twig' with {variant: 'menu', uid: 'h'} %}
+                {% include 'partials/theme-switch.html.twig' with {variant: 'compact', uid: 'h'} %}
+            </div>
+            <span class="site-header__divider desktop-only" aria-hidden="true"></span>
+            {% if signed_in() %}
+                {# Signed in (session hint cookie): the account menu replaces Log in / Get started. #}
+                <div class="lang-menu account-menu desktop-only" x-data="dropdown" x-on:keydown.escape="close" x-on:click.outside="close">
+                    <button class="lang-menu__button account-menu__button anim-host" type="button" x-on:click="toggle"
+                            x-bind:aria-expanded="open" aria-expanded="false" aria-controls="account-menu-h">
+                        {{ ui.icon('user', 'icon icon--draw') }}
+                        <span>{{ trans('public.account.label') }}</span>
+                        {{ ui.icon('chevron-down', 'icon lang-menu__chevron') }}
+                    </button>
+                    <ul id="account-menu-h" class="lang-menu__list" x-show="open" x-cloak
+                        x-transition:enter="motion-enter" x-transition:enter-start="motion-from" x-transition:enter-end="motion-to" x-transition:leave="motion-leave" x-transition:leave-start="motion-to" x-transition:leave-end="motion-from">
+                        <li><a class="lang-menu__item" href="/app/projects">{{ ui.icon('folder', 'icon') }}<span>{{ trans('public.account.projects') }}</span></a></li>
+                        <li><a class="lang-menu__item" href="/app/settings">{{ ui.icon('settings', 'icon') }}<span>{{ trans('public.account.settings') }}</span></a></li>
+                        <li class="account-menu__sep" role="separator"></li>
+                        <li><a class="lang-menu__item" href="/app/logout?to={{ ('/' ~ locale ~ '/')|url_encode }}">{{ ui.icon('logout', 'icon') }}<span>{{ trans('public.account.log_out') }}</span></a></li>
+                    </ul>
+                </div>
+                <a class="btn btn--primary btn--sm btn--pill anim-host hide-xs" href="/app/">
+                    {{ trans('public.account.dashboard') }} {{ ui.icon('arrow-right', 'icon btn__arrow') }}
+                </a>
+            {% else %}
+                <a class="btn btn--ghost btn--sm btn--pill desktop-only" href="/app/login" data-auth="login">{{ trans('public.login') }}</a>
+                <a class="btn btn--primary btn--sm btn--pill anim-host hide-xs" href="/app/register" data-auth="register">
+                    {{ trans('public.get_started') }} {{ ui.icon('arrow-right', 'icon btn__arrow') }}
+                </a>
+            {% endif %}
+            {# The icon follows aria-expanded in CSS, so no extra Alpine expressions are needed. #}
+            <button class="icon-btn menu-toggle mobile-only" type="button" x-on:click="toggle"
+                    x-bind:aria-expanded="open" aria-expanded="false" aria-controls="mobile-menu"
+                    aria-label="{{ trans('public.menu') }}">
+                {{ ui.icon('menu', 'icon menu-toggle__open') }}
+                {{ ui.icon('close', 'icon menu-toggle__close') }}
+            </button>
+        </div>
+    </div>
+    {% include 'partials/mobile-menu.html.twig' %}
+</header>

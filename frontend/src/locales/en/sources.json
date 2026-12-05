@@ -1,0 +1,158 @@
+{
+  "add": {
+    "button": "Add source",
+    "menu_label": "Ways to add a source",
+    "pdf": "Upload PDF",
+    "pdf_hint": "Papers, reports, theses",
+    "images": "Upload images",
+    "images_hint": "Photos or scans of pages",
+    "link": "Add a link",
+    "link_hint": "DOI, arXiv or web page",
+    "text": "Paste text",
+    "text_hint": "Notes or a page that won't load",
+    "find": "Find sources",
+    "find_hint": "Search open research databases"
+  },
+  "upload": {
+    "title": "Upload PDFs",
+    "description": "Up to 10 MB each. Skimr reads the text, finds the sections and references, and indexes every passage.",
+    "drop": "Drag PDFs here, or",
+    "browse": "choose files",
+    "rules": "PDF only · 10 MB each",
+    "privacy": "Files stay private to this project. Don't upload confidential or unpublished work: the AI provider may use requests to improve its service.",
+    "queue_label": "Files to upload",
+    "remove": "Remove {{name}}",
+    "start_zero": "Upload",
+    "start_one": "Upload {{count}} file",
+    "start_other": "Upload {{count}} files",
+    "uploading": "Uploading {{done}} of {{total}}",
+    "done": "Done",
+    "status": {
+      "waiting": "Waiting",
+      "uploading": "Uploading {{percent}}%",
+      "added": "Added",
+      "failed": "Not added"
+    },
+    "errors": {
+      "not_pdf": "Not a PDF",
+      "too_large": "Over 10 MB"
+    },
+    "added_toast_one": "{{count}} source added. Processing has started.",
+    "added_toast_other": "{{count}} sources added. Processing has started."
+  },
+  "table": {
+    "label": "Sources in this project",
+    "title": "Source",
+    "type": "Type",
+    "year": "Year",
+    "status": "Status",
+    "actions": "Actions",
+    "untitled": "Untitled source",
+    "authors_more": "{{first}} and {{count}} more"
+  },
+  "type": {
+    "journal_article": "Journal paper",
+    "book": "Book",
+    "chapter": "Book chapter",
+    "report": "Report",
+    "web_page": "Web page",
+    "thesis": "Thesis",
+    "other": "Document",
+    "text": "Pasted text",
+    "abstract_only": "Abstract only"
+  },
+  "status": {
+    "uploaded": "Uploaded",
+    "processing": "Processing",
+    "queued": "Waiting for the AI service",
+    "ready": "Ready",
+    "failed": "Failed",
+    "unreadable": "Couldn't read",
+    "abstract_only": "Abstract only",
+    "progress": "Processing {{percent}}%"
+  },
+  "errors": {
+    "invalid_pdf": "This file isn't a valid PDF.",
+    "encrypted_pdf": "This PDF is password-protected. Remove the password and upload it again.",
+    "file_too_large": "The file is too large to process.",
+    "ocr_unreadable": "This PDF is a scan without a text layer. Scanned PDFs are supported soon; for now, upload a version with selectable text.",
+    "timed_out": "Processing took too long. Try again.",
+    "lost": "The AI service restarted while processing. Try again.",
+    "provider_unavailable": "The AI providers are busy. Try again in a few minutes.",
+    "default": "Something went wrong while processing. Try again.",
+    "login_required": "The page needs a login or a subscription.",
+    "js_required": "The page only shows its text with JavaScript.",
+    "blocked": "The site blocks automated reading.",
+    "too_short": "There was too little text on the page to use.",
+    "unsafe_url": "This address isn't allowed (for example a private network address).",
+    "fetch_failed": "We couldn't reach this page. Check the link and try again.",
+    "empty_text": "The pasted text is empty.",
+    "text_too_long": "The pasted text is over 50,000 characters."
+  },
+  "actions": {
+    "menu": "Actions for {{title}}",
+    "view": "View original",
+    "edit": "Edit citation",
+    "retry": "Try again",
+    "delete": "Delete",
+    "chase": "References and cited by"
+  },
+  "edit": {
+    "title": "Edit citation",
+    "description": "Correct what extraction found. These details are used in citations and exports.",
+    "source_title": "Title",
+    "authors": "Authors",
+    "authors_hint": "One per line, as “Family, Given”.",
+    "year": "Year",
+    "venue": "Journal or venue",
+    "publisher": "Publisher",
+    "pages": "Pages",
+    "doi": "DOI",
+    "work_type": "Type",
+    "save": "Save",
+    "saved": "Citation saved",
+    "year_invalid": "Enter a year between 1000 and 2100."
+  },
+  "delete": {
+    "title": "Delete this source?",
+    "body": "“{{title}}” and its stored file are deleted. Findings quoted from it disappear from future syntheses.",
+    "confirm": "Delete source",
+    "deleted": "Source deleted"
+  },
+  "retry": {
+    "queued": "Processing again"
+  },
+  "empty": {
+    "title": "No sources yet",
+    "body": "Upload the PDFs you want to review. Skimr reads each one and quotes it word for word in everything it writes.",
+    "viewer": "The project owner hasn't added any sources yet."
+  },
+  "load_failed": "We couldn't load the sources.",
+  "open_failed": "We couldn't open the file.",
+  "link": {
+    "title": "Add a link",
+    "description": "A web page, a report, a DOI or an arXiv link. Links to a PDF are read as PDFs.",
+    "label": "Link",
+    "hint": "For example https://doi.org/10.1234/abcd, doi:10.1234/abcd or arxiv.org/abs/2401.01234",
+    "limits": "Up to 30 links a day. Pages that need a login or JavaScript can't be read; you'll be offered upload or paste instead.",
+    "submit": "Add link",
+    "invalid": "Enter a web address, a DOI or an arXiv link.",
+    "added": "Link added. Skimr is reading the page."
+  },
+  "paste": {
+    "title": "Paste text",
+    "description": "Notes, a print source, or a page Skimr couldn't read. It's labelled “Pasted text” everywhere.",
+    "source_title": "Title",
+    "text": "Text",
+    "counter": "{{count}} / {{limit}} characters",
+    "url": "Link to the original (optional)",
+    "submit": "Add text",
+    "added": "Text added. Skimr is processing it."
+  },
+  "unreadable": {
+    "title": "We couldn't read this page.",
+    "body": "Upload it as a PDF, or paste its text.",
+    "upload": "Upload as PDF",
+    "paste": "Paste text"
+  }
+}

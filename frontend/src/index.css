@@ -1,0 +1,100 @@
+/*
+ * Dashboard stylesheet. Every colour, size and radius comes from
+ * shared/design-tokens.css (spec 14), the same file the public site uses.
+ * Black and white lead; teal (--primary) is the accent only (spec 14.1).
+ * Flat surfaces, 1 px borders: no gradients, glows or glassmorphism.
+ */
+@import 'tailwindcss';
+@import '../../shared/design-tokens.css';
+
+/* Tokens -> Tailwind utilities, the dark variant, Inter and motion: shared with
+   the auth modal on the public site (src/island/island.css). */
+@import './styles/theme.css';
+@import './styles/motion.css';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--leading-body);
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: var(--leading-heading);
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  /* Spec 14.6: focus rings always visible, 2 px --primary with a 2 px offset. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primary-subtle);
+    color: var(--text);
+  }
+
+  * {
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Phone/tablet drawer (app/layout/MobileDrawer.tsx): slides in from the start
+ * edge over a plain dimmed overlay (no blur: spec 14 bans glassmorphism).
+ * prefers-reduced-motion turns the animation off (see @layer base above).
+ */
+@layer components {
+  .app-drawer[open] {
+    animation: drawer-in var(--duration) var(--ease);
+  }
+  .app-drawer[data-closing] {
+    animation: drawer-out var(--duration) var(--ease) forwards;
+  }
+  .app-drawer[open]::backdrop {
+    animation: fade-in var(--duration) var(--ease);
+  }
+  /* The page behind an open drawer doesn't scroll. */
+  html:has(.app-drawer[open]) {
+    overflow: hidden;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}

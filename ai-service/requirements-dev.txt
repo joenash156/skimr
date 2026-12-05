@@ -1,0 +1,9 @@
+# Dev and CI tools only. Never needed in the Docker image.
+ruff==0.17.6
+mypy==2.4.1
+pytest==9.2.0
+pip-audit==2.10.1
+onnx==1.23.2  # tests for app/tools/trim_model.py (build-time tool)
+# Reference for tests/test_cluster.py only. Not in the image: importing it adds ~90 MB,
+# so app/pipeline/cluster.py does the same maths in numpy.
+scikit-learn==1.9.1

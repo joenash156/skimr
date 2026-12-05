@@ -1,0 +1,44 @@
+{
+  "sources": {
+    "duplicate": "Ce PDF se trouve déjà dans ce projet.",
+    "type": {
+      "unsupported": "Seuls les téléversements PDF sont disponibles pour le moment."
+    },
+    "pdf": {
+      "invalid": "Choisissez un fichier PDF valide.",
+      "too_large": "Le PDF doit faire 10 Mo ou moins."
+    },
+    "retry": {
+      "not_available": "Seules les sources en échec ou illisibles peuvent être réessayées.",
+      "file_missing": "Le fichier source n'est plus disponible."
+    },
+    "error": {
+      "invalid_pdf": "Ce fichier n'est pas un PDF valide.",
+      "encrypted_pdf": "Ce PDF est protégé par un mot de passe et ne peut pas être lu.",
+      "file_too_large": "Ce PDF est trop volumineux pour être traité.",
+      "ocr_unreadable": "Le texte de ce PDF n'a pas pu être lu.",
+      "empty_text": "Aucun texte lisible n'a été trouvé dans ce PDF.",
+      "timed_out": "Le traitement a pris trop de temps. Réessayez.",
+      "ai_unavailable": "Le service de traitement est temporairement indisponible.",
+      "job_lost": "Le traitement a été interrompu. Réessayez.",
+      "invalid_result": "Le résultat du traitement n'a pas pu être enregistré.",
+      "unreadable": "Cette source n'a pas pu être lue.",
+      "login_required": "Cette page demande une connexion ; nous n’avons pas pu la lire.",
+      "js_required": "Cette page n’affiche son texte que dans un navigateur ; nous n’avons pas pu la lire.",
+      "blocked": "Ce site nous a empêchés de lire la page.",
+      "too_short": "Cette page contient trop peu de texte.",
+      "unsafe_url": "Pour des raisons de sécurité, nous n’ouvrons pas ce lien.",
+      "fetch_failed": "Nous n’avons pas pu charger cette page.",
+      "download_failed": "Nous n’avons pas pu télécharger le fichier.",
+      "upload_failed": "Nous n’avons pas pu enregistrer le fichier. Réessayez.",
+      "text_too_long": "Ce texte dépasse 50 000 caractères."
+    },
+    "link": {
+      "invalid": "Saisissez un lien web (https://…) ou un DOI.",
+      "duplicate": "Ce lien est déjà dans ce projet."
+    },
+    "text": {
+      "too_long": "Le texte collé ne peut pas dépasser 50 000 caractères."
+    }
+  }
+}

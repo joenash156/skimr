@@ -1,0 +1,13 @@
+{
+  "research": {
+    "errors": {
+      "job_running": "Cette opération est déjà en cours pour le projet. Attendez qu'elle se termine.",
+      "themes_required": "Trouvez d'abord les thèmes : une synthèse est rédigée thème par thème.",
+      "not_enough_sources": "Ajoutez d'abord au moins 2 sources prêtes.",
+      "ai_unavailable": "Le service d'IA se réveille. Réessayez dans une minute."
+    },
+    "validation": {
+      "merge_self": "Choisissez un autre thème à fusionner."
+    }
+  }
+}

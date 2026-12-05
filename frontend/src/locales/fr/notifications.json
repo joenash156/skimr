@@ -1,0 +1,41 @@
+{
+  "title": "Notifications",
+  "description": "Sources et synthèses terminées, invitations et nouveaux membres.",
+  "mark_all": "Tout marquer comme lu",
+  "filter": {
+    "label": "Afficher",
+    "all": "Toutes",
+    "unread_count": "Non lues ({{count}})"
+  },
+  "empty": {
+    "title": "Aucune notification pour l’instant",
+    "body": "Quand vos sources sont traitées ou qu’on partage un projet avec vous, cela apparaît ici.",
+    "unread_title": "Vous êtes à jour",
+    "unread_body": "Vous avez lu toutes vos notifications."
+  },
+  "pages": "Pages",
+  "unread": "Non lue",
+  "role": {
+    "editor": "éditeur",
+    "viewer": "lecteur"
+  },
+  "types": {
+    "sources_ready": {
+      "title": "Sources traitées dans « {{project}} »",
+      "body_one": "{{count}} source est prête.",
+      "body_other": "{{count}} sources sont prêtes.",
+      "body_failed": "{{ready}} prête(s), {{failed}} illisible(s)."
+    },
+    "synthesis_ready": {
+      "title": "La version {{version}} de la synthèse est prête"
+    },
+    "project_invite": {
+      "title": "{{name}} vous a invité à « {{project}} »",
+      "body": "En tant que {{role}}. Ouvrez pour accepter."
+    },
+    "member_joined": {
+      "title": "{{name}} a rejoint « {{project}} »",
+      "body": "En tant que {{role}}."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Build-time only: the Docker "model" stage installs these to trim the embedding model
+# (app/tools/trim_model.py). The running service never installs or imports onnx.
+# -c pins fastembed and its dependencies to the versions in requirements.txt.
+-c requirements.txt
+fastembed
+onnx==1.23.2

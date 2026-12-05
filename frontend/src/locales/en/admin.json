@@ -1,0 +1,177 @@
+{
+  "layout": {
+    "title": "Admin console",
+    "description": "Manage accounts, watch usage and review what admins did.",
+    "sections_label": "Admin sections",
+    "sections": {
+      "users": "Users",
+      "stats": "Usage stats",
+      "audit": "Audit log"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Search and review user accounts.",
+    "search": {
+      "label": "Search users",
+      "placeholder": "Search by name or email",
+      "submit": "Search"
+    },
+    "filters": {
+      "label": "Filters",
+      "status": "Status",
+      "role": "Role",
+      "allStatuses": "All statuses",
+      "allRoles": "All roles"
+    },
+    "sort": {
+      "label": "Sort by sign-up date",
+      "newestFirst": "Newest first",
+      "oldestFirst": "Oldest first"
+    },
+    "table": {
+      "name": "Name",
+      "email": "Email",
+      "status": "Status",
+      "verified": "Verified",
+      "projects": "Projects",
+      "sources": "Sources",
+      "lastLogin": "Last login",
+      "noLastLogin": "Never"
+    },
+    "status": {
+      "pending_verification": "Pending verification",
+      "active": "Active",
+      "invited": "Invited",
+      "suspended": "Suspended",
+      "deleted": "Deleted"
+    },
+    "role": {
+      "user": "User",
+      "admin": "Admin",
+      "super_admin": "Super admin"
+    },
+    "verification": {
+      "verified": "Verified",
+      "notVerified": "Not verified"
+    },
+    "pagination": {
+      "summary": "Showing {{start}}–{{end}} of {{total}} users",
+      "pageSize": "Users per page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "label": "User pages"
+    },
+    "empty": "No users match these filters.",
+    "loadError": "Users could not be loaded. Try again.",
+    "detail": {
+      "title": "User details",
+      "profile": "Profile",
+      "usage": "Usage",
+      "activity": "Activity",
+      "institution": "Institution",
+      "discipline": "Discipline",
+      "phone": "Phone",
+      "signedUp": "Signed up",
+      "aiCallsThisMonth": "AI calls this month",
+      "notProvided": "Not provided",
+      "notFound": "This user could not be found.",
+      "aiCallsToday": "AI calls today",
+      "ofLimit": "{{count}} of {{limit}}",
+      "storage": "Storage used"
+    },
+    "actions": {
+      "suspend": "Suspend account",
+      "reactivate": "Reactivate account",
+      "delete": "Delete account",
+      "resetQuota": "Reset quota",
+      "resendVerification": "Resend verification email",
+      "reasonLabel": "Reason",
+      "reasonRequired": "Enter a reason to continue.",
+      "forbidden": "You do not have permission to perform this action.",
+      "invalidAction": "This action is not available for the user's current status.",
+      "completed": "The action was completed.",
+      "title": "Actions",
+      "none": "No actions are available for this account.",
+      "reasonHint": "Saved in the audit log. Suspension reasons are also emailed to the user.",
+      "confirm": {
+        "suspend": "{{email}} will be signed out everywhere and can't sign in until reactivated. They get an email with your reason.",
+        "reactivate": "{{email}} will be able to sign in again. They get an email.",
+        "delete": "{{email}} will be deleted at once and purged after 30 days. This can't be undone from the console.",
+        "reset_quota": "Today's AI, link and OCR counters for {{email}} go back to zero.",
+        "resend_verification": "A new verification link goes to {{email}}."
+      }
+    },
+    "activity": {
+      "account_created": "Account created",
+      "email_verified": "Email verified",
+      "signed_in": "Signed in",
+      "suspended": "Account suspended",
+      "reactivated": "Account reactivated",
+      "user_deleted": "Account deleted",
+      "quota_reset": "Quota reset",
+      "verification_resent": "Verification email resent"
+    }
+  },
+  "stats": {
+    "title": "Usage stats",
+    "description": "All times are UTC.",
+    "period": "Period",
+    "last_days_one": "Last {{count}} day",
+    "last_days_other": "Last {{count}} days",
+    "totals": {
+      "users": "Accounts",
+      "new_users": "New sign-ups",
+      "projects": "Projects",
+      "sources": "Sources"
+    },
+    "signups_title": "Sign-ups per day",
+    "signups_one": "{{count}} sign-up",
+    "signups_other": "{{count}} sign-ups",
+    "sources_title": "Sources processed",
+    "ai_title": "AI calls by provider",
+    "type": "Type",
+    "provider": "Provider",
+    "ready": "Ready",
+    "failed": "Failed",
+    "ok": "OK",
+    "fallback": "Fallback",
+    "jobs_title": "AI job failure rate",
+    "jobs_summary": "{{failed}} of {{total}} jobs failed",
+    "empty": "Nothing in this period.",
+    "types": {
+      "pdf": "PDF",
+      "images": "Photos",
+      "url": "Link",
+      "text": "Pasted text",
+      "discovered": "Found by search"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description_all": "Every admin and security action, newest first. Kept for 90 days.",
+    "description_own": "The actions you took, newest first.",
+    "filters": {
+      "actor": "Admin email",
+      "action": "Action starts with",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply filters",
+      "clear": "Clear"
+    },
+    "table": {
+      "time": "Time",
+      "action": "Action",
+      "actor": "By",
+      "target": "Target",
+      "reason": "Reason",
+      "ip": "IP address"
+    },
+    "system": "System",
+    "export": "Download CSV",
+    "export_failed": "The CSV could not be downloaded.",
+    "empty": "No entries match these filters.",
+    "pages": "Audit log pages",
+    "page_of": "Page {{page}} of {{pages}}"
+  }
+}

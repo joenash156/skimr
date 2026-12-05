@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.1.0
+  version: 0.8.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -17,6 +17,11 @@ info:
       as the `__Secure-rt` HttpOnly cookie, sent by the browser to `/api/v1/auth/*` only.
     - Cookie endpoints (`/auth/refresh`, `/auth/logout`) also require `Origin: <APP_URL>` and
       `X-Requested-With: skimr` (spec 11.1, CSRF).
+    - Every bearer-protected endpoint can answer 401 `UNAUTHENTICATED` (expired or revoked token).
+      Users with `status=pending_verification` get 403 `EMAIL_NOT_VERIFIED` everywhere except
+      `GET /me` and `/auth/*`.
+    - Every `/api/` call counts against 120 requests per minute per user (per IP when signed out);
+      over the limit is 429 `RATE_LIMITED` with `Retry-After`.
 servers:
   - url: http://localhost:8080/api/v1
     description: Local PHP (composer start)
@@ -31,6 +36,26 @@ tags:
     description: Sign-up, login, sessions, email verification, password reset, Google OAuth (P1).
   - name: Me
     description: The signed-in user's own profile, preferences and account (P1).
+  - name: Projects
+    description: Research workspaces (F05).
+  - name: Sources
+    description: Sources inside a project, of every type (F06, F22, F23).
+  - name: Jobs
+    description: Background AI jobs and the AI service's wake-up call.
+  - name: Research
+    description: Search, themes, methods and syntheses inside a project (F08-F11).
+  - name: Discovery
+    description: Find sources - suggested searches, paper search, citation chasing (F16, F21).
+  - name: Sharing
+    description: Project members and invitations (F18).
+  - name: Export
+    description: Word, BibTeX and RIS downloads (F17).
+  - name: Admin
+    description: The admin console (spec 5.4, F12). Admins and super admins only; admins see and act on `user` accounts only.
+  - name: Notifications
+    description: The in-app list and the topbar bell (spec 5.4, R5).
+  - name: Public
+    description: Endpoints used by the public website, no account needed (P5).
 security:
   - bearerAuth: []
 
@@ -102,6 +127,8 @@ paths:
         Unknown email and wrong password give the same 401. After 5 failures in 15 minutes the
         account is locked for 15 minutes (`ACCOUNT_LOCKED`). A user with
         `status=pending_verification` still gets a token; the app then shows the verify screen.
+        A suspended account gets 403 `ACCOUNT_SUSPENDED`, but only after the right password.
+        Turnstile action: `login`.
       operationId: login
       security: []
       requestBody:
@@ -118,7 +145,12 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SessionResponse' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
-        '403': { $ref: '#/components/responses/TurnstileFailed' }
+        '403':
+          description: "`TURNSTILE_FAILED` (bot check) or `ACCOUNT_SUSPENDED` (right password, suspended account)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: ACCOUNT_SUSPENDED, message: This account has been suspended. Contact support if you think this is a mistake., request_id: 48c11ea2bec4c37ed3fc05e8 } }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/AccountLockedOrRateLimited' }
 
@@ -166,6 +198,10 @@ paths:
     post:
       tags: [Auth]
       summary: Confirm an email address with the token from the email
+      description: |
+        Handles both kinds of link: sign-up verification (activates the account) and confirming
+        a new address after `POST /me/email` (switches the account to it). 409 if the new
+        address was taken by someone else in the meantime.
       operationId: verifyEmail
       security: []
       requestBody:
@@ -188,6 +224,7 @@ paths:
                     properties:
                       user: { $ref: '#/components/schemas/User' }
         '400': { $ref: '#/components/responses/InvalidToken' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /auth/verify-email/resend:
     post:
@@ -309,9 +346,15 @@ paths:
     post:
       tags: [Auth]
       summary: Link Google to an existing password account
-      description: The password is required, so a Google account can't take over someone else's account.
+      description: |
+        The password is required, so a Google account can't take over someone else's account.
+        Call it from `/app/login?link=google`: the callback left a short-lived (10 minutes)
+        HttpOnly cookie saying which Google account to link, so the body only carries the password.
+        Same lockout and rate limit as login. Cookie endpoint, so `Origin` must equal `APP_URL`.
       operationId: googleLink
       security: []
+      parameters:
+        - $ref: '#/components/parameters/XRequestedWith'
       requestBody:
         required: true
         content:
@@ -331,6 +374,8 @@ paths:
               schema: { $ref: '#/components/schemas/SessionResponse' }
         '400': { $ref: '#/components/responses/InvalidToken' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '403': { $ref: '#/components/responses/CsrfFailed' }
+        '429': { $ref: '#/components/responses/AccountLockedOrRateLimited' }
 
   /me:
     get:
@@ -385,8 +430,12 @@ paths:
               properties:
                 password: { type: string, writeOnly: true }
       responses:
-        '204': { description: Account scheduled for deletion; signed out everywhere. }
+        '204':
+          description: Account scheduled for deletion; signed out everywhere; refresh cookie expired.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookieCleared' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /me/password:
     post:
@@ -404,16 +453,88 @@ paths:
                 current_password: { type: string, writeOnly: true }
                 password: { $ref: '#/components/schemas/Password' }
                 password_confirmation: { type: string, writeOnly: true }
+      description: |
+        Every session ends, including this one: the response expires the refresh cookie and the
+        current access token stops working, so send the user to the login screen.
+        Google-only accounts (`has_password: false`) have no current password: they set one
+        through "forgot password" first. 5 wrong current passwords in 15 minutes give 429.
       responses:
-        '204': { description: Password changed. }
+        '204':
+          description: Password changed; signed out everywhere.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookieCleared' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /me/avatar:
+    post:
+      tags: [Me]
+      summary: Upload a profile photo
+      description: |
+        JPG, PNG or WebP, at most 5 MB. Re-encoded on the server (EXIF and anything that isn't pixels
+        is dropped), then stored as a public 256 × 256 image cropped on the face. Returns the updated user.
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Updated user, with `avatar_url`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Me]
+      summary: Remove the profile photo
+      operationId: deleteAvatar
+      responses:
+        '200':
+          description: Updated user, `avatar_url` null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/export:
+    get:
+      tags: [Me]
+      summary: Download all my data (JSON)
+      description: The profile, and every project the user owns with its sources, findings, themes and syntheses. Built on request, never stored.
+      operationId: exportMyData
+      responses:
+        '200':
+          description: A JSON file, as an attachment.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /me/email:
     post:
       tags: [Me]
       summary: Start an email change
-      description: Sends a verification link to the new address and a notice to the old one.
+      description: |
+        Sends a verification link (24 hours) to the new address and a notice to the old one.
+        Nothing changes until the link is opened: it lands on `/app/verify-email?token=...`,
+        the same page as sign-up verification, which calls `POST /auth/verify-email`.
       operationId: changeEmail
       requestBody:
         required: true
@@ -434,6 +555,1326 @@ paths:
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /contact:
+    post:
+      tags: [Public]
+      summary: Send a message from the public contact form
+      description: |
+        Stores the message in `contact_messages` and emails a copy to the team inbox
+        (template `contact_message`). Sent as JSON by the contact page's script (spec 4, F01).
+        Rate limit: 3 per hour per IP (checked before Turnstile). Turnstile action: `contact`.
+        Error messages are in `locale` (default `en`).
+      operationId: sendContactMessage
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, message, turnstile_token]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                message: { type: string, minLength: 10, maxLength: 5000 }
+                locale: { $ref: '#/components/schemas/Locale' }
+                turnstile_token: { type: string }
+            example:
+              name: Ama Mensah
+              email: ama@example.com
+              message: Does Skimr support reviews in French?
+              locale: en
+              turnstile_token: XXXX.DUMMY.TOKEN.XXXX
+      responses:
+        '201':
+          description: Received. Show `data.message` to the visitor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+              example: { data: { message: "Thanks, your message has been sent. We'll reply by email." } }
+        '403': { $ref: '#/components/responses/TurnstileFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List my projects and the projects shared with me
+      description: Newest activity first by default. Deleted projects never appear.
+      operationId: listProjects
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: status
+          in: query
+          description: Defaults to `active`.
+          schema: { type: string, enum: [active, archived], default: active }
+        - name: q
+          in: query
+          description: Matches the title or research question.
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [updated, created, title], default: updated }
+        - name: scope
+          in: query
+          description: "`mine` (owned), `shared` (member of), or `all`."
+          schema: { type: string, enum: [all, mine, shared], default: all }
+      responses:
+        '200':
+          description: A page of projects.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Project' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [Projects]
+      summary: Create a project
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+            example:
+              title: AI adoption in Ghanaian SMEs
+              research_question: What stops small firms in Ghana from adopting AI tools?
+              disciplines: [Business, Development economics]
+              language: en
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      summary: One project
+      operationId: getProject
+      responses:
+        '200':
+          description: The project.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Projects]
+      summary: Edit, archive or restore a project (owner or editor)
+      description: Send only the fields to change. `status` archives (`archived`) or restores (`active`); only the owner may change it.
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectUpdate' }
+            example: { status: archived }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Projects]
+      summary: Delete a project (owner only)
+      description: Soft delete. The project disappears at once; its files are removed by the purge job.
+      operationId: deleteProject
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Sources]
+      summary: List a project's sources
+      description: Oldest first (the order they were added). At most 30 per project, so this is not paginated.
+      operationId: listSources
+      parameters:
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/SourceType' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/SourceStatus' }
+      responses:
+        '200':
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Source' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sources]
+      summary: Add a source (owner or editor)
+      description: |
+        `type=pdf`: multipart, one `file`, at most 10 MB, must start with `%PDF-`.
+        `type=url`: JSON; 30 links per user per day; a link that can't be read ends `unreadable`
+        with an `error_code` (`login_required`, `js_required`, `blocked`, `too_short`, `unsafe_url`, `fetch_failed`).
+        `type=text`: JSON; at most 50,000 characters. Images follow in R5 and answer 422 until then.
+        The source starts as `processing` with an `extract_source` job; poll `GET /jobs/{jobId}`.
+        Quotas (spec 6.6): 30 sources per project, 100 per user, 200 MB of storage.
+      operationId: addSource
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, file]
+              properties:
+                type: { type: string, enum: [pdf] }
+                file: { type: string, format: binary, description: The PDF. }
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AddLinkSource'
+                - $ref: '#/components/schemas/AddTextSource'
+            examples:
+              link: { value: { type: url, url: 'https://doi.org/10.1234/abcd.5678' } }
+              text: { value: { type: text, title: Lecture notes on SME finance, text: '...' } }
+      responses:
+        '201':
+          description: Created and queued for processing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`DUPLICATE_SOURCE`: the same file is already in this project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/sources/{sourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Sources]
+      summary: One source
+      operationId: getSource
+      responses:
+        '200':
+          description: The source.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Source' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Sources]
+      summary: Correct a source's citation details (owner or editor)
+      operationId: updateSource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SourceMetadataInput' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Source' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Sources]
+      summary: Delete a source and its stored files (owner or editor)
+      operationId: deleteSource
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/files:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Sources]
+      summary: The source's stored files, with download links valid 10 minutes
+      operationId: listSourceFiles
+      responses:
+        '200':
+          description: The files in page order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SourceFile' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    post:
+      tags: [Sources]
+      summary: Process a failed or unreadable source again (owner or editor)
+      operationId: retrySource
+      responses:
+        '202':
+          description: Queued again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`CONFLICT`: the source is ready or still processing."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /projects/{projectId}/search:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: Search every ready source by meaning and keywords (F08)
+      description: |
+        Embeds the query, ranks the project's passages by cosine similarity and by MySQL FULLTEXT,
+        and merges both lists with reciprocal rank fusion (k = 60). Returns the top 10.
+        Snippets are plain text; `highlights` are character ranges to emphasise (never HTML).
+      operationId: searchProject
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 300 }
+      responses:
+        '200':
+          description: The best passages, most relevant first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/SearchResult' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: "`AI_UNAVAILABLE`: the AI service didn't answer (it may be waking up). Try again shortly."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /projects/{projectId}/themes:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The latest themes (F09)
+      description: "`themes` is empty before the first run. `job` is the running clustering job, if any."
+      operationId: getThemes
+      responses:
+        '200':
+          description: The latest theme run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ThemeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Research]
+      summary: Group the ready sources into themes (owner or editor; uses 1 AI request)
+      description: Replaces the previous run when it finishes. Needs at least 2 ready sources (`NOT_ENOUGH_SOURCES`).
+      operationId: runThemes
+      responses:
+        '202':
+          description: Started; poll the job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`JOB_RUNNING`: clustering is already running for this project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: "`NOT_ENOUGH_SOURCES`: fewer than 2 ready sources."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/themes/{themeId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: themeId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    patch:
+      tags: [Research]
+      summary: Rename a theme, or merge another theme into it (owner or editor)
+      description: Send `name` (and optionally `description`) to rename, or `merge_with` to move that theme's sources into this one and delete it.
+      operationId: updateTheme
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: [string, 'null'], maxLength: 500 }
+                merge_with: { $ref: '#/components/schemas/Uuid' }
+            examples:
+              rename: { value: { name: Cost and infrastructure barriers } }
+              merge: { value: { merge_with: 9b2f0c1e-7b5d-4e8a-9c1f-2a6b8d0e4f17 } }
+      responses:
+        '200':
+          description: The updated run (a merge changes two themes).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ThemeRun' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/methods:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The methods comparison table (F10)
+      description: One row per ready source. Opening it starts `compare_methods` for sources whose extraction failed (`job`).
+      operationId: getMethods
+      responses:
+        '200':
+          description: The table.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows, job]
+                    properties:
+                      rows: { type: array, items: { $ref: '#/components/schemas/MethodRow' } }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/syntheses:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: Synthesis versions, newest first (F11)
+      operationId: listSyntheses
+      responses:
+        '200':
+          description: The versions, and the running generation job if any.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [versions, job]
+                    properties:
+                      versions: { type: array, items: { $ref: '#/components/schemas/SynthesisSummary' } }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Research]
+      summary: Generate a new synthesis version (owner or editor; uses 1 AI request)
+      description: Uses the current themes and their 12 best passages each. Needs themes (`THEMES_REQUIRED`).
+      operationId: generateSynthesis
+      responses:
+        '202':
+          description: Started; poll the job, then list the versions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`THEMES_REQUIRED` (run themes first) or `JOB_RUNNING`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/syntheses/{synthesisId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: synthesisId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    get:
+      tags: [Research]
+      summary: One synthesis version
+      operationId: getSynthesis
+      responses:
+        '200':
+          description: The synthesis, items in reading order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Research]
+      summary: Edit headings and your own notes (owner or editor)
+      description: |
+        Findings and AI interpretations can't be edited (the evidence rule). Operations run in order:
+        `edit` changes a `heading` or `user_text` item; `add_note` inserts a `user_text` item after `after_key`
+        (`null` puts it first); `remove` deletes a `user_text` item. Keys of later items may change; use the response.
+      operationId: updateSynthesis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operations]
+              properties:
+                operations:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: '#/components/schemas/SynthesisOperation' }
+            example:
+              operations:
+                - { op: add_note, after_key: 4, text: These two studies use the same 2021 survey. }
+      responses:
+        '200':
+          description: The updated synthesis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/syntheses/{synthesisId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: synthesisId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    post:
+      tags: [Sharing]
+      summary: Publish this version as a public page (owner only, F19)
+      description: |
+        Makes `/{lang}/s/{slug}` readable by anyone, logged out, and indexable. The page shows theme headings,
+        findings with short quotes (at most 2 sentences each, linked to the original source), AI interpretations,
+        the owner's notes and the reference list; never full text, files or images.
+        A project has one public version at a time: publishing another version moves the same link to it.
+        Publishing again is harmless and keeps the link.
+      operationId: publishSynthesis
+      responses:
+        '200':
+          description: Published; `public_url` is the page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Sharing]
+      summary: Take the public page down (owner only, F19)
+      description: The link then answers `410 Gone`, so search engines drop it. Publishing again brings the same link back.
+      operationId: unpublishSynthesis
+      responses:
+        '200':
+          description: Unpublished.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/references:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Discovery]
+      summary: Citation chasing - the works this source cites (OpenAlex, F21)
+      description: Empty when the source has no OpenAlex record. Works already in the project have `in_project` set.
+      operationId: getSourceReferences
+      responses:
+        '200':
+          description: The cited works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sources/{sourceId}/cited-by:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    get:
+      tags: [Discovery]
+      summary: Citation chasing - newer works that cite this source (OpenAlex, F21)
+      operationId: getSourceCitedBy
+      responses:
+        '200':
+          description: The citing works, most cited first (at most 25).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/suggestions/queries:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Discovery]
+      summary: The latest suggested searches for this project (F21)
+      operationId: getQuerySuggestions
+      responses:
+        '200':
+          description: "`queries` is empty until the first run. Cached 7 days."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/QuerySuggestions' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Discovery]
+      summary: Suggest 5-8 searches from the research question and themes (owner or editor; uses 1 AI request)
+      operationId: suggestQueries
+      responses:
+        '202':
+          description: Started; poll the job, then GET the suggestions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: "`QUESTION_REQUIRED`: the project has no research question to suggest searches from."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: "`JOB_RUNNING`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /discover:
+    get:
+      tags: [Discovery]
+      summary: Search OpenAlex and Semantic Scholar for papers (F16)
+      description: |
+        Results are merged by DOI and cached 7 days. With `project_id`, they are ranked by meaning-similarity
+        to that project's research question (`relevance`) and marked `in_project` when already added.
+        Every result is a real database record; the AI never invents a paper.
+      operationId: discover
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 300 }
+        - name: project_id
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: open_access
+          in: query
+          description: Only works with a free full text.
+          schema: { type: boolean, default: false }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 5, default: 1 } }
+      responses:
+        '200':
+          description: Up to 20 works per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Work' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503':
+          description: "`DISCOVERY_UNAVAILABLE`: OpenAlex and Semantic Scholar both failed. Try again shortly."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /projects/{projectId}/discover/add:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Discovery]
+      summary: Add a found work as a source (owner or editor)
+      description: |
+        Open-access works are fetched with their PDF (`job` runs `extract_source`). Others become
+        `abstract_only` sources straight away (`job` is null). Same quotas as any source.
+      operationId: addDiscoveredWork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [openalex_id]
+              properties:
+                openalex_id: { type: string, pattern: '^W[0-9]{1,12}$', example: W4391234567 }
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [source, job]
+                    properties:
+                      source: { $ref: '#/components/schemas/Source' }
+                      job:
+                        oneOf:
+                          - $ref: '#/components/schemas/Job'
+                          - type: 'null'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`DUPLICATE_SOURCE`: this work is already in the project."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+
+  /projects/{projectId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Sharing]
+      summary: The project's owner, members and pending invitations (owner only)
+      description: Removed members are not listed. An invitation past its 7 days shows as `expired` until it is sent again or removed.
+      operationId: listMembers
+      responses:
+        '200':
+          description: Who has access.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ProjectMembers' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sharing]
+      summary: Invite someone by email as editor or viewer (owner only)
+      description: |
+        Emails a link that is valid for 7 days (unless the invitee has turned invitation emails off).
+        The link is also returned, so the owner can pass it on. Only an account with the invited
+        email address can accept it. Inviting an address that already has a pending, expired or
+        removed invitation sends a new link with the new role.
+      operationId: inviteMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberInvite' }
+            example: { email: kofi@example.com, role: editor }
+      responses:
+        '201':
+          description: Invitation sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/MemberInvited' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`CONFLICT`: this person is already a member, or the project has 20 members and invitations."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/MemberId'
+    delete:
+      tags: [Sharing]
+      summary: Remove a member or cancel an invitation (owner only)
+      description: The person loses access at once; an unused link stops working.
+      operationId: removeMember
+      responses:
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /invites/accept:
+    post:
+      tags: [Sharing]
+      summary: Accept a project invitation
+      description: The signed-in account must have the invited email address. Returns the project, now shared with you.
+      operationId: acceptProjectInvite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/InvalidToken' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`FORBIDDEN`: the invitation was sent to another email address."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: My notifications, newest first
+      description: |
+        In-app notifications are always created; the matching emails follow the user's
+        `notification_prefs` (spec 15.2). `meta.unread` feeds the bell. The dashboard writes the
+        text from `type` and `data`, in the user's language.
+      operationId: listNotifications
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: unread
+          in: query
+          description: "`1` lists only unread notifications."
+          schema: { type: integer, enum: [0, 1], default: 0 }
+      responses:
+        '200':
+          description: A page of notifications.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/Pagination'
+                      - type: object
+                        required: [unread]
+                        properties:
+                          unread: { type: integer, minimum: 0, description: "All my unread notifications, whatever the page." }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    patch:
+      tags: [Notifications]
+      summary: Mark notifications as read
+      description: Marks the listed notifications as read, or all of them when `ids` is left out. Unknown ids are ignored.
+      operationId: markNotificationsRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: '#/components/schemas/Uuid' }
+            example: { ids: [3f1c9a1e-8b8f-4d0a-9d38-5b8c2f1e7a10] }
+      responses:
+        '200':
+          description: Done; how many are still unread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [unread]
+                    properties:
+                      unread: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/export:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Export]
+      summary: Download the synthesis (Word) or the references (BibTeX, RIS)
+      description: |
+        Built on request, never stored. `docx` is the latest synthesis (or `synthesis_id`): themes,
+        numbered findings with an in-text citation and the exact quote, AI interpretations in shaded
+        boxes naming the findings they rest on, then the reference list in `style`. `bibtex` and `ris`
+        list every ready or abstract-only source. Web pages include their URL and accessed date.
+      operationId: exportProject
+      parameters:
+        - name: format
+          in: query
+          required: true
+          schema: { type: string, enum: [docx, bibtex, ris] }
+        - name: style
+          in: query
+          description: Citation style of the Word document's citations and references.
+          schema: { type: string, enum: [apa7, mla9, harvard], default: apa7 }
+        - name: synthesis_id
+          in: query
+          description: A synthesis version (Word only). Default the latest.
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: The file, as an attachment (`Content-Disposition` names it).
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+            application/x-bibtex:
+              schema: { type: string }
+            application/x-research-info-systems:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`NO_SOURCES` (nothing ready to export) or `SYNTHESIS_REQUIRED` (Word needs a synthesis)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/citations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Research]
+      summary: The citation graph of the project's sources (F13)
+      description: |
+        Starts `citation_analysis` when sources changed since the last run (`job`); the graph is
+        the last finished one meanwhile. Nodes are sources; an edge means `source` cites `target`.
+      operationId: getCitationGraph
+      responses:
+        '200':
+          description: The graph.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CitationGraph' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    get:
+      tags: [Jobs]
+      summary: Job status and progress (poll every 3 seconds while running)
+      description: Each call may check the AI service (at most once every 3 seconds per job) and save a finished result.
+      operationId: getJob
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /ai/warmup:
+    get:
+      tags: [Jobs]
+      summary: Wake the AI service (call when a project opens)
+      description: The free AI host sleeps after 15 idle minutes and takes about a minute to wake. `ready` is false while it starts; call again after a few seconds.
+      operationId: warmUpAi
+      responses:
+        '200':
+          description: Whether the AI service answered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ready]
+                    properties:
+                      ready: { type: boolean }
+              example: { data: { ready: true } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/overview:
+    get:
+      tags: [Me]
+      summary: Numbers and charts for the Overview page
+      description: |
+        Counts across every project the user owns or is a member of. `sources_per_day` covers the last
+        30 days (oldest first, every day present, zeros included), in UTC.
+      operationId: getMyOverview
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Overview' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/usage:
+    get:
+      tags: [Me]
+      summary: My quota meters (spec 6.6, F20)
+      description: Daily counters reset at midnight UTC (`resets_at`).
+      operationId: getMyUsage
+      responses:
+        '200':
+          description: Usage against each limit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Usage' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Users, with search, filters and sort (admin)
+      description: Admins see `user` accounts only; super admins see everyone.
+      operationId: adminListUsers
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: q
+          in: query
+          description: Matches the name or email.
+          schema: { type: string, maxLength: 100 }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/UserStatus' } }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/UserRole' } }
+        - name: sort
+          in: query
+          description: By sign-up date.
+          schema: { type: string, enum: [newest, oldest], default: newest }
+      responses:
+        '200':
+          description: A page of users.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Admin]
+      summary: One user's profile, usage and activity (admin)
+      operationId: adminGetUser
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUserDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/users/{userId}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [suspend, reactivate, delete, reset-quota, resend-verification] }
+    post:
+      tags: [Admin]
+      summary: Act on a user, with a reason (admin)
+      description: |
+        Every action needs a reason and writes an audit row (spec 5.4, 11.5).
+        - `suspend`: signs the user out everywhere and emails them the reason. Only `active` or `pending_verification` accounts.
+        - `reactivate`: a `suspended` account becomes `active` (or `pending_verification` if the email was never verified), and is emailed.
+        - `delete`: soft delete (the account disappears at once; data is purged after 30 days).
+        - `reset-quota`: clears today's daily counters (AI requests, chat, links, OCR pages). Storage isn't a counter and stays.
+        - `resend-verification`: only `pending_verification` accounts.
+        Admins may act on `user` accounts only, nobody on themselves, and the last super admin is protected: those get `403`.
+        An action that doesn't fit the account's status gets `409 INVALID_STATE`.
+      operationId: adminActOnUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 500 }
+            example: { reason: Repeated uploads of copyrighted books. }
+      responses:
+        '200':
+          description: Done; the user as they are now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUserDetail' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`INVALID_STATE`: e.g. reactivating an account that isn't suspended."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Usage dashboard (admin)
+      description: Sign-ups per day, sources processed by type, AI calls per provider and the job failure rate, over the last `days` days (UTC).
+      operationId: adminStats
+      parameters:
+        - { name: days, in: query, schema: { type: integer, enum: [7, 30, 90], default: 30 } }
+      responses:
+        '200':
+          description: The figures.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AdminStats' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: The audit log, newest first (admin)
+      description: Super admins see every entry; admins see only their own actions.
+      operationId: adminAuditLogs
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { $ref: '#/components/parameters/AuditActor' }
+        - { $ref: '#/components/parameters/AuditAction' }
+        - { $ref: '#/components/parameters/AuditTarget' }
+        - { $ref: '#/components/parameters/AuditFrom' }
+        - { $ref: '#/components/parameters/AuditTo' }
+      responses:
+        '200':
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AuditLogEntry' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/audit-logs/export:
+    get:
+      tags: [Admin]
+      summary: The same entries as CSV (admin)
+      description: Same filters and visibility as the list, at most 10,000 rows, newest first.
+      operationId: adminExportAuditLogs
+      parameters:
+        - { $ref: '#/components/parameters/AuditActor' }
+        - { $ref: '#/components/parameters/AuditAction' }
+        - { $ref: '#/components/parameters/AuditTarget' }
+        - { $ref: '#/components/parameters/AuditFrom' }
+        - { $ref: '#/components/parameters/AuditTo' }
+      responses:
+        '200':
+          description: "`audit-log.csv`: created_at, action, actor_email, actor_role, target_type, target_id, reason, ip, meta."
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
 components:
   securitySchemes:
@@ -448,6 +1889,51 @@ components:
       name: __Secure-rt
 
   parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    AuditActor:
+      name: actor
+      in: query
+      description: The actor's email, or part of it.
+      schema: { type: string, maxLength: 254 }
+    AuditAction:
+      name: action
+      in: query
+      description: An action name, or a prefix such as `admin.user.`.
+      schema: { type: string, maxLength: 64 }
+    AuditTarget:
+      name: target
+      in: query
+      description: The target's id (a uuid or setting key).
+      schema: { type: string, maxLength: 100 }
+    AuditFrom:
+      name: from
+      in: query
+      description: First day included (UTC).
+      schema: { type: string, format: date }
+    AuditTo:
+      name: to
+      in: query
+      description: Last day included (UTC).
+      schema: { type: string, format: date }
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    SourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
     XRequestedWith:
       name: X-Requested-With
       in: header
@@ -669,7 +2155,720 @@ components:
         citation_style: { type: string, enum: [apa7, mla9, harvard] }
         notification_prefs: { $ref: '#/components/schemas/NotificationPrefs' }
 
+    ProjectRole:
+      type: string
+      enum: [owner, editor, viewer]
+      description: The signed-in user's role in the project. Viewers read only.
+
+    ProjectInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        research_question: { type: [string, 'null'], maxLength: 2000 }
+        disciplines: { $ref: '#/components/schemas/Disciplines' }
+        language: { $ref: '#/components/schemas/Locale' }
+
+    Disciplines:
+      type: array
+      description: "Up to 5 discipline names, in order. Stored once each (normalised); duplicates are ignored case-insensitively."
+      maxItems: 5
+      items: { type: string, minLength: 1, maxLength: 80 }
+
+    ProjectUpdate:
+      type: object
+      description: Every field is optional; send only what changes. A status-only body archives or restores.
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        research_question: { type: [string, 'null'], maxLength: 2000 }
+        disciplines: { $ref: '#/components/schemas/Disciplines' }
+        language: { $ref: '#/components/schemas/Locale' }
+        status: { type: string, enum: [active, archived], description: Owner only. }
+
+    Project:
+      type: object
+      required: [id, title, research_question, disciplines, language, status, role, source_count, ready_count, processing_count, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        research_question: { type: [string, 'null'] }
+        disciplines: { type: array, items: { type: string } }
+        language: { $ref: '#/components/schemas/Locale' }
+        status: { type: string, enum: [active, archived] }
+        role: { $ref: '#/components/schemas/ProjectRole' }
+        source_count: { type: integer, minimum: 0 }
+        ready_count: { type: integer, minimum: 0 }
+        processing_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ProjectMember:
+      type: object
+      required: [id, email, name, role, status, invited_at, expires_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        email: { type: string, format: email }
+        name: { type: [string, 'null'], description: The account's name once the invitation is accepted. }
+        role: { type: string, enum: [editor, viewer] }
+        status: { type: string, enum: [invited, accepted, expired] }
+        invited_at: { type: string, format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time, description: When an unaccepted invitation stops working. }
+
+    ProjectMembers:
+      type: object
+      required: [owner, members]
+      properties:
+        owner:
+          type: object
+          required: [name, email]
+          properties:
+            name: { type: string }
+            email: { type: string, format: email }
+        members: { type: array, items: { $ref: '#/components/schemas/ProjectMember' } }
+
+    MemberInvite:
+      type: object
+      required: [email, role]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        role: { type: string, enum: [editor, viewer] }
+
+    MemberInvited:
+      type: object
+      required: [member, invite_link]
+      properties:
+        member: { $ref: '#/components/schemas/ProjectMember' }
+        invite_link: { type: string, format: uri, description: "The emailed link, for the owner to pass on." }
+
+    UserRole:
+      type: string
+      enum: [user, admin, super_admin]
+
+    UserStatus:
+      type: string
+      enum: [pending_verification, active, invited, suspended, deleted]
+
+    AdminUser:
+      type: object
+      required: [id, first_name, last_name, other_names, email, role, status, email_verified, project_count, source_count, created_at, last_login_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        first_name: { type: string }
+        last_name: { type: string }
+        other_names: { type: [string, 'null'] }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/UserRole' }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        email_verified: { type: boolean }
+        project_count: { type: integer, minimum: 0 }
+        source_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        last_login_at: { type: [string, 'null'], format: date-time }
+
+    AdminUserDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminUser'
+        - type: object
+          required: [phone, institution, discipline, usage, activity]
+          properties:
+            phone: { type: [string, 'null'] }
+            institution: { type: [string, 'null'] }
+            discipline: { type: [string, 'null'] }
+            usage:
+              type: object
+              required: [ai_calls_today, ai_calls_this_month, storage_bytes]
+              properties:
+                ai_calls_today: { type: integer, minimum: 0, description: "Counts toward today's limit of 40." }
+                ai_calls_this_month: { type: integer, minimum: 0 }
+                storage_bytes: { type: integer, minimum: 0, description: Of 200 MB. }
+            activity:
+              type: array
+              maxItems: 50
+              description: Newest first.
+              items: { $ref: '#/components/schemas/AdminUserActivity' }
+
+    AdminUserActivity:
+      type: object
+      required: [id, type, actor_role, created_at, reason]
+      properties:
+        id: { type: string }
+        type:
+          type: string
+          enum: [account_created, email_verified, signed_in, suspended, reactivated, user_deleted, quota_reset, verification_resent]
+        actor_role:
+          description: Who did it; the user themselves for sign-ins and sign-up.
+          $ref: '#/components/schemas/UserRole'
+        created_at: { type: string, format: date-time }
+        reason: { type: [string, 'null'] }
+
+    AdminStats:
+      type: object
+      required: [days, totals, signups_per_day, sources_by_type, ai_calls_by_provider, jobs]
+      properties:
+        days: { type: integer }
+        totals:
+          type: object
+          required: [users, new_users, projects, sources]
+          properties:
+            users: { type: integer, minimum: 0, description: Accounts that aren't deleted. }
+            new_users: { type: integer, minimum: 0, description: Signed up in the period. }
+            projects: { type: integer, minimum: 0 }
+            sources: { type: integer, minimum: 0 }
+        signups_per_day:
+          type: array
+          description: Every day of the period, oldest first, zeros included.
+          items:
+            type: object
+            required: [day, count]
+            properties:
+              day: { type: string, format: date }
+              count: { type: integer, minimum: 0 }
+        sources_by_type:
+          type: array
+          description: Sources that finished processing in the period.
+          items:
+            type: object
+            required: [type, ready, failed]
+            properties:
+              type: { $ref: '#/components/schemas/SourceType' }
+              ready: { type: integer, minimum: 0 }
+              failed: { type: integer, minimum: 0 }
+        ai_calls_by_provider:
+          type: array
+          items:
+            type: object
+            required: [provider, ok, fallback, failed]
+            properties:
+              provider: { type: string }
+              ok: { type: integer, minimum: 0 }
+              fallback: { type: integer, minimum: 0 }
+              failed: { type: integer, minimum: 0 }
+        jobs:
+          type: object
+          required: [total, failed, failure_rate]
+          properties:
+            total: { type: integer, minimum: 0, description: AI jobs that finished in the period. }
+            failed: { type: integer, minimum: 0 }
+            failure_rate: { type: number, minimum: 0, maximum: 1 }
+
+    AuditLogEntry:
+      type: object
+      required: [id, action, actor, target_type, target_id, reason, meta, ip, created_at]
+      properties:
+        id: { type: integer }
+        action: { type: string, example: admin.user.suspended }
+        actor:
+          oneOf:
+            - type: object
+              required: [id, name, email, role]
+              properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+                email: { type: string }
+                role: { $ref: '#/components/schemas/UserRole' }
+            - type: 'null'
+        target_type: { type: [string, 'null'] }
+        target_id: { type: [string, 'null'] }
+        reason: { type: [string, 'null'] }
+        meta: { type: [object, 'null'] }
+        ip: { type: [string, 'null'], description: Kept 90 days. }
+        created_at: { type: string, format: date-time }
+
+    Notification:
+      type: object
+      required: [id, type, data, read, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        type:
+          type: string
+          enum: [sources_ready, synthesis_ready, project_invite, member_joined]
+          description: |
+            - `sources_ready`: every source added together has finished (one notification per batch, spec 15.2).
+            - `synthesis_ready`: a synthesis version was generated.
+            - `project_invite`: someone invited me to a project; `data.link` accepts it.
+            - `member_joined`: someone accepted my invitation.
+        data: { $ref: '#/components/schemas/NotificationData' }
+        read: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    NotificationData:
+      type: object
+      description: What the text needs. Which fields are set depends on `type`.
+      required: [project_title]
+      properties:
+        project_id:
+          description: Set for every type but `project_invite` (not a member yet).
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        project_title: { type: string }
+        ready: { type: integer, minimum: 0, description: "`sources_ready`: sources that are ready to use." }
+        failed: { type: integer, minimum: 0, description: "`sources_ready`: sources that could not be read." }
+        sources:
+          type: array
+          maxItems: 20
+          description: "`sources_ready`: the batch, at most 20."
+          items:
+            type: object
+            required: [id, title, status]
+            properties:
+              id: { $ref: '#/components/schemas/Uuid' }
+              title: { type: [string, 'null'] }
+              status: { $ref: '#/components/schemas/SourceStatus' }
+        synthesis_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1, description: "`synthesis_ready`." }
+        inviter_name: { type: string, description: "`project_invite`." }
+        member_name: { type: string, description: "`member_joined`." }
+        role: { type: string, enum: [editor, viewer], description: "`project_invite` and `member_joined`." }
+        link: { type: string, format: uri, description: "`project_invite`: the accept link." }
+
+    SourceType:
+      type: string
+      enum: [pdf, images, url, text, discovered]
+
+    SourceStatus:
+      type: string
+      enum: [uploaded, processing, ready, failed, unreadable, abstract_only]
+
+    WorkType:
+      type: string
+      enum: [journal_article, book, chapter, report, web_page, thesis, other]
+
+    Author:
+      type: object
+      required: [given, family]
+      properties:
+        given: { type: string, maxLength: 120 }
+        family: { type: string, maxLength: 120 }
+
+    Source:
+      type: object
+      required: [id, project_id, source_type, work_type, title, authors, year, status, error_code, error_message, job, created_at, updated_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        project_id: { $ref: '#/components/schemas/Uuid' }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        title: { type: [string, 'null'], description: "A PDF starts with its file name; extraction replaces it with the real title when it finds one." }
+        authors: { type: array, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'] }
+        venue: { type: [string, 'null'] }
+        publisher: { type: [string, 'null'] }
+        page_range: { type: [string, 'null'] }
+        doi: { type: [string, 'null'] }
+        url: { type: [string, 'null'] }
+        accessed_at: { type: [string, 'null'], format: date-time }
+        abstract: { type: [string, 'null'] }
+        language: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0 }
+        is_peer_reviewed: { type: [boolean, 'null'] }
+        ocr_used: { type: boolean }
+        ocr_confidence: { type: [number, 'null'] }
+        page_count: { type: [integer, 'null'] }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        error_code:
+          type: [string, 'null']
+          description: Why a source is `unreadable` or `failed`, e.g. `invalid_pdf`, `encrypted_pdf`, `ocr_unreadable`, `timed_out`.
+        error_message: { type: [string, 'null'], description: Translated explanation of `error_code`. }
+        job:
+          description: The latest processing job, while there is one to watch.
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SourceMetadataInput:
+      type: object
+      description: Send only the fields to change. `null` clears a field.
+      properties:
+        title: { type: string, minLength: 1, maxLength: 500 }
+        authors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'], minimum: 1000, maximum: 2100 }
+        venue: { type: [string, 'null'], maxLength: 300 }
+        publisher: { type: [string, 'null'], maxLength: 300 }
+        page_range: { type: [string, 'null'], maxLength: 100 }
+        doi: { type: [string, 'null'], maxLength: 255 }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+
+    SourceFile:
+      type: object
+      required: [ordinal, kind, mime, bytes, url, expires_at]
+      properties:
+        ordinal: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [pdf, image, web_snapshot] }
+        mime: { type: [string, 'null'] }
+        bytes: { type: integer, minimum: 0 }
+        url: { type: string, format: uri, description: Signed download link. }
+        expires_at: { type: string, format: date-time }
+
+    Job:
+      type: object
+      required: [id, type, status, progress, error_code, source_id, created_at, finished_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        type: { type: string, examples: [extract_source, cluster_project, synthesize] }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+        error_code: { type: [string, 'null'], examples: [timed_out, provider_unavailable, ai_unavailable] }
+        source_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+
+    Overview:
+      type: object
+      required: [projects, sources, ready_sources, findings, syntheses, sources_by_type, sources_per_day]
+      properties:
+        projects: { type: integer, minimum: 0, description: Active projects. }
+        sources: { type: integer, minimum: 0 }
+        ready_sources: { type: integer, minimum: 0 }
+        findings: { type: integer, minimum: 0, description: Verified quote-backed findings. }
+        syntheses: { type: integer, minimum: 0, description: Synthesis versions generated. }
+        sources_by_type:
+          type: array
+          description: One entry per kind that has sources, largest first.
+          items:
+            type: object
+            required: [kind, count]
+            properties:
+              kind: { type: string, enum: [journal_article, book, chapter, report, web_page, thesis, other, text, abstract_only] }
+              count: { type: integer, minimum: 1 }
+        sources_per_day:
+          type: array
+          minItems: 30
+          maxItems: 30
+          items:
+            type: object
+            required: [day, count]
+            properties:
+              day: { type: string, format: date }
+              count: { type: integer, minimum: 0 }
+      example:
+        projects: 4
+        sources: 35
+        ready_sources: 31
+        findings: 214
+        syntheses: 6
+        sources_by_type: [{ kind: journal_article, count: 22 }, { kind: report, count: 6 }, { kind: web_page, count: 4 }]
+        sources_per_day: [{ day: '2026-11-05', count: 0 }]
+
+    UsageMeter:
+      type: object
+      required: [used, limit]
+      properties:
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 0 }
+
+    Usage:
+      type: object
+      required: [ai_requests, links_added, ocr_fallback_pages, sources, storage_bytes, resets_at]
+      properties:
+        ai_requests: { $ref: '#/components/schemas/UsageMeter' }
+        links_added: { $ref: '#/components/schemas/UsageMeter' }
+        ocr_fallback_pages: { $ref: '#/components/schemas/UsageMeter' }
+        sources: { $ref: '#/components/schemas/UsageMeter' }
+        storage_bytes: { $ref: '#/components/schemas/UsageMeter' }
+        resets_at: { type: string, format: date-time, description: When the daily meters reset (midnight UTC). }
+      example:
+        ai_requests: { used: 3, limit: 40 }
+        links_added: { used: 0, limit: 30 }
+        ocr_fallback_pages: { used: 0, limit: 10 }
+        sources: { used: 12, limit: 100 }
+        storage_bytes: { used: 18350080, limit: 209715200 }
+        resets_at: '2026-12-04T00:00:00+00:00'
+
+    JobResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [job]
+          properties:
+            job: { $ref: '#/components/schemas/Job' }
+
+    SourceRef:
+      type: object
+      description: Enough about a source to show its chip and type badge.
+      required: [id, title, source_type, work_type, status, year, first_author]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: [string, 'null'] }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        year: { type: [integer, 'null'] }
+        first_author: { type: [string, 'null'], description: "Family name of the first author, e.g. `Mensah`." }
+        author_count: { type: integer, minimum: 0 }
+
+    TextRange:
+      type: array
+      description: "[start, end) character offsets into the text."
+      minItems: 2
+      maxItems: 2
+      items: { type: integer, minimum: 0 }
+
+    SearchResult:
+      type: object
+      required: [source, page, section_kind, text, highlights, score]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        page: { type: [integer, 'null'], description: "Page, or image number for photographed sources." }
+        section_kind: { type: [string, 'null'], examples: [methods, results] }
+        text: { type: string, description: "The passage: plain text, at most about 600 characters around the match." }
+        highlights: { type: array, items: { $ref: '#/components/schemas/TextRange' } }
+        score: { type: number, minimum: 0, maximum: 1, description: Relevance; 1 is the best result. }
+
+    Finding:
+      type: object
+      description: A statement taken from a source, with its verbatim quote (spec 2, the evidence rule).
+      required: [text, quote, page, section_kind, needs_review, source]
+      properties:
+        text: { type: string }
+        quote: { type: string, description: Verbatim from the source's stored text. }
+        page: { type: [integer, 'null'] }
+        section_kind: { type: [string, 'null'] }
+        needs_review: { type: boolean, description: "The source text changed after this was written (OCR correction): show \"Source text changed: review\"." }
+        source: { $ref: '#/components/schemas/SourceRef' }
+
+    ThemeSource:
+      type: object
+      required: [source, score]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        score: { type: number, minimum: 0, maximum: 1, description: How typical of the theme (1 = most). }
+
+    Theme:
+      type: object
+      required: [id, name, description, user_renamed, sources, quotes]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        user_renamed: { type: boolean }
+        sources: { type: array, items: { $ref: '#/components/schemas/ThemeSource' }, description: Most typical first. }
+        quotes:
+          type: array
+          maxItems: 2
+          description: Representative quotes from the theme's most typical sources.
+          items: { $ref: '#/components/schemas/Finding' }
+
+    ThemeRun:
+      type: object
+      required: [run_no, generated_at, themes, unclustered, job]
+      properties:
+        run_no: { type: integer, minimum: 0, description: 0 before the first run. }
+        generated_at: { type: [string, 'null'], format: date-time }
+        themes: { type: array, items: { $ref: '#/components/schemas/Theme' } }
+        unclustered: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+
+    MethodCell:
+      type: object
+      required: [value, quote, page]
+      properties:
+        value: { type: string }
+        quote: { type: [string, 'null'], description: The verbatim evidence (null when entered by hand). }
+        page: { type: [integer, 'null'] }
+
+    MethodRow:
+      type: object
+      required: [source, status, design, sample_size, countries, period, data_collection, analysis, population, key_finding]
+      properties:
+        source: { $ref: '#/components/schemas/SourceRef' }
+        status:
+          type: string
+          enum: [ok, not_found, failed, pending]
+          description: "`not_found`: the source describes no method (common for web pages). `failed`/`pending`: being extracted again."
+        design: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        sample_size: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        countries: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }], description: "`value` lists ISO codes, e.g. `GH, NG`." }
+        period: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }], description: "`value` like `2021–2022`." }
+        data_collection: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        analysis: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        population: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+        key_finding: { oneOf: [{ $ref: '#/components/schemas/MethodCell' }, { type: 'null' }] }
+
+    SynthesisSummary:
+      type: object
+      required: [id, version, language, created_at, dropped_count, is_public]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1 }
+        language: { $ref: '#/components/schemas/Locale' }
+        created_at: { type: string, format: date-time }
+        dropped_count: { type: integer, minimum: 0 }
+        is_public: { type: boolean }
+
+    SynthesisItem:
+      type: object
+      required: [key, kind, theme_id, text]
+      properties:
+        key: { type: integer, minimum: 0, description: Position in the synthesis; used by PATCH. }
+        kind: { type: string, enum: [heading, finding, interpretation, user_text] }
+        theme_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        text: { type: string }
+        finding:
+          description: Only for `finding` items.
+          oneOf:
+            - $ref: '#/components/schemas/Finding'
+            - type: 'null'
+        supported_by:
+          type: array
+          description: Only for `interpretation` items, at least 1. The `key`s of the finding items it rests on.
+          items: { type: integer, minimum: 0 }
+
+    Synthesis:
+      allOf:
+        - $ref: '#/components/schemas/SynthesisSummary'
+        - type: object
+          required: [public_url, items]
+          properties:
+            public_url: { type: [string, 'null'], format: uri, description: "The public page while this version is published (F19), else null." }
+            items: { type: array, items: { $ref: '#/components/schemas/SynthesisItem' } }
+
+    SynthesisOperation:
+      oneOf:
+        - type: object
+          required: [op, key, text]
+          properties:
+            op: { const: edit }
+            key: { type: integer, minimum: 0 }
+            text: { type: string, minLength: 1, maxLength: 5000 }
+        - type: object
+          required: [op, after_key, text]
+          properties:
+            op: { const: add_note }
+            after_key: { type: [integer, 'null'], minimum: 0 }
+            text: { type: string, minLength: 1, maxLength: 5000 }
+        - type: object
+          required: [op, key]
+          properties:
+            op: { const: remove }
+            key: { type: integer, minimum: 0 }
+
+    AddLinkSource:
+      type: object
+      required: [type, url]
+      properties:
+        type: { const: url }
+        url: { type: string, maxLength: 2048, description: "An http(s) link, a DOI (`doi:10.x/y` or `https://doi.org/...`) or an arXiv link." }
+
+    AddTextSource:
+      type: object
+      required: [type, title, text]
+      properties:
+        type: { const: text }
+        title: { type: string, minLength: 1, maxLength: 500 }
+        text: { type: string, minLength: 1, maxLength: 50000 }
+        authors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Author' } }
+        year: { type: [integer, 'null'], minimum: 1000, maximum: 2100 }
+        publisher: { type: [string, 'null'], maxLength: 300 }
+        url: { type: [string, 'null'], maxLength: 2048 }
+
+    Work:
+      type: object
+      description: A paper from OpenAlex or Semantic Scholar (never invented).
+      required: [openalex_id, doi, title, authors, year, venue, cited_by_count, open_access, abstract, relevance, in_project]
+      properties:
+        openalex_id: { type: [string, 'null'], example: W4391234567 }
+        doi: { type: [string, 'null'] }
+        title: { type: string }
+        authors: { type: array, items: { type: string }, description: "Display names, at most 10." }
+        year: { type: [integer, 'null'] }
+        venue: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0 }
+        open_access: { type: boolean, description: A free full text (PDF) is available. }
+        abstract: { type: [string, 'null'] }
+        relevance: { type: [number, 'null'], minimum: 0, maximum: 1, description: "Similarity to the project's research question (with `project_id`)." }
+        in_project: { type: boolean }
+        url: { type: [string, 'null'], format: uri, description: The landing page. }
+
+    QuerySuggestions:
+      type: object
+      required: [queries, generated_at, job]
+      properties:
+        queries: { type: array, maxItems: 8, items: { type: string } }
+        generated_at: { type: [string, 'null'], format: date-time }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+
+    CitationNode:
+      type: object
+      required: [id, title, year, source_type, work_type, status, theme_id, theme_name, cited_by_count, in_degree, betweenness]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: [string, 'null'] }
+        year: { type: [integer, 'null'] }
+        source_type: { $ref: '#/components/schemas/SourceType' }
+        work_type: { $ref: '#/components/schemas/WorkType' }
+        status: { $ref: '#/components/schemas/SourceStatus' }
+        theme_id:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        theme_name: { type: [string, 'null'] }
+        cited_by_count: { type: integer, minimum: 0, description: Citations worldwide (OpenAlex). }
+        in_degree: { type: integer, minimum: 0, description: Cited by how many sources in this project. }
+        betweenness: { type: number, minimum: 0, maximum: 1, description: "How much it bridges otherwise separate groups (1 = most)." }
+
+    CitationEdge:
+      type: object
+      required: [source, target]
+      properties:
+        source: { $ref: '#/components/schemas/Uuid' }
+        target: { $ref: '#/components/schemas/Uuid' }
+
+    CitationGraph:
+      type: object
+      required: [nodes, edges, generated_at, job]
+      properties:
+        nodes: { type: array, items: { $ref: '#/components/schemas/CitationNode' } }
+        edges: { type: array, items: { $ref: '#/components/schemas/CitationEdge' } }
+        generated_at: { type: [string, 'null'], format: date-time }
+        job:
+          oneOf:
+            - $ref: '#/components/schemas/Job'
+            - type: 'null'
+
   responses:
+    Forbidden:
+      description: "`FORBIDDEN`: your role may not do this (e.g. an admin acting on another admin)."
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: FORBIDDEN, message: You don't have permission to do that., request_id: 48c11ea2bec4c37ed3fc05e8 } }
+    NotFound:
+      description: Not found, or not yours (the API never says which).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: NOT_FOUND, message: "We couldn't find what you were looking for.", request_id: 48c11ea2bec4c37ed3fc05e8 } }
+    PayloadTooLarge:
+      description: The file is over its size limit.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: PAYLOAD_TOO_LARGE, message: The file is too large., request_id: 48c11ea2bec4c37ed3fc05e8 } }
+    QuotaExceeded:
+      description: "`QUOTA_EXCEEDED` (a spec 6.6 limit) or `RATE_LIMITED`."
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconds to wait. }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: QUOTA_EXCEEDED, message: "This project already has 30 sources, the most allowed.", request_id: 48c11ea2bec4c37ed3fc05e8 } }
     BadRequest:
       description: Malformed request.
       content:

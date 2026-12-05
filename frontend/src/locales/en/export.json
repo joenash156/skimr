@@ -1,0 +1,26 @@
+{
+  "title": "Export",
+  "description": "Download your synthesis as a Word document, or your references for a reference manager.",
+  "downloaded": "Downloaded {{name}}.",
+  "style": {
+    "label": "Citation style",
+    "apa7": "APA 7th edition",
+    "mla9": "MLA 9th edition",
+    "harvard": "Harvard"
+  },
+  "word": {
+    "title": "Word report",
+    "description": "Your latest synthesis: themes, numbered findings with their quotes and citations, AI interpretations in shaded boxes, and a reference list.",
+    "latest": "Synthesis version {{version}}, written {{date}}.",
+    "none": "There is no synthesis yet.",
+    "go_synthesis": "Write one",
+    "download": "Download .docx"
+  },
+  "references": {
+    "title": "References",
+    "description": "Every ready source, for Zotero, Mendeley, EndNote or LaTeX. Web pages keep their link and the date you added them.",
+    "none": "Add a source first.",
+    "bibtex": "BibTeX (.bib)",
+    "ris": "RIS (.ris)"
+  }
+}

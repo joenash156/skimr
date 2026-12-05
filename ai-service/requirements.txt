@@ -1,0 +1,25 @@
+# Runtime packages, pinned with == (master spec section 8).
+# Dev tools live in requirements-dev.txt.
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+httpx==0.28.1
+pymupdf==2.2
+fastembed==0.9.1
+numpy==2.4.6
+google-genai==3.6.1
+openai==3.60.0
+# httpx2 is the next major version of httpx. google-genai and openai run on it, and the
+# LLM providers import it directly to handle its errors, so it is pinned here too.
+httpx2==2.16.2
+# FastAPI 0.165 needs opentelemetry-api but does not cap it. 1.46 changed get_logger(), so
+# every request fails with a TypeError. Keep this pin until FastAPI supports 1.46.
+opentelemetry-api==1.45.2
+# B4: web pages (trafilatura), reference title matching (rapidfuzz), citation graph (networkx).
+trafilatura==2.4.0
+rapidfuzz==3.14.7
+networkx==3.6.1
+# B5: OCR (pytesseract drives the Tesseract program installed in the Docker image) and
+# image clean-up (Pillow; fastembed already needs it).
+pytesseract==0.3.13
+pillow==13.0.0

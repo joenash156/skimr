@@ -13,7 +13,7 @@ You are a senior frontend engineer building the dashboard of **Skimr**, a resear
 1. Follow the spec exactly. If this brief and the spec disagree, **the spec wins**. Tell me about the conflict.
 2. Use **only** the libraries in spec section 8. Ask before adding anything.
 3. Edit files **only inside `frontend/`** (except `src/features/admin/`, which is P5's) and `shared/design-tokens.css`.
-4. **API types come from `openapi-typescript`** (`npm run api:types`). Never hand-write API types. If an endpoint is missing, work against the mock (`npm run mock`) and tell me what to ask P1 or P2 for.
+4. **API types come from `openapi-typescript`** (`pnpm api:types`). Never hand-write API types. If an endpoint is missing, work against the mock (`pnpm mock`) and tell me what to ask P1 or P2 for.
 5. **Tokens:**
     - the access token lives in memory only (`lib/auth/tokenStore.ts`); never in localStorage, sessionStorage or URLs
     - call `POST /api/v1/auth/refresh` on load, with `withCredentials` and `X-Requested-With: skimr`
@@ -90,19 +90,47 @@ frontend/src/
     <script nonce="__CSP_NONCE__">/* read localStorage.theme, set class="dark" */</script>
     ```
 
-    This is the **only** inline script allowed. Everything else goes in bundled modules. Vite's dev server (port 5173) doesn't send the CSP, so test this against the build served by PHP: `npm run build`, then http://localhost:8080/app/.
-- **CI runs these scripts as soon as `frontend/package.json` exists** (Node 20, inside `frontend/`): `npm ci`, `npm run lint`, `npm run typecheck`, `npm run i18n:check`, `npm test -- --run`, `npm run build`, `npm audit --audit-level=high`. **Define every one of these scripts** and commit `package-lock.json`.
-- **Mock API:** `npm run mock` in the **repository root** (not `frontend/`) serves `docs/api/openapi.yaml` on http://localhost:4010. The mock's paths have no `/api/v1` prefix (`http://localhost:4010/auth/login`), so point the Vite proxy at it with a rewrite while you work against mocks.
-- **The contract has every auth and `/me` endpoint already** (OpenAPI v0). Run `npm run api:types` against it. Notable details:
+    This is the **only** inline script allowed. Everything else goes in bundled modules. Vite's dev server (port 5173) doesn't send the CSP, so test this against the build served by PHP: `pnpm build`, then http://localhost:8080/app/.
+- **CI runs these scripts as soon as `frontend/package.json` exists** (Node 20, inside `frontend/`): `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm test --run`, `pnpm build`, `pnpm audit --audit-level high`. **Define every one of these scripts** and commit `pnpm-lock.yaml`.
+- **Mock API:** `pnpm mock` in the **repository root** (not `frontend/`) serves `docs/api/openapi.yaml` on http://localhost:4010. The mock's paths have no `/api/v1` prefix (`http://localhost:4010/auth/login`), so point the Vite proxy at it with a rewrite while you work against mocks.
+- **The contract has every auth and `/me` endpoint already** (OpenAPI v0). Run `pnpm api:types` against it. Notable details:
     - `GET /me` returns a `features` object (`upload_images`, `add_link`, `paste_text`, `discover`, `chat`). Use it for the "Add source" menu flags in B2.
     - An account locked after 5 failed logins returns **429** with code `ACCOUNT_LOCKED` (plus `Retry-After`); other rate limits return 429 `RATE_LIMITED`.
     - Error bodies include `request_id`. Show it in error toasts ("Reference: ...") so users can report it.
+    - A signed-in user with `status=pending_verification` gets **403 `EMAIL_NOT_VERIFIED`** from every endpoint except `GET /me` and `/auth/*`. Route them to the verify screen when you see it.
+    - **401 `UNAUTHENTICATED`** on any call means the access token expired or was revoked (logout elsewhere, suspension). Call `/auth/refresh` once; if that also fails, go to login.
+    - Turnstile widgets: pass `action` = `register`, `login` or `forgot_password` (the server checks it) and send the token as `turnstile_token`. Bot-check failure is 403 `TURNSTILE_FAILED`.
+    - **The auth endpoints are live on P1's local API** (`composer start`, http://localhost:8080). Emailed links open `/app/verify-email?token=...`, `/app/reset-password?token=...` and `/app/accept-invite?token=...`: read `token` from the query string, `POST` it to the matching endpoint, then remove it from the address bar (`history.replaceState`). Locally, emails aren't sent; they're written to `backend/var/mail.log`, where you'll find the links.
+    - Login can also answer 403 `ACCOUNT_SUSPENDED` (right password, suspended account). `/auth/refresh` answers 401 `REFRESH_REUSED` when a stolen token was replayed: show "You've been signed out for your security" on the login screen.
+    - **Google sign-in** is a plain link (`<a href="/api/v1/auth/google/redirect">`), not a fetch. Google comes back through the API, which redirects the browser to:
+        - `/app`: signed in; call `/auth/refresh` on load to get the access token, as after any reload;
+        - `/app/complete-profile`: a new Google account (refresh first, then the profile form, with phone optional);
+        - `/app/login?link=google`: a password account already uses that email. Ask for the password, then `POST /auth/google/link` with `{password}` (same CSRF headers as refresh). It returns a session like login. 401 is a wrong password, 400 `INVALID_TOKEN` means the 10-minute window passed (start Google again);
+        - `/app/login?error=google`: anything went wrong or the user cancelled. Show a generic "Google sign-in didn't work" message.
+    - **`/me` is live** (P1 B2): `GET /me` (works for unverified users too), `PATCH /me` (send only changed fields; `notification_prefs` can be just the switch that changed), `POST /me/password`, `POST /me/email`, `DELETE /me`.
+        - After a password change or account deletion, **every** session ends, this one included: clear the in-memory token and go to login.
+        - An email change completes when the user opens the link sent to the new address. It lands on your normal `/app/verify-email` page, so no extra screen is needed. Show the 202 `message` meanwhile.
+        - Google-only users (`has_password: false`) have no current password: for "change password" or "delete account", point them to "forgot password" to set one first.
+        - 5 wrong current passwords in 15 minutes give 429 `RATE_LIMITED`.
+    - Send `credentials: 'include'` on `/auth/refresh`, `/auth/logout` and `/auth/google/link` so the browser sends the cookie, plus `X-Requested-With: skimr`. In development, proxy `/api` through Vite to `http://localhost:8080` so the app and API share one origin, and set `APP_URL=http://localhost:5173` in your `.env` while you do: the CSRF check compares `Origin` with `APP_URL`.
     - `/auth/refresh` and `/auth/logout` need the header `X-Requested-With: skimr`.
 - **Packages P5 needs from you:** P5's admin screens use `recharts` from your `package.json`. Add it in B0 so P5 never has to edit your `package.json`.
 - **`shared/design-tokens.css` early:** P5's public site builds its CSS from the same file in B0. Open it as its **own small PR first**, so P5 isn't blocked.
 - **Integration branch is `dev`.** Branch from it; open PRs into it.
 
 ---
+
+
+### Auth modal, theme switch and language menu (P1 polish, November 2026)
+
+Spec 5.2 now says auth is **one modal**. P1 reworked your B1 screens to match; please build on this rather than going back to full pages:
+
+- **Views, not pages:** `src/features/auth/views/` has `LoginView`, `RegisterView` and `ForgotPasswordView` (your form logic, unchanged). They talk to the outside world only through `useAuthFlow()` (`features/auth/flow/authFlow.ts`): `go(view)`, `href(view)`, `done(me)`, `params`, `close()`. Links between views use `ViewLink`, not router links. Don't call `useNavigate` inside a view: the views also run on the public site, where there is no router.
+- **The shell:** `features/auth/modal/AuthModal.tsx` (Radix Dialog: blurred backdrop, Log in | Sign up switch, close button). After a success, call `useAuthModal().showDone({ title })` to change the header ("Check your email"). On `lg` screens it is a split screen: the form on the left, `AuthShowcase.tsx` on the right (logo, pitch, sample synthesis, photo in `assets/auth/`). The modal has a fixed height: the welcome heading (`font-script`, Playwrite CU), the switch and the footer stay put, and only the view scrolls, so keep views free of their own fixed heights.
+- **Two hosts:** `pages/AuthScreen.tsx` serves `/app/login`, `/app/register` and `/app/forgot-password` (URL-driven, closing goes to the public site). `src/island/` is a second Vite entry, `assets/auth-island.js` (under 1 kB). PHP adds it to every public page, and it loads the modal when someone hovers over or clicks a link with `data-auth="login|register"`.
+- **Shared CSS:** the token mapping and motion now live in `src/styles/theme.css` and `src/styles/motion.css`, used by both `index.css` and `island/island.css` (no preflight on the public site).
+- **Theme switch and language menu** now match the public site exactly: a pill radio group with animated sun/moon/monitor icons (`components/icons/ThemeIcons.tsx`), and a Radix radio menu with flags (`components/icons/Flag.tsx`). `LanguageSwitcher variant="list"` is the phone version.
+- **Full page loads** go through `goTo()` in `lib/browser.ts`, so tests can mock it.
 
 ## B0 — Foundations (week 1)
 
@@ -118,8 +146,8 @@ frontend/src/
 4. **Tooling and scripts** (CI needs `lint`, `typecheck`, `i18n:check`, `test` and `build`; see 3a):
     - ESLint with `react/no-danger` and `@typescript-eslint/no-explicit-any` as errors
     - Prettier, Vitest
-    - `npm run api:types` = `openapi-typescript ../docs/api/openapi.yaml -o src/lib/api/schema.ts`
-    - `npm run i18n:check` fails when a key exists in `en` but is missing from `fr` or `es`
+    - `pnpm api:types` = `openapi-typescript ../docs/api/openapi.yaml -o src/lib/api/schema.ts`
+    - `pnpm i18n:check` fails when a key exists in `en` but is missing from `fr` or `es`
 5. **`lib/api/client.ts`:**
     - axios with base `/api/v1`, `withCredentials`, and the `X-Requested-With` header
     - a request interceptor adds `Authorization: Bearer`
@@ -130,8 +158,8 @@ frontend/src/
 
 **Acceptance:**
 
-- [ ] `npm run dev` shows a stub shell in light and dark mode.
-- [ ] `npm run build` outputs to `backend/public/app`.
+- [ ] `pnpm dev` shows a stub shell in light and dark mode.
+- [ ] `pnpm build` outputs to `backend/public/app`.
 - [ ] A Vitest test proves that 3 simultaneous 401s trigger exactly **one** refresh call.
 
 ---

@@ -1,0 +1,158 @@
+{
+  "add": {
+    "button": "Ajouter une source",
+    "menu_label": "Façons d'ajouter une source",
+    "pdf": "Importer un PDF",
+    "pdf_hint": "Articles, rapports, thèses",
+    "images": "Importer des images",
+    "images_hint": "Photos ou scans de pages",
+    "link": "Ajouter un lien",
+    "link_hint": "DOI, arXiv ou page web",
+    "text": "Coller du texte",
+    "text_hint": "Notes, ou une page qui ne se charge pas",
+    "find": "Trouver des sources",
+    "find_hint": "Chercher dans des bases de recherche ouvertes"
+  },
+  "upload": {
+    "title": "Importer des PDF",
+    "description": "10 Mo maximum chacun. Skimr lit le texte, repère les sections et les références, et indexe chaque passage.",
+    "drop": "Glissez des PDF ici, ou",
+    "browse": "choisissez des fichiers",
+    "rules": "PDF uniquement · 10 Mo chacun",
+    "privacy": "Les fichiers restent privés à ce projet. N'importez pas de travaux confidentiels ou inédits : le fournisseur d'IA peut utiliser les requêtes pour améliorer son service.",
+    "queue_label": "Fichiers à importer",
+    "remove": "Retirer {{name}}",
+    "start_zero": "Importer",
+    "start_one": "Importer {{count}} fichier",
+    "start_other": "Importer {{count}} fichiers",
+    "uploading": "Import {{done}} sur {{total}}",
+    "done": "Terminé",
+    "status": {
+      "waiting": "En attente",
+      "uploading": "Import {{percent}} %",
+      "added": "Ajouté",
+      "failed": "Non ajouté"
+    },
+    "errors": {
+      "not_pdf": "Pas un PDF",
+      "too_large": "Plus de 10 Mo"
+    },
+    "added_toast_one": "{{count}} source ajoutée. Le traitement a commencé.",
+    "added_toast_other": "{{count}} sources ajoutées. Le traitement a commencé."
+  },
+  "table": {
+    "label": "Sources de ce projet",
+    "title": "Source",
+    "type": "Type",
+    "year": "Année",
+    "status": "État",
+    "actions": "Actions",
+    "untitled": "Source sans titre",
+    "authors_more": "{{first}} et {{count}} autres"
+  },
+  "type": {
+    "journal_article": "Article de revue",
+    "book": "Livre",
+    "chapter": "Chapitre de livre",
+    "report": "Rapport",
+    "web_page": "Page web",
+    "thesis": "Thèse",
+    "other": "Document",
+    "text": "Texte collé",
+    "abstract_only": "Résumé seul"
+  },
+  "status": {
+    "uploaded": "Importé",
+    "processing": "En traitement",
+    "queued": "En attente du service d'IA",
+    "ready": "Prête",
+    "failed": "Échec",
+    "unreadable": "Illisible",
+    "abstract_only": "Résumé seul",
+    "progress": "Traitement {{percent}} %"
+  },
+  "errors": {
+    "invalid_pdf": "Ce fichier n'est pas un PDF valide.",
+    "encrypted_pdf": "Ce PDF est protégé par un mot de passe. Retirez-le puis importez-le à nouveau.",
+    "file_too_large": "Le fichier est trop volumineux pour être traité.",
+    "ocr_unreadable": "Ce PDF est un scan sans couche de texte. Les PDF scannés seront bientôt pris en charge ; en attendant, importez une version au texte sélectionnable.",
+    "timed_out": "Le traitement a pris trop de temps. Réessayez.",
+    "lost": "Le service d'IA a redémarré pendant le traitement. Réessayez.",
+    "provider_unavailable": "Les fournisseurs d'IA sont surchargés. Réessayez dans quelques minutes.",
+    "default": "Un problème est survenu pendant le traitement. Réessayez.",
+    "login_required": "La page exige une connexion ou un abonnement.",
+    "js_required": "La page n'affiche son texte qu'avec JavaScript.",
+    "blocked": "Le site bloque la lecture automatique.",
+    "too_short": "La page contenait trop peu de texte exploitable.",
+    "unsafe_url": "Cette adresse n'est pas autorisée (par exemple une adresse de réseau privé).",
+    "fetch_failed": "Impossible d'atteindre cette page. Vérifiez le lien et réessayez.",
+    "empty_text": "Le texte collé est vide.",
+    "text_too_long": "Le texte collé dépasse 50 000 caractères."
+  },
+  "actions": {
+    "menu": "Actions pour {{title}}",
+    "view": "Voir l'original",
+    "edit": "Modifier la référence",
+    "retry": "Réessayer",
+    "delete": "Supprimer",
+    "chase": "Références et citations"
+  },
+  "edit": {
+    "title": "Modifier la référence",
+    "description": "Corrigez ce que l'extraction a trouvé. Ces informations servent aux citations et aux exports.",
+    "source_title": "Titre",
+    "authors": "Auteurs",
+    "authors_hint": "Un par ligne, sous la forme « Nom, Prénom ».",
+    "year": "Année",
+    "venue": "Revue ou support",
+    "publisher": "Éditeur",
+    "pages": "Pages",
+    "doi": "DOI",
+    "work_type": "Type",
+    "save": "Enregistrer",
+    "saved": "Référence enregistrée",
+    "year_invalid": "Saisissez une année entre 1000 et 2100."
+  },
+  "delete": {
+    "title": "Supprimer cette source ?",
+    "body": "« {{title}} » et son fichier sont supprimés. Les constats qui la citent disparaissent des prochaines synthèses.",
+    "confirm": "Supprimer la source",
+    "deleted": "Source supprimée"
+  },
+  "retry": {
+    "queued": "Nouveau traitement lancé"
+  },
+  "empty": {
+    "title": "Aucune source pour l'instant",
+    "body": "Importez les PDF que vous voulez analyser. Skimr lit chacun d'eux et le cite mot pour mot dans tout ce qu'il rédige.",
+    "viewer": "Le propriétaire du projet n'a pas encore ajouté de source."
+  },
+  "load_failed": "Impossible de charger les sources.",
+  "open_failed": "Impossible d'ouvrir le fichier.",
+  "link": {
+    "title": "Ajouter un lien",
+    "description": "Une page web, un rapport, un DOI ou un lien arXiv. Les liens vers un PDF sont lus comme des PDF.",
+    "label": "Lien",
+    "hint": "Par exemple https://doi.org/10.1234/abcd, doi:10.1234/abcd ou arxiv.org/abs/2401.01234",
+    "limits": "Jusqu'à 30 liens par jour. Les pages qui exigent une connexion ou JavaScript ne peuvent pas être lues ; on vous proposera d'importer ou de coller le texte.",
+    "submit": "Ajouter le lien",
+    "invalid": "Saisissez une adresse web, un DOI ou un lien arXiv.",
+    "added": "Lien ajouté. Skimr lit la page."
+  },
+  "paste": {
+    "title": "Coller du texte",
+    "description": "Des notes, une source imprimée, ou une page que Skimr n'a pas pu lire. Il est signalé « Texte collé » partout.",
+    "source_title": "Titre",
+    "text": "Texte",
+    "counter": "{{count}} / {{limit}} caractères",
+    "url": "Lien vers l'original (facultatif)",
+    "submit": "Ajouter le texte",
+    "added": "Texte ajouté. Skimr le traite."
+  },
+  "unreadable": {
+    "title": "Nous n'avons pas pu lire cette page.",
+    "body": "Importez-la en PDF, ou collez son texte.",
+    "upload": "Importer en PDF",
+    "paste": "Coller le texte"
+  }
+}

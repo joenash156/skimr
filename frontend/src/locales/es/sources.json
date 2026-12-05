@@ -1,0 +1,158 @@
+{
+  "add": {
+    "button": "Añadir fuente",
+    "menu_label": "Formas de añadir una fuente",
+    "pdf": "Subir PDF",
+    "pdf_hint": "Artículos, informes, tesis",
+    "images": "Subir imágenes",
+    "images_hint": "Fotos o escaneos de páginas",
+    "link": "Añadir un enlace",
+    "link_hint": "DOI, arXiv o página web",
+    "text": "Pegar texto",
+    "text_hint": "Notas, o una página que no carga",
+    "find": "Buscar fuentes",
+    "find_hint": "Busca en bases de investigación abiertas"
+  },
+  "upload": {
+    "title": "Subir PDF",
+    "description": "Hasta 10 MB cada uno. Skimr lee el texto, detecta las secciones y referencias e indexa cada pasaje.",
+    "drop": "Arrastra los PDF aquí, o",
+    "browse": "elige archivos",
+    "rules": "Solo PDF · 10 MB cada uno",
+    "privacy": "Los archivos son privados de este proyecto. No subas trabajos confidenciales o inéditos: el proveedor de IA puede usar las solicitudes para mejorar su servicio.",
+    "queue_label": "Archivos para subir",
+    "remove": "Quitar {{name}}",
+    "start_zero": "Subir",
+    "start_one": "Subir {{count}} archivo",
+    "start_other": "Subir {{count}} archivos",
+    "uploading": "Subiendo {{done}} de {{total}}",
+    "done": "Listo",
+    "status": {
+      "waiting": "En espera",
+      "uploading": "Subiendo {{percent}} %",
+      "added": "Añadido",
+      "failed": "No añadido"
+    },
+    "errors": {
+      "not_pdf": "No es un PDF",
+      "too_large": "Más de 10 MB"
+    },
+    "added_toast_one": "{{count}} fuente añadida. El procesamiento ha comenzado.",
+    "added_toast_other": "{{count}} fuentes añadidas. El procesamiento ha comenzado."
+  },
+  "table": {
+    "label": "Fuentes de este proyecto",
+    "title": "Fuente",
+    "type": "Tipo",
+    "year": "Año",
+    "status": "Estado",
+    "actions": "Acciones",
+    "untitled": "Fuente sin título",
+    "authors_more": "{{first}} y {{count}} más"
+  },
+  "type": {
+    "journal_article": "Artículo de revista",
+    "book": "Libro",
+    "chapter": "Capítulo de libro",
+    "report": "Informe",
+    "web_page": "Página web",
+    "thesis": "Tesis",
+    "other": "Documento",
+    "text": "Texto pegado",
+    "abstract_only": "Solo resumen"
+  },
+  "status": {
+    "uploaded": "Subido",
+    "processing": "Procesando",
+    "queued": "Esperando al servicio de IA",
+    "ready": "Lista",
+    "failed": "Error",
+    "unreadable": "No se pudo leer",
+    "abstract_only": "Solo resumen",
+    "progress": "Procesando {{percent}} %"
+  },
+  "errors": {
+    "invalid_pdf": "Este archivo no es un PDF válido.",
+    "encrypted_pdf": "Este PDF está protegido con contraseña. Quítala y vuelve a subirlo.",
+    "file_too_large": "El archivo es demasiado grande para procesarlo.",
+    "ocr_unreadable": "Este PDF es un escaneo sin capa de texto. Pronto admitiremos PDF escaneados; por ahora, sube una versión con texto seleccionable.",
+    "timed_out": "El procesamiento tardó demasiado. Inténtalo de nuevo.",
+    "lost": "El servicio de IA se reinició durante el procesamiento. Inténtalo de nuevo.",
+    "provider_unavailable": "Los proveedores de IA están saturados. Inténtalo dentro de unos minutos.",
+    "default": "Algo salió mal durante el procesamiento. Inténtalo de nuevo.",
+    "login_required": "La página requiere iniciar sesión o una suscripción.",
+    "js_required": "La página solo muestra su texto con JavaScript.",
+    "blocked": "El sitio bloquea la lectura automática.",
+    "too_short": "La página tenía muy poco texto aprovechable.",
+    "unsafe_url": "Esta dirección no está permitida (por ejemplo, una dirección de red privada).",
+    "fetch_failed": "No pudimos acceder a esta página. Revisa el enlace e inténtalo de nuevo.",
+    "empty_text": "El texto pegado está vacío.",
+    "text_too_long": "El texto pegado supera los 50.000 caracteres."
+  },
+  "actions": {
+    "menu": "Acciones de {{title}}",
+    "view": "Ver original",
+    "edit": "Editar referencia",
+    "retry": "Reintentar",
+    "delete": "Eliminar",
+    "chase": "Referencias y citado por"
+  },
+  "edit": {
+    "title": "Editar referencia",
+    "description": "Corrige lo que encontró la extracción. Estos datos se usan en las citas y exportaciones.",
+    "source_title": "Título",
+    "authors": "Autores",
+    "authors_hint": "Uno por línea, como «Apellido, Nombre».",
+    "year": "Año",
+    "venue": "Revista o medio",
+    "publisher": "Editorial",
+    "pages": "Páginas",
+    "doi": "DOI",
+    "work_type": "Tipo",
+    "save": "Guardar",
+    "saved": "Referencia guardada",
+    "year_invalid": "Introduce un año entre 1000 y 2100."
+  },
+  "delete": {
+    "title": "¿Eliminar esta fuente?",
+    "body": "Se eliminan «{{title}}» y su archivo. Los hallazgos que la citan desaparecen de las próximas síntesis.",
+    "confirm": "Eliminar fuente",
+    "deleted": "Fuente eliminada"
+  },
+  "retry": {
+    "queued": "Procesando de nuevo"
+  },
+  "empty": {
+    "title": "Todavía no hay fuentes",
+    "body": "Sube los PDF que quieres revisar. Skimr lee cada uno y lo cita palabra por palabra en todo lo que escribe.",
+    "viewer": "El propietario del proyecto aún no ha añadido fuentes."
+  },
+  "load_failed": "No pudimos cargar las fuentes.",
+  "open_failed": "No pudimos abrir el archivo.",
+  "link": {
+    "title": "Añadir un enlace",
+    "description": "Una página web, un informe, un DOI o un enlace de arXiv. Los enlaces a un PDF se leen como PDF.",
+    "label": "Enlace",
+    "hint": "Por ejemplo https://doi.org/10.1234/abcd, doi:10.1234/abcd o arxiv.org/abs/2401.01234",
+    "limits": "Hasta 30 enlaces al día. Las páginas que piden inicio de sesión o JavaScript no se pueden leer; te ofreceremos subirla o pegar el texto.",
+    "submit": "Añadir enlace",
+    "invalid": "Introduce una dirección web, un DOI o un enlace de arXiv.",
+    "added": "Enlace añadido. Skimr está leyendo la página."
+  },
+  "paste": {
+    "title": "Pegar texto",
+    "description": "Notas, una fuente impresa o una página que Skimr no pudo leer. Se marca como «Texto pegado» en todas partes.",
+    "source_title": "Título",
+    "text": "Texto",
+    "counter": "{{count}} / {{limit}} caracteres",
+    "url": "Enlace al original (opcional)",
+    "submit": "Añadir texto",
+    "added": "Texto añadido. Skimr lo está procesando."
+  },
+  "unreadable": {
+    "title": "No pudimos leer esta página.",
+    "body": "Súbela como PDF o pega su texto.",
+    "upload": "Subir como PDF",
+    "paste": "Pegar texto"
+  }
+}

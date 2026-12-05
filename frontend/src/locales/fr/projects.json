@@ -1,0 +1,119 @@
+{
+  "list": {
+    "title": "Projets",
+    "description": "Chaque projet est un espace de recherche : ses sources, ses thèmes et sa synthèse.",
+    "new": "Nouveau projet",
+    "search": "Rechercher des projets",
+    "search_placeholder": "Rechercher par titre ou question de recherche",
+    "sort": "Trier par",
+    "sort_updated": "Dernière modification",
+    "sort_created": "Plus récents",
+    "sort_title": "Titre (A–Z)",
+    "status_label": "Afficher",
+    "status_active": "Actifs",
+    "status_archived": "Archivés",
+    "view_label": "Affichage",
+    "view_cards": "Cartes",
+    "view_table": "Tableau",
+    "empty_title": "Aucun projet pour l'instant",
+    "empty_body": "Créez un projet pour votre question de recherche, puis ajoutez les articles que vous voulez analyser.",
+    "empty_archived_title": "Aucun projet archivé",
+    "empty_archived_body": "Les projets que vous archivez apparaissent ici. Vous pouvez les restaurer à tout moment.",
+    "no_results_title": "Aucun projet ne correspond à « {{query}} »",
+    "no_results_body": "Essayez une recherche plus courte, ou effacez-la pour voir tous les projets.",
+    "clear_search": "Effacer la recherche",
+    "load_failed": "Impossible de charger vos projets.",
+    "page_status": "Page {{page}} sur {{pages}}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "columns": {
+      "title": "Projet",
+      "sources": "Sources",
+      "role": "Votre rôle",
+      "updated": "Modifié"
+    }
+  },
+  "card": {
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "ready": "{{count}} prête(s)",
+    "processing": "{{count}} en traitement",
+    "updated": "Modifié {{date}}",
+    "no_question": "Pas encore de question de recherche"
+  },
+  "role": {
+    "owner": "Propriétaire",
+    "editor": "Éditeur",
+    "viewer": "Lecteur"
+  },
+  "actions": {
+    "menu": "Actions pour {{title}}",
+    "open": "Ouvrir",
+    "edit": "Modifier les détails",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "delete": "Supprimer"
+  },
+  "form": {
+    "create_title": "Nouveau projet",
+    "create_description": "Vous pourrez modifier ces informations plus tard.",
+    "edit_title": "Modifier le projet",
+    "title": "Titre",
+    "title_placeholder": "ex. : Adoption de l'IA dans les PME ghanéennes",
+    "question": "Question de recherche",
+    "question_hint": "Skimr s'en sert pour classer les résultats et suggérer des articles.",
+    "discipline_placeholder": "ex. : Santé publique",
+    "language": "Langue de la revue",
+    "language_hint": "Le texte généré est rédigé dans cette langue ; les citations restent dans leur langue d'origine.",
+    "create": "Créer le projet",
+    "save": "Enregistrer",
+    "disciplines": "Disciplines",
+    "disciplines_hint": "Appuyez sur Entrée ou une virgule après chacune. Jusqu'à 5.",
+    "disciplines_invalid": "Indiquez au plus 5 disciplines de 80 caractères maximum."
+  },
+  "languages": {
+    "en": "Anglais",
+    "fr": "Français",
+    "es": "Espagnol"
+  },
+  "toast": {
+    "created": "Projet créé",
+    "saved": "Modifications enregistrées",
+    "archived": "Projet archivé",
+    "restored": "Projet restauré",
+    "deleted": "Projet supprimé"
+  },
+  "delete": {
+    "title": "Supprimer « {{title}} » ?",
+    "body": "Le projet est supprimé avec ses sources, ses thèmes et ses synthèses, pour tous les membres. Cette action est irréversible.",
+    "confirm": "Supprimer le projet",
+    "type_to_confirm": "Pour confirmer, saisissez le nom du projet ci-dessous.",
+    "name_label": "Nom du projet",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copy_name": "Copier le nom du projet"
+  },
+  "workspace": {
+    "back": "Tous les projets",
+    "archived_notice": "Ce projet est archivé. Restaurez-le pour ajouter des sources ou lancer des analyses.",
+    "viewer_notice": "Vous pouvez consulter ce projet, mais pas le modifier.",
+    "not_found_title": "Projet introuvable",
+    "not_found_body": "Il a peut-être été supprimé, ou vous n'y avez plus accès.",
+    "tabs_label": "Sections du projet",
+    "warming": "Réveil du service d'IA. Cela prend environ une minute après une période calme ; vous pouvez continuer à travailler.",
+    "tabs": {
+      "sources": "Sources",
+      "find": "Trouver des sources",
+      "search": "Recherche",
+      "themes": "Thèmes",
+      "methods": "Méthodes",
+      "synthesis": "Synthèse",
+      "citations": "Carte des citations",
+      "gaps": "Lacunes",
+      "export": "Exporter",
+      "sharing": "Partage"
+    },
+    "coming_title": "Bientôt disponible",
+    "coming_body": "Cette partie de l'espace de travail est en cours de développement. En attendant, ajoutez et traitez vos sources."
+  }
+}

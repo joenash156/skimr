@@ -1,0 +1,100 @@
+{{ app_name }}
+{% if template == 'verify_email' %}
+Confirma tu correo electrónico
+
+Hola {{ first_name }},
+Confirma tu correo electrónico para activar tu cuenta de Skimr. Este enlace vence en {{ expires_hours }} horas.
+{{ link }}
+{% elseif template == 'reset_password' %}
+Restablece tu contraseña
+
+Hola {{ first_name }},
+Recibimos una solicitud para restablecer tu contraseña de Skimr. Este enlace vence en {{ expires_minutes }} minutos.
+{{ link }}
+Si no hiciste esta solicitud, puedes ignorar este mensaje.
+{% elseif template == 'new_sign_in' %}
+Nuevo inicio de sesión en tu cuenta
+
+Hola {{ first_name }},
+Un dispositivo nuevo inició sesión en tu cuenta de Skimr el {{ at|date('Y-m-d H:i', 'UTC') }} UTC.
+Dirección IP: {{ ip }}
+Dispositivo: {{ user_agent }}
+Si no fuiste tú, restablece tu contraseña y revisa la seguridad de tu cuenta.
+{% elseif template == 'password_changed' %}
+Se cambió tu contraseña
+
+Hola {{ first_name }},
+Tu contraseña de Skimr se cambió el {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Si no hiciste este cambio, protege tu cuenta de inmediato.
+{% elseif template == 'suspicious_activity' %}
+Alerta de seguridad
+
+Hola {{ first_name }},
+Detectamos actividad inusual en tu cuenta de Skimr el {{ at|date('Y-m-d H:i', 'UTC') }} UTC y cerramos todas tus sesiones. Inicia sesión y revisa la seguridad de tu cuenta.
+{% elseif template == 'email_change_requested' %}
+Solicitud de cambio de correo electrónico
+
+Hola {{ first_name }},
+El {{ at|date('Y-m-d H:i', 'UTC') }} UTC se solicitó cambiar el correo electrónico de tu cuenta de Skimr por {{ new_email }}. El cambio solo se aplicará después de confirmar esa dirección.
+Si no hiciste esta solicitud, protege tu cuenta de inmediato.
+{% elseif template == 'email_changed' %}
+Se cambió tu correo electrónico
+
+Hola {{ first_name }},
+El correo electrónico de tu cuenta de Skimr se cambió por {{ new_email }} el {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Si no hiciste este cambio, protege tu cuenta de inmediato.
+{% elseif template == 'admin_invite' %}
+Has sido invitado a administrar Skimr
+
+Hola {{ first_name }},
+Has sido invitado a unirte a Skimr como administrador. Esta invitación vence en {{ expires_hours }} horas.
+{{ link }}
+{% elseif template == 'project_invite' %}
+Te han invitado a un proyecto
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+{{ inviter_name }} te invitó al proyecto de Skimr «{{ project_title }}» como {% if role == 'editor' %}editor{% else %}lector{% endif %}. Esta invitación vence en {{ expires_days }} días.
+Inicia sesión (o crea una cuenta) con esta dirección de correo para aceptarla.
+
+{{ link }}
+{% elseif template == 'sources_ready' %}
+{% if failed == 0 %}Tus fuentes están listas{% else %}Tus fuentes terminaron de procesarse{% endif %}
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+Las fuentes que añadiste a «{{ project_title }}» terminaron de procesarse: {{ ready }} lista(s){% if failed > 0 %}, {{ failed }} no se pudieron leer{% endif %}.
+
+{% for source in sources %}- {{ source.title ?? 'Fuente sin título' }} · {% if source.ok %}lista{% else %}no se pudo leer{% endif %}
+{% endfor %}{% if more > 0 %}- y {{ more }} más
+{% endif %}{% if failed > 0 %}Puedes reintentar o reemplazar las fuentes que no se pudieron leer en la pestaña Fuentes.{% endif %}
+
+{{ link }}
+{% elseif template == 'synthesis_ready' %}
+Tu síntesis está lista
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+La versión {{ version }} de la síntesis de «{{ project_title }}» está lista. Cada hallazgo cita su fuente, así que puedes comprobarlo antes de usarlo.
+
+{{ link }}
+{% elseif template == 'account_suspended' %}
+Tu cuenta fue suspendida
+
+Hola {{ first_name }},
+Tu cuenta de Skimr fue suspendida el {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Motivo: {{ reason }}
+{% elseif template == 'account_reactivated' %}
+Tu cuenta fue reactivada
+
+Hola {{ first_name }},
+Tu cuenta de Skimr fue reactivada el {{ at|date('Y-m-d H:i', 'UTC') }} UTC. Puedes volver a iniciar sesión.
+{% elseif template == 'contact_message' %}
+Nuevo mensaje de contacto
+
+De: {{ name }} ({{ email }})
+Recibido: {{ at|date('Y-m-d H:i', 'UTC') }} UTC
+
+{{ message }}
+{% endif %}
+
+{% if template == 'contact_message' %}
+Este mensaje se envió desde el formulario de contacto de Skimr.
+{% else %}
+Recibes este mensaje para proteger o gestionar tu cuenta de Skimr.
+{% if optional %}Configuración de notificaciones: {{ notification_settings_url }}{% endif %}
+{% endif %}

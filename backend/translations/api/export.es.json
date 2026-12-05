@@ -1,0 +1,18 @@
+{
+  "export": {
+    "errors": {
+      "no_sources": "Añade al menos una fuente lista antes de exportar.",
+      "synthesis_required": "Primero redacta una síntesis: la exportación a Word es la síntesis."
+    },
+    "docx": {
+      "version": "Síntesis, versión {version} · {date}",
+      "question": "Pregunta de investigación:",
+      "how_to_read": "Cada hallazgo numerado cita su fuente literalmente, con la página. Los recuadros sombreados son interpretaciones de la IA: compruébalas con los hallazgos que indican.",
+      "page": "p. {page}",
+      "interpretation": "Interpretación de la IA",
+      "based_on": "Según los hallazgos {findings}",
+      "references": "Referencias",
+      "footer": "Hecho con Skimr. Comprueba cada cita en la fuente original antes de entregar."
+    }
+  }
+}

@@ -27,10 +27,10 @@ You only need the tools for the part you work on, but everyone should be able to
 | Tool | Version | Who needs it | Check with |
 | --- | --- | --- | --- |
 | Git | any recent | everyone | `git --version` |
-| PHP | 8.2 or newer (Laragon, XAMPP, or a plain PHP zip) | everyone | `php -v` |
+| PHP | 8.2 or newer, **latest patch only** — at least 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 (Nov 2026 security release). Laragon, XAMPP, or a plain PHP zip | everyone | `php -v` |
 | Composer | 2.x | everyone | `composer --version` |
 | MySQL | 8.0 | everyone | `mysql --version` |
-| Node.js | 20 LTS or newer | P4, P5 (and `npm run mock`) | `node -v` |
+| Node.js + pnpm | Node 20 LTS or newer, pnpm 10 (`npm install -g pnpm`) | P4, P5 (and `pnpm mock`) | `node -v`, `pnpm -v` |
 | Python | **3.11** (not 3.12+: some ML packages lag behind) | P3 | `py -3.11 --version` |
 | Docker Desktop | any recent | P3 | `docker --version` |
 
@@ -56,6 +56,23 @@ upload_max_filesize = 10M
 post_max_size = 110M
 ```
 
+**HTTPS certificates (Windows, plain PHP zip).** PHP for Windows ships without a list of trusted certificate authorities, so every outgoing HTTPS call (Cloudflare Turnstile, Resend, Google sign-in) fails with `cURL error 60` and sign-up/login answer `TURNSTILE_FAILED`. Fix it once (Laragon and XAMPP usually already have this):
+
+```powershell
+$php = Split-Path (Get-Command php).Source
+New-Item -ItemType Directory -Force "$php\extras\ssl" | Out-Null
+Invoke-WebRequest https://curl.se/ca/cacert.pem -OutFile "$php\extras\ssl\cacert.pem"
+```
+
+Then add these two lines to `php.ini` (forward slashes, your PHP folder) and restart any running `composer start`:
+
+```ini
+curl.cainfo = "C:/php-8.5/php/extras/ssl/cacert.pem"
+openssl.cafile = "C:/php-8.5/php/extras/ssl/cacert.pem"
+```
+
+Check: `php -r "var_dump((bool) file_get_contents('https://curl.se'));"` prints `bool(true)`.
+
 Check with `php -m`: every extension above should be listed.
 
 **Composer** (if `composer --version` fails): install it from https://getcomposer.org/download/ (the Windows installer is easiest).
@@ -77,6 +94,8 @@ Generate your own local JWT secrets:
 php -r "echo bin2hex(random_bytes(64)), PHP_EOL;"   # run twice: one for JWT_ACCESS_SECRET, one for JWT_REFRESH_SECRET
 ```
 
+The API refuses to start while these are still the `change-me` placeholders (every `/api/` call returns 500 and the log says why).
+
 ### 3. Backend (PHP), at http://localhost:8080
 
 ```powershell
@@ -89,12 +108,19 @@ composer start
 
 Open http://localhost:8080/api/v1/health. You should see `{"data":{"status":"ok",...}}`.
 
+The public website (http://localhost:8080/en/) needs its stylesheet built once, and again after CSS or template changes (needs Node.js):
+
+```powershell
+pnpm install           # in backend/, first time only (pnpm 10: npm install -g pnpm)
+pnpm build:public    # writes public/assets/site.css (git-ignored; deploy builds it too)
+```
+
 Useful commands (run in `backend/`):
 
 | Command | What it does |
 | --- | --- |
-| `composer start` | Dev server on http://localhost:8080 |
-| `composer test` | PHPUnit |
+| `composer start` | Dev server on http://localhost:8080. While it runs, **http://localhost:8080/_dev/api-docs** is an interactive Swagger UI for the contract: "Try it out" calls your real local API (local only; 404 on any server). Turnstile: send `XXXX.DUMMY.TOKEN.XXXX`; email links are in `backend/var/mail.log`. |
+| `composer test` | PHPUnit. Needs MySQL running: it creates and migrates a separate `skimr_test` database first, so your dev data is untouched |
 | `composer stan` | PHPStan, level 6 |
 | `composer cs` / `composer cs:fix` | Check / fix PSR-12 code style |
 | `composer migrate` / `composer migrate:prev` | Apply all migrations / undo the last one |
@@ -106,7 +132,7 @@ Useful commands (run in `backend/`):
 Frontend work against endpoints that aren't built yet uses mocks generated from the contract:
 
 ```powershell
-npm run mock        # in the repository root
+pnpm mock        # in the repository root
 ```
 
 ### 5. Frontend (React), at http://localhost:5173/app/

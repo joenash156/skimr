@@ -7,6 +7,7 @@ namespace App\Tests;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
@@ -23,25 +24,50 @@ abstract class AppTestCase extends TestCase
     protected function app(): App
     {
         if ($this->app === null) {
-            /** @var callable(): App<ContainerInterface|null> $create */
+            /** @var callable(array<string, mixed>): App<ContainerInterface|null> $create */
             $create = require dirname(__DIR__) . '/config/bootstrap.php';
-            $this->app = $create();
+            $this->app = $create($this->containerOverrides());
         }
 
         return $this->app;
     }
 
     /**
-     * @param array<string, string> $headers
+     * Container definitions to swap in for this test class (fakes for
+     * Cloudflare, email, the clock...). Applied after every module file.
+     *
+     * @return array<string, mixed>
      */
-    protected function request(string $method, string $path, array $headers = []): ResponseInterface
+    protected function containerOverrides(): array
     {
-        $request = (new ServerRequestFactory())->createServerRequest($method, 'http://localhost' . $path);
+        return [];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>|null $body sent as JSON when given
+     */
+    protected function request(string $method, string $path, array $headers = [], ?array $body = null, string $ip = '203.0.113.10'): ResponseInterface
+    {
+        return $this->app()->handle($this->buildRequest($method, $path, $headers, $body, $ip));
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed>|null $body
+     */
+    protected function buildRequest(string $method, string $path, array $headers = [], ?array $body = null, string $ip = '203.0.113.10'): ServerRequestInterface
+    {
+        $request = (new ServerRequestFactory())->createServerRequest($method, 'http://localhost' . $path, ['REMOTE_ADDR' => $ip]);
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);
         }
+        if ($body !== null) {
+            $request->getBody()->write(json_encode($body, JSON_THROW_ON_ERROR));
+            $request = $request->withHeader('Content-Type', 'application/json');
+        }
 
-        return $this->app()->handle($request);
+        return $request;
     }
 
     /** @return array<mixed> */

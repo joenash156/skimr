@@ -1,0 +1,41 @@
+{
+  "title": "Notifications",
+  "description": "Finished sources and syntheses, invitations and new members.",
+  "mark_all": "Mark all as read",
+  "filter": {
+    "label": "Show",
+    "all": "All",
+    "unread_count": "Unread ({{count}})"
+  },
+  "empty": {
+    "title": "No notifications yet",
+    "body": "When your sources finish processing or someone shares a project with you, it appears here.",
+    "unread_title": "All caught up",
+    "unread_body": "You have read every notification."
+  },
+  "pages": "Pages",
+  "unread": "Unread",
+  "role": {
+    "editor": "an editor",
+    "viewer": "a viewer"
+  },
+  "types": {
+    "sources_ready": {
+      "title": "Sources processed in “{{project}}”",
+      "body_one": "{{count}} source is ready to use.",
+      "body_other": "{{count}} sources are ready to use.",
+      "body_failed": "{{ready}} ready, {{failed}} could not be read."
+    },
+    "synthesis_ready": {
+      "title": "Synthesis version {{version}} is ready"
+    },
+    "project_invite": {
+      "title": "{{name}} invited you to “{{project}}”",
+      "body": "As {{role}}. Open to accept."
+    },
+    "member_joined": {
+      "title": "{{name}} joined “{{project}}”",
+      "body": "As {{role}}."
+    }
+  }
+}

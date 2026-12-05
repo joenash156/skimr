@@ -1,0 +1,177 @@
+{
+  "layout": {
+    "title": "Console d'administration",
+    "description": "Gérez les comptes, suivez l'utilisation et consultez les actions des administrateurs.",
+    "sections_label": "Sections d'administration",
+    "sections": {
+      "users": "Utilisateurs",
+      "stats": "Statistiques",
+      "audit": "Journal d'audit"
+    }
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "description": "Rechercher et consulter les comptes utilisateurs.",
+    "search": {
+      "label": "Rechercher des utilisateurs",
+      "placeholder": "Rechercher par nom ou adresse e-mail",
+      "submit": "Rechercher"
+    },
+    "filters": {
+      "label": "Filtres",
+      "status": "Statut",
+      "role": "Rôle",
+      "allStatuses": "Tous les statuts",
+      "allRoles": "Tous les rôles"
+    },
+    "sort": {
+      "label": "Trier par date d’inscription",
+      "newestFirst": "Les plus récents",
+      "oldestFirst": "Les plus anciens"
+    },
+    "table": {
+      "name": "Nom",
+      "email": "Adresse e-mail",
+      "status": "Statut",
+      "verified": "Vérifié",
+      "projects": "Projets",
+      "sources": "Sources",
+      "lastLogin": "Dernière connexion",
+      "noLastLogin": "Jamais"
+    },
+    "status": {
+      "pending_verification": "En attente de vérification",
+      "active": "Actif",
+      "invited": "Invité",
+      "suspended": "Suspendu",
+      "deleted": "Supprimé"
+    },
+    "role": {
+      "user": "Utilisateur",
+      "admin": "Administrateur",
+      "super_admin": "Super administrateur"
+    },
+    "verification": {
+      "verified": "Vérifié",
+      "notVerified": "Non vérifié"
+    },
+    "pagination": {
+      "summary": "Affichage de {{start}} à {{end}} sur {{total}} utilisateurs",
+      "pageSize": "Utilisateurs par page",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "label": "Pages d'utilisateurs"
+    },
+    "empty": "Aucun utilisateur ne correspond à ces filtres.",
+    "loadError": "Impossible de charger les utilisateurs. Veuillez réessayer.",
+    "detail": {
+      "title": "Détails de l’utilisateur",
+      "profile": "Profil",
+      "usage": "Utilisation",
+      "activity": "Activité",
+      "institution": "Établissement",
+      "discipline": "Discipline",
+      "phone": "Téléphone",
+      "signedUp": "Inscription",
+      "aiCallsThisMonth": "Appels à l’IA ce mois-ci",
+      "notProvided": "Non renseigné",
+      "notFound": "Impossible de trouver cet utilisateur.",
+      "aiCallsToday": "Appels IA aujourd'hui",
+      "ofLimit": "{{count}} sur {{limit}}",
+      "storage": "Stockage utilisé"
+    },
+    "actions": {
+      "suspend": "Suspendre le compte",
+      "reactivate": "Réactiver le compte",
+      "delete": "Supprimer le compte",
+      "resetQuota": "Réinitialiser le quota",
+      "resendVerification": "Renvoyer l’e-mail de vérification",
+      "reasonLabel": "Motif",
+      "reasonRequired": "Saisissez un motif pour continuer.",
+      "forbidden": "Vous n’êtes pas autorisé à effectuer cette action.",
+      "invalidAction": "Cette action n’est pas disponible pour le statut actuel de l’utilisateur.",
+      "completed": "L’action a été effectuée.",
+      "title": "Actions",
+      "none": "Aucune action n'est disponible pour ce compte.",
+      "reasonHint": "Enregistré dans le journal d'audit. Le motif d'une suspension est aussi envoyé par e-mail à l'utilisateur.",
+      "confirm": {
+        "suspend": "{{email}} sera déconnecté partout et ne pourra plus se connecter avant sa réactivation. Il recevra un e-mail avec votre motif.",
+        "reactivate": "{{email}} pourra de nouveau se connecter. Il recevra un e-mail.",
+        "delete": "{{email}} sera supprimé immédiatement et effacé définitivement après 30 jours. Cette action ne peut pas être annulée depuis la console.",
+        "reset_quota": "Les compteurs du jour (IA, liens et OCR) de {{email}} reviennent à zéro.",
+        "resend_verification": "Un nouveau lien de vérification sera envoyé à {{email}}."
+      }
+    },
+    "activity": {
+      "account_created": "Compte créé",
+      "email_verified": "Adresse e-mail vérifiée",
+      "signed_in": "Connexion",
+      "suspended": "Compte suspendu",
+      "reactivated": "Compte réactivé",
+      "user_deleted": "Compte supprimé",
+      "quota_reset": "Quota réinitialisé",
+      "verification_resent": "E-mail de vérification renvoyé"
+    }
+  },
+  "stats": {
+    "title": "Statistiques d'utilisation",
+    "description": "Toutes les heures sont en UTC.",
+    "period": "Période",
+    "last_days_one": "{{count}} dernier jour",
+    "last_days_other": "{{count}} derniers jours",
+    "totals": {
+      "users": "Comptes",
+      "new_users": "Nouvelles inscriptions",
+      "projects": "Projets",
+      "sources": "Sources"
+    },
+    "signups_title": "Inscriptions par jour",
+    "signups_one": "{{count}} inscription",
+    "signups_other": "{{count}} inscriptions",
+    "sources_title": "Sources traitées",
+    "ai_title": "Appels IA par fournisseur",
+    "type": "Type",
+    "provider": "Fournisseur",
+    "ready": "Prêtes",
+    "failed": "Échecs",
+    "ok": "OK",
+    "fallback": "Secours",
+    "jobs_title": "Taux d'échec des tâches IA",
+    "jobs_summary": "{{failed}} tâches échouées sur {{total}}",
+    "empty": "Rien sur cette période.",
+    "types": {
+      "pdf": "PDF",
+      "images": "Photos",
+      "url": "Lien",
+      "text": "Texte collé",
+      "discovered": "Trouvée par recherche"
+    }
+  },
+  "audit": {
+    "title": "Journal d'audit",
+    "description_all": "Toutes les actions d'administration et de sécurité, des plus récentes aux plus anciennes. Conservées 90 jours.",
+    "description_own": "Vos actions, des plus récentes aux plus anciennes.",
+    "filters": {
+      "actor": "E-mail de l'administrateur",
+      "action": "L'action commence par",
+      "from": "Du",
+      "to": "Au",
+      "apply": "Appliquer les filtres",
+      "clear": "Effacer"
+    },
+    "table": {
+      "time": "Date",
+      "action": "Action",
+      "actor": "Par",
+      "target": "Cible",
+      "reason": "Motif",
+      "ip": "Adresse IP"
+    },
+    "system": "Système",
+    "export": "Télécharger le CSV",
+    "export_failed": "Le CSV n'a pas pu être téléchargé.",
+    "empty": "Aucune entrée ne correspond à ces filtres.",
+    "pages": "Pages du journal d'audit",
+    "page_of": "Page {{page}} sur {{pages}}"
+  }
+}

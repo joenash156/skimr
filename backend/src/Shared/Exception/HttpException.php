@@ -58,7 +58,7 @@ abstract class HttpException extends \RuntimeException
         return [];
     }
 
-    /** @return array<string, string> extra response headers, e.g. Retry-After */
+    /** @return array<string, string|list<string>> extra response headers, e.g. Retry-After (a list repeats the header) */
     public function headers(): array
     {
         return [];

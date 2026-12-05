@@ -1,0 +1,499 @@
+{
+  "public": {
+    "meta": {
+      "title": "Skimr | la recherche fondée sur des preuves",
+      "description": "Organisez vos recherches et rédigez des revues où chaque résultat renvoie à sa source."
+    },
+    "skip_to_content": "Aller au contenu",
+    "home_link": "Accueil Skimr",
+    "slogan": "Un espace de recherche fondé sur les preuves",
+    "main_navigation": "Navigation principale",
+    "mobile_navigation": "Navigation mobile",
+    "language": "Langue",
+    "footer_navigation": "Navigation de pied de page",
+    "language_names": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español"
+    },
+    "login": "Se connecter",
+    "get_started": "Commencer",
+    "menu": "Menu",
+    "theme": {
+      "legend": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    },
+    "navigation": {
+      "home": "Accueil",
+      "features": "Fonctionnalités",
+      "how_it_works": "Fonctionnement",
+      "about": "À propos",
+      "contact": "Contact",
+      "privacy": "Confidentialité",
+      "terms": "Conditions d’utilisation",
+      "cookies": "Cookies"
+    },
+    "home": {
+      "title": "Skimr | la recherche fondée sur des preuves",
+      "description": "Organisez vos recherches et rédigez des revues où chaque résultat renvoie à sa source.",
+      "heading": "Une recherche organisée autour des preuves.",
+      "intro": "Rassemblez vos sources, mettez leurs résultats en relation et rédigez une revue de littérature dont chaque affirmation renvoie au passage d’origine.",
+      "demo": {
+        "caption": "Exemple de synthèse",
+        "theme": "Thème : télétravail et bien-être",
+        "finding_1": {
+          "quote": "Les salariés en télétravail trois jours ou plus par semaine ont signalé moins de stress lié aux trajets.",
+          "source": "Okafor & Lind, 2023 · p. 6"
+        },
+        "finding_2": {
+          "quote": "Les horaires flexibles étaient associés à moins de jours d'arrêt maladie déclarés sur douze mois.",
+          "source": "Martín et al., 2022 · p. 11"
+        },
+        "interpretation": {
+          "text": "D'après ces études, le travail flexible semble favoriser le bien-être, même si la plupart des échantillons portent sur des emplois de bureau.",
+          "support": "Appuyée par 2 constats"
+        }
+      },
+      "primary_cta": "Commencer",
+      "secondary_cta": "Voir le fonctionnement",
+      "how_it_works": {
+        "heading": "Des sources à une revue plus claire",
+        "steps": {
+          "1": {
+            "title": "Rassemblez vos sources",
+            "description": "Commencez avec les sources de recherche dont vous disposez, dans les formats adaptés à votre travail."
+          },
+          "2": {
+            "title": "Explorez les preuves",
+            "description": "Recherchez des passages, comparez les méthodes et regroupez les résultats associés par thèmes."
+          },
+          "3": {
+            "title": "Rédigez une revue vérifiable",
+            "description": "Préparez une synthèse structurée qui distingue les résultats étayés par les sources des interprétations de l’IA."
+          }
+        }
+      },
+      "sources": {
+        "heading": "Cinq façons d’ajouter des sources",
+        "intro": "Commencez par des PDF ou ajoutez d’autres types de documents à votre projet.",
+        "items": {
+          "pdf": {
+            "title": "PDF",
+            "description": "Importez des articles de recherche et extrayez leur texte et leur structure."
+          },
+          "images": {
+            "title": "Photos et scans",
+            "description": "Ajoutez des images de pages pour l’OCR ; les métadonnées de localisation sont supprimées des images importées."
+          },
+          "links": {
+            "title": "Liens web",
+            "description": "Ajoutez des articles, rapports, DOI, liens arXiv ou liens directs vers des PDF."
+          },
+          "text": {
+            "title": "Texte collé",
+            "description": "Ajoutez des notes ou le texte d’une source qui ne peut pas être importée par lien."
+          },
+          "discovery": {
+            "title": "Rechercher des sources",
+            "description": "Recherchez des publications scientifiques et ajoutez les articles pertinents à un projet."
+          }
+        }
+      },
+      "highlights": {
+        "heading": "Repérez les liens entre vos sources",
+        "link": "Découvrir toutes les fonctionnalités",
+        "items": {
+          "search": {
+            "title": "Rechercher par sens",
+            "description": "Trouvez des passages pertinents dans les sources d’un projet grâce à la recherche sémantique."
+          },
+          "themes": {
+            "title": "Organiser les thèmes",
+            "description": "Regroupez les sources associées par thème et consultez les passages qui les étayent."
+          },
+          "methods": {
+            "title": "Comparer les méthodes",
+            "description": "Comparez les plans d’étude, les échantillons, les pays, les périodes et les résultats."
+          },
+          "synthesis": {
+            "title": "Rédiger avec des preuves",
+            "description": "Rédigez une synthèse structurée qui relie les résultats aux sources qui les étayent."
+          },
+          "citations": {
+            "title": "Cartographier les citations",
+            "description": "Explorez les liens de citation entre les publications d’un projet."
+          },
+          "gaps": {
+            "title": "Repérer les lacunes de recherche",
+            "description": "Examinez les sujets peu étudiés ainsi que les preuves et la couverture disponibles."
+          }
+        }
+      },
+      "evidence": {
+        "heading": "Distinguez les preuves des interprétations",
+        "intro": "Les résultats issus des sources et les interprétations de l’IA sont présentés séparément pour garder l’origine de chaque affirmation visible.",
+        "finding": {
+          "title": "Constat",
+          "description": "Une affirmation étayée par un passage source, affichée avec sa citation."
+        },
+        "interpretation": {
+          "title": "Interprétation de l’IA",
+          "description": "Une conclusion tirée de plusieurs constats, clairement signalée et reliée aux preuves correspondantes."
+        }
+      },
+      "faq": {
+        "heading": "Questions fréquentes",
+        "items": {
+          "evidence": {
+            "question": "Puis-je remonter d’un constat à sa source ?",
+            "answer": "Oui. Chaque constat est relié au passage et à la citation qui l’étayent ; les interprétations de l’IA sont signalées séparément et reliées aux constats."
+          },
+          "sources": {
+            "question": "Dois-je commencer par des PDF ?",
+            "answer": "Non. Vous pouvez aussi ajouter des images de pages, des liens web, du texte collé ou des articles trouvés par la recherche."
+          },
+          "privacy": {
+            "question": "Qui peut consulter mes sources ?",
+            "answer": "Vos sources sont accessibles au propriétaire du projet et aux membres invités, sauf si vous choisissez de publier une synthèse."
+          },
+          "languages": {
+            "question": "Quelles langues Skimr prend-il en charge ?",
+            "answer": "L’interface est conçue pour l’anglais, le français et l’espagnol. Les citations des sources restent dans leur langue d’origine."
+          }
+        }
+      },
+      "cta": {
+        "heading": "Rendez votre prochaine revue de littérature plus facile à vérifier",
+        "description": "Rassemblez vos sources dans un espace de travail et gardez les preuves associées à chaque constat."
+      },
+      "kickers": {
+        "how": "Fonctionnement",
+        "sources": "Sources",
+        "features": "Fonctionnalités",
+        "evidence": "Preuves",
+        "faq": "FAQ"
+      },
+      "slides": {
+        "1": {
+          "heading": "Une recherche organisée autour des preuves.",
+          "alt": "Un livre ouvert sur un bureau en bois"
+        },
+        "2": {
+          "heading": "Chaque constat renvoie à sa source.",
+          "alt": "Une personne prend des notes à côté d'un ordinateur portable"
+        },
+        "3": {
+          "heading": "D'une pile d'articles à une revue claire.",
+          "alt": "Des pages imprimées couvrant un mur"
+        },
+        "4": {
+          "heading": "Voyez comment vos sources se répondent.",
+          "alt": "Lecture sur une liseuse en plein air"
+        }
+      },
+      "carousel": {
+        "label": "À la une",
+        "slide": "Afficher la diapositive {number} sur {total}",
+        "pause": "Mettre le diaporama en pause",
+        "play": "Lire le diaporama"
+      }
+    },
+    "pages": {
+      "features": {
+        "title": "Fonctionnalités de recherche | Skimr",
+        "description": "Découvrez les outils de Skimr pour traiter les sources, explorer les preuves, comparer les études et rédiger des revues de littérature.",
+        "heading": "Des outils pour une recherche fondée sur les preuves",
+        "intro": "Skimr réunit le traitement des sources, l’exploration des preuves et la rédaction de revues de littérature dans un même espace de recherche.",
+        "tier_note": "Les niveaux indiquent la feuille de route du produit ; la disponibilité varie selon le déploiement des fonctionnalités.",
+        "tiers": {
+          "core": "Essentiel",
+          "extended": "Étendu",
+          "stretch": "Objectif supplémentaire"
+        },
+        "items": {
+          "source_processing": {
+            "title": "Traitement des sources",
+            "description": "Convertissez le texte des sources en métadonnées, sections, références, fragments et vecteurs pour la recherche dans un projet."
+          },
+          "semantic_search": {
+            "title": "Recherche sémantique",
+            "description": "Recherchez par sens dans les sources d’un projet et trouvez des passages pertinents avec leur source et leur page."
+          },
+          "theme_clustering": {
+            "title": "Regroupement par thèmes",
+            "description": "Regroupez les sources associées par thème, consultez des citations représentatives et renommez ou fusionnez les groupes."
+          },
+          "methods_comparison": {
+            "title": "Comparaison des méthodes et des résultats",
+            "description": "Comparez le plan d’étude, la taille de l’échantillon, les pays, les périodes, la collecte et l’analyse des données ainsi que les principaux résultats."
+          },
+          "evidence_synthesis": {
+            "title": "Synthèse fondée sur des preuves",
+            "description": "Rédigez une revue structurée qui distingue les constats appuyés par des citations des interprétations de l’IA clairement signalées."
+          },
+          "admin_console": {
+            "title": "Console d’administration et de super-administration",
+            "description": "Donnez aux administrateurs autorisés des outils pour gérer les utilisateurs, les invitations, les paramètres, les audits et l’utilisation."
+          },
+          "citation_map": {
+            "title": "Carte des liens de citation",
+            "description": "Explorez les liens de citation entre les sources et repérez les publications les plus citées ou faisant le lien dans un projet."
+          },
+          "research_gaps": {
+            "title": "Rapports sur les lacunes de recherche",
+            "description": "Faites ressortir les méthodes, lieux, périodes, populations et thèmes peu étudiés, avec les preuves correspondantes."
+          },
+          "source_chat": {
+            "title": "Dialoguer avec vos sources",
+            "description": "Objectif supplémentaire : posez des questions sur les sources d’un projet et obtenez des réponses étayées par des passages cités."
+          },
+          "paper_discovery": {
+            "title": "Découverte d’articles scientifiques",
+            "description": "Recherchez dans OpenAlex et Semantic Scholar, consultez les notices et ajoutez les publications pertinentes à un projet."
+          },
+          "exports": {
+            "title": "Exports de recherche",
+            "description": "Exportez des références en BibTeX ou RIS, ou une synthèse dans Word avec des citations APA 7, MLA 9 ou Harvard."
+          },
+          "project_sharing": {
+            "title": "Projets partagés",
+            "description": "Invitez des collaborateurs à participer à un projet comme lecteurs ou éditeurs."
+          },
+          "public_syntheses": {
+            "title": "Pages de synthèse publiques",
+            "description": "Publiez une page de synthèse en lecture seule contenant de courts extraits et des liens vers les sources d’origine."
+          },
+          "usage_quotas": {
+            "title": "Quotas d’utilisation",
+            "description": "Suivez les limites personnelles liées aux requêtes d’IA, aux importations, au stockage et aux autres ressources plafonnées."
+          },
+          "source_hunting": {
+            "title": "Assistant de recherche de sources",
+            "description": "Générez des recherches suggérées à partir d’une question et de thèmes, suivez les citations et cherchez des articles liés à une lacune."
+          },
+          "image_ocr": {
+            "title": "Sources image et OCR",
+            "description": "Ajoutez des images de pages dans l’ordre pour l’OCR ; les PDF numérisés peuvent suivre le même processus."
+          },
+          "web_and_pasted_sources": {
+            "title": "Liens web et texte collé",
+            "description": "Ajoutez des articles web, rapports, liens DOI ou arXiv, liens directs vers des PDF et textes copiés d’autres sources."
+          }
+        },
+        "tier_intros": {
+          "core": "Les fondations de chaque projet.",
+          "extended": "Des outils pour aller plus loin dans vos sources.",
+          "stretch": "Prévu pour des versions ultérieures."
+        }
+      },
+      "how_it_works": {
+        "title": "Comment fonctionne Skimr | Preuves vérifiables",
+        "description": "Découvrez comment Skimr rassemble les sources, organise les preuves et vous aide à rédiger une revue de littérature vérifiable.",
+        "heading": "Comment fonctionne Skimr",
+        "intro": "Passez d’un ensemble de sources à une vue structurée des preuves, en gardant chaque affirmation reliée à son origine.",
+        "steps": {
+          "1": {
+            "title": "Ajoutez des sources à un projet",
+            "description": "Importez des PDF, ajoutez des images de pages, collez du texte, insérez des liens web ou recherchez des publications scientifiques."
+          },
+          "2": {
+            "title": "Traitez et organisez les documents",
+            "description": "Le texte et les métadonnées sont préparés pour la recherche, tandis que les références et les sections restent associées aux sources."
+          },
+          "3": {
+            "title": "Explorez les tendances et les comparaisons",
+            "description": "Recherchez des passages, regroupez les thèmes, comparez les méthodes et examinez les liens de citation."
+          },
+          "4": {
+            "title": "Rédigez avec des preuves traçables",
+            "description": "Rédigez une synthèse qui distingue les constats vérifiés des interprétations de l’IA et relie les affirmations aux sources."
+          }
+        },
+        "cta_heading": "Prêt à lancer votre premier projet ?"
+      },
+      "about": {
+        "title": "À propos de Skimr | Recherche et preuves",
+        "description": "Skimr est un espace de recherche qui aide à organiser les sources universitaires et à rédiger des revues de littérature étayées par des preuves.",
+        "heading": "À propos de Skimr",
+        "intro": "Skimr aide les étudiants, chercheurs, assistants de recherche et analystes des politiques publiques à organiser leurs sources et à comprendre les liens entre les résultats.",
+        "evidence_heading": "Gardez les preuves visibles",
+        "evidence_description": "Un constat doit renvoyer au passage dont il est issu. Une interprétation de l’IA doit être signalée et étayée par des constats, et non présentée comme un fait tiré d’une source.",
+        "mission_label": "Notre mission",
+        "mission": "Rendre les revues de littérature plus rapides à construire et plus faciles à vérifier, en reliant chaque affirmation au passage dont elle provient.",
+        "audience_heading": "Conçu pour celles et ceux qui travaillent avec des preuves",
+        "audience": {
+          "students": {
+            "title": "Étudiants",
+            "description": "Préparez un mémoire ou une revue de cours sans perdre la trace de l'origine de chaque idée."
+          },
+          "researchers": {
+            "title": "Chercheurs",
+            "description": "Cartographiez rapidement un domaine, comparez les méthodes des études et repérez ce qui reste inexploré."
+          },
+          "assistants": {
+            "title": "Assistants de recherche",
+            "description": "Organisez de longues listes de lecture pour une équipe et transmettez des constats vérifiables."
+          },
+          "analysts": {
+            "title": "Analystes de politiques publiques",
+            "description": "Construisez des notes solides, où chaque affirmation renvoie à une source publiée."
+          }
+        },
+        "principles_heading": "Nos principes",
+        "principles": {
+          "privacy": {
+            "title": "Privé par défaut",
+            "description": "Vos sources restent dans votre projet. Seuls vous et les personnes invitées peuvent les voir, sauf si vous publiez une synthèse."
+          },
+          "languages": {
+            "title": "Pensé pour plusieurs langues",
+            "description": "L'interface fonctionne en anglais, en français et en espagnol, et les citations restent toujours dans leur langue d'origine."
+          }
+        },
+        "facts": {
+          "languages": {
+            "value": "3",
+            "label": "langues d'interface"
+          },
+          "sources": {
+            "value": "5",
+            "label": "façons d'ajouter des sources"
+          },
+          "rule": {
+            "value": "1",
+            "label": "règle : chaque constat renvoie à sa source"
+          }
+        },
+        "cta_heading": "Des questions sur Skimr ?",
+        "cta_description": "Dites-nous sur quoi vous travaillez, et nous vous répondrons par e-mail.",
+        "cta_button": "Contacter l'équipe"
+      },
+      "contact": {
+        "title": "Contacter Skimr | Questions et retours",
+        "description": "Contactez Skimr pour poser une question ou partager un avis sur la recherche fondée sur les preuves.",
+        "heading": "Contacter l’équipe Skimr",
+        "intro": "Une question ou un avis sur Skimr ? Contactez l’équipe à partir de cette page.",
+        "form_unavailable": "Le formulaire sécurisé n’est pas encore configuré. Veuillez réessayer plus tard.",
+        "form_ready": "Remplissez les champs et effectuez la vérification de sécurité pour envoyer votre message.",
+        "sending": "Envoi de votre message…",
+        "success": "Merci, votre message a été envoyé. Nous vous répondrons par e-mail.",
+        "network_error": "Nous n’avons pas pu envoyer votre message. Veuillez réessayer.",
+        "turnstile_required": "Effectuez la vérification de sécurité avant d’envoyer votre message.",
+        "javascript_required": "Activez JavaScript pour envoyer un message.",
+        "form_legend": "Votre message",
+        "name_label": "Nom",
+        "email_label": "Adresse e-mail",
+        "message_label": "Message",
+        "submit": "Envoyer le message",
+        "topics_heading": "Comment nous pouvons vous aider",
+        "topics": {
+          "questions": {
+            "title": "Questions sur le produit",
+            "description": "La gestion des sources, des langues, des exports et des preuves dans Skimr."
+          },
+          "feedback": {
+            "title": "Avis et idées",
+            "description": "Dites-nous ce qui faciliterait votre travail de recherche."
+          },
+          "account": {
+            "title": "Aide pour votre compte",
+            "description": "Un problème de connexion ou de vérification d'e-mail ? Indiquez l'adresse que vous utilisez pour Skimr."
+          }
+        },
+        "reply_note": "Nous répondons par e-mail à l'adresse indiquée. Votre message sert uniquement à vous répondre.",
+        "privacy_link": "Lire notre politique de confidentialité",
+        "faq_link": "Consulter les questions fréquentes",
+        "form_heading": "Envoyez-nous un message",
+        "reach_heading": "Autres moyens de nous joindre"
+      },
+      "privacy": {
+        "title": "Confidentialité | Skimr",
+        "description": "Découvrez comment Skimr protège les sources privées, supprime les métadonnées des images et utilise l’OCR de secours de Gemini.",
+        "heading": "Confidentialité",
+        "intro": "Skimr est conçu pour travailler sur des sources de recherche dans des projets privés. Cette page résume les pratiques de traitement des sources décrites dans les spécifications du produit.",
+        "private_sources_heading": "Vos sources restent dans votre projet",
+        "private_sources_description": "Les fichiers importés, les textes OCR et les instantanés de pages web sont stockés à titre privé pour la recherche. Ils sont accessibles uniquement au propriétaire du projet et aux membres invités, sauf si vous choisissez de publier une synthèse.",
+        "images_heading": "Métadonnées de localisation des images",
+        "images_description": "Les images de pages importées sont réencodées pour supprimer leurs métadonnées, y compris les informations de localisation, avant leur stockage.",
+        "gemini_heading": "Traitement avec l’offre gratuite de Gemini",
+        "gemini_description": "Lorsque la fiabilité de l’OCR est faible, un nombre limité de pages peut être envoyé à l’offre gratuite de Gemini de Google comme solution de secours pour l’OCR. Google peut utiliser les requêtes de l’offre gratuite pour améliorer ses produits. N’importez pas de travaux confidentiels ou non publiés pour ce traitement."
+      },
+      "terms": {
+        "title": "Conditions d’utilisation | Skimr",
+        "description": "Consultez les règles essentielles pour importer des documents de recherche et garder vos sources privées dans Skimr.",
+        "heading": "Conditions d’utilisation",
+        "intro": "N’utilisez Skimr qu’avec des documents auxquels vous êtes autorisé à accéder et que vous avez le droit d’importer.",
+        "rights_heading": "Droits relatifs aux documents importés",
+        "rights_description": "Il vous incombe de vérifier que vous avez le droit d’accéder à chaque source et de l’importer, et de respecter les obligations applicables en matière de droit d’auteur, de licence et d’établissement.",
+        "private_sources_heading": "Sources de recherche privées",
+        "private_sources_description": "Les sources sont stockées à titre privé pour la recherche et ne sont visibles que par le propriétaire du projet et les membres invités. N’importez pas de documents que vous n’êtes pas autorisé à partager avec le service.",
+        "public_synthesis_heading": "Lorsque vous publiez une synthèse",
+        "public_synthesis_description": "Une synthèse publique est en lecture seule et peut être indexée. Elle peut contenir de courts extraits de sources, de deux phrases au maximum chacun, avec des liens vers les originaux ; elle n’affiche pas le texte intégral, les images ni les instantanés des sources."
+      },
+      "cookies": {
+        "title": "Préférences et cookies | Skimr",
+        "description": "Découvrez comment Skimr utilise votre préférence de thème et le cookie d’authentification du tableau de bord.",
+        "heading": "Cookies et stockage dans le navigateur",
+        "intro": "Skimr utilise le stockage du navigateur pour les préférences et un cookie d’authentification essentiel pour les sessions connectées.",
+        "theme_heading": "Préférence de thème",
+        "theme_description": "Le site public stocke votre préférence de thème clair, sombre ou système dans localStorage. Cette préférence n’est pas un cookie.",
+        "authentication_heading": "Cookie d’authentification",
+        "authentication_description": "Lorsque vous vous connectez, le tableau de bord utilise un cookie de renouvellement sécurisé, HTTP-only et SameSite=Strict, illisible par JavaScript. Il est limité aux routes d’authentification et sert à maintenir votre session."
+      },
+      "common": {
+        "on_this_page": "Sur cette page",
+        "related": "Pages associées",
+        "summary": "En bref",
+        "breadcrumb": "Fil d'Ariane"
+      }
+    },
+    "error": {
+      "title": "Page introuvable | Skimr",
+      "description": "La page demandée est introuvable.",
+      "heading": "Page introuvable",
+      "message": "Cette page a peut-être été déplacée ou n’est plus disponible.",
+      "home_link": "Retour à l’accueil"
+    },
+    "footer": {
+      "copyright": "© {year} Skimr",
+      "product": "Produit",
+      "legal": "Mentions légales",
+      "contact": "Contact"
+    },
+    "socials": {
+      "label": "Skimr sur les réseaux sociaux",
+      "on": "Skimr sur {network}"
+    },
+    "account": {
+      "label": "Compte",
+      "dashboard": "Tableau de bord",
+      "projects": "Projets",
+      "settings": "Paramètres",
+      "log_out": "Se déconnecter"
+    },
+    "synthesis": {
+      "kicker": "Synthèse publique",
+      "by": "Par {author}",
+      "version": "Version {version}",
+      "how_to_read": "Chaque résultat cite sa source mot pour mot, en deux phrases au plus, avec un lien vers l’original. Les interprétations de l’IA sont signalées et indiquent les résultats sur lesquels elles reposent.",
+      "page": "p. {page}",
+      "original": "Lire l’original",
+      "new_tab": "(s’ouvre dans un nouvel onglet)",
+      "interpretation": "Interprétation de l’IA",
+      "based_on": "Fondée sur les résultats",
+      "references": "Références",
+      "disclaimer": "Publiée par son auteur avec Skimr. Les citations sont de courts extraits : consultez les sources originales pour le contexte complet.",
+      "cta_title": "Créez votre propre synthèse fondée sur des preuves",
+      "cta_body": "Skimr transforme vos sources en thèmes et en résultats qui citent toujours l’original.",
+      "meta_description": "Une synthèse de {count} sources sur {title}, où chaque résultat est cité et relié à sa source.",
+      "gone": {
+        "title": "Cette synthèse n’est plus publique | Skimr",
+        "description": "Son auteur a retiré cette synthèse.",
+        "heading": "Cette synthèse n’est plus publique",
+        "message": "Son auteur l’a retirée. Si vous en avez besoin, demandez-lui de la publier à nouveau."
+      }
+    }
+  }
+}

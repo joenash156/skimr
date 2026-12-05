@@ -34,6 +34,7 @@ This is the single source of truth for Skimr. If a member workbook disagrees wit
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3 | 20 Nov 2026 | Section 19 team table filled in (members and GitHub handles); `.github/CODEOWNERS` now uses the real handles. Minimum PHP is the latest patch of a supported branch (Nov 2026 security release: 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13). |
 | 1.2 | 19 Nov 2026 | Product name set to **Skimr** (slug `skimr`) and repo URL filled in. Spec files moved to `docs/specs/`. Section 13 translation paths aligned with section 18 (one file per module); section 18 `ai-service/` tree aligned with the P3 brief. Integration branch is `dev` (was `develop`) everywhere. Section 8: `firebase/php-jwt` raised to ^7 (security advisory on all of v6), versions pinned for `resend-php` and PHPStan; `league/commonmark` listed (already required by 11.2). Section 11.3: CSP `script-src` gets a per-request nonce for the no-flash theme script (14.4 needs an inline script, which plain `'self'` blocks). API contract: account lockout returns 429 `ACCOUNT_LOCKED`, since 423 is not in the 10.1 status list. |
 | 1.1 | 18 Nov 2026 | Multi-format sources added: images with OCR (F22, which also covers scanned PDFs), web links and pasted text (F23), and the source-hunting assistant (F21). Tables renamed from `papers` / `paper_*` to `sources` / `source_*`, plus a new `source_files` table. Chat (F15) moved to stretch. |
 | 1.0 | 18 Nov 2026 | First complete specification. |
@@ -186,6 +187,8 @@ All pages exist in `/en/`, `/fr/` and `/es/`.
 - **Public synthesis pages** at `/{lang}/s/{slug}` (F19): read-only and indexable, and only shown if the owner publishes them
 
 ### 5.2 Authentication (F02, F03)
+
+**Log in, sign up and forgot password are one modal, not separate pages** (P1 design decision, November 2026). On the public site, "Log in" and "Get started" open it over the page (a dimmed, blurred backdrop) with a Log in | Sign up switch and "Continue with Google". On wide screens the modal is split: the form on the left under a "Welcome" heading, and on the right the logo, a short pitch and a sample synthesis over the public hero's dot grid. It has a fixed height; only the form area scrolls. `/app/login`, `/app/register` and `/app/forgot-password` still exist and show the same modal on its own page, because redirects (`?next=`), Google's return trip and links opened without JavaScript land there. Emailed-link screens (verify email, reset password, accept invite) stay pages, in the same card style.
 
 **Sign-up fields:**
 
@@ -481,7 +484,7 @@ One PHP application serves three things on the same domain: the public pages, th
    - the auth token, project access and the user's quota
    - **files:** size, and the real file type from the first bytes. PDFs must start with `%PDF-`; images must be real JPEG, PNG or WebP. Images are re-encoded with PHP GD, which removes location and other metadata.
    - **links:** the URL must be well formed and https (or http, which is upgraded), with a maximum length of 2,048 characters.
-3. Files are uploaded to Cloudinary as `type=authenticated`, under `skimr/sources/{user_uuid}/{source_uuid}/`. Their ids are saved in `source_files`.
+3. Files are uploaded to Cloudinary as `type=authenticated`, under `{root}/sources/{user_uuid}/{source_uuid}/`. Their ids are saved in `source_files`.
 4. PHP creates a `sources` row with `status = processing` and the right `source_type`, plus an `ai_jobs` row of type `extract_source`. It sends Python the matching `input` (6.2): signed URLs for files, the URL plus signed upload parameters for links, or the text itself.
 5. React shows a progress bar and polls the job. When the job succeeds, PHP saves sections, chunks, vectors and references, and sets `status = ready`. If a link was unreadable, it sets `status = unreadable`, and the UI offers upload or paste.
 
@@ -508,7 +511,7 @@ Use only the libraries listed here. To add one, open a pull request that also up
 | Google OAuth | `league/oauth2-google` ^4 |
 | Validation | `respect/validation` ^2 |
 | HTTP client | `guzzlehttp/guzzle` ^7 |
-| Cloudinary | `cloudinary/cloudinary_php` ^2 |
+| Cloudinary | `cloudinary/cloudinary_php` ^3 |
 | Email | `resend/resend-php` ^1 |
 | Word export | `phpoffice/phpword` ^1 |
 | Markdown (guides) | `league/commonmark` ^2 (raw HTML escaped) |
@@ -539,8 +542,9 @@ Use only the libraries listed here. To add one, open a pull request that also up
 | i18n | `i18next` + `react-i18next` |
 | Accessible primitives | `@radix-ui/react-*` (dialog, dropdown, tooltip, tabs, toast) |
 | Icons | `lucide-react` |
-| Charts (admin) | `recharts` |
-| Citation map | `cytoscape` + `react-cytoscapejs` |
+| Charts (admin, Overview) | `recharts` |
+| Page transitions | `motion` (Framer Motion), with `LazyMotion` + `domAnimation`; the main pane only (added by P1, December 2026) |
+| Citation map | `cytoscape` (driven directly from a ref and loaded only on the Citation map tab; `react-cytoscapejs` isn't needed) |
 | Turnstile | `@marsidev/react-turnstile` |
 | Quality | ESLint, Prettier, Vitest + Testing Library, Playwright (end-to-end) |
 
@@ -786,7 +790,7 @@ The handler runs only after all eight pass. P1 owns the chain. Nobody bypasses i
 | Bots and spam | Turnstile on register, login, forgot password and contact. The server checks the `success`, `hostname` and `action` fields, and each token works once. |
 | Secret leakage | `.env` is in `.gitignore`; `.env.example` holds placeholder values only. GitHub secret scanning and push protection are on. Any leaked key is rotated the same day. |
 | Information leakage | `APP_DEBUG=false` in production. Errors return a request id, never a stack trace. Logs never contain passwords, tokens or full JWTs. |
-| Vulnerable dependencies | `composer audit`, `npm audit --audit-level=high` and `pip-audit` run in CI and block the merge. |
+| Vulnerable dependencies | `composer audit`, `pnpm audit --audit-level high` and `pip-audit` run in CI and block the merge. |
 | Abuse of AI quota | Per-user and global quotas (6.6); `429` with `Retry-After`. |
 
 ### 11.3 HTTP security headers (set by middleware)
@@ -946,7 +950,7 @@ Every word a user sees comes from a translation file. English is the source lang
 - Dates and numbers use `Intl.DateTimeFormat` and `Intl.NumberFormat` with the active locale. Times are stored in UTC and shown in the user's time zone.
 - Language is chosen in this order: (1) the logged-in user's `locale`, (2) the language in the URL on public pages, (3) the `Accept-Language` header, (4) English.
 - The switcher updates `users.locale` (via `PATCH /me`) and the URL.
-- CI fails if any key exists in `en` but is missing from `fr` or `es` (script: `npm run i18n:check`).
+- CI fails if any key exists in `en` but is missing from `fr` or `es` (script: `pnpm i18n:check`).
 - **Translation quality:** machine translation is allowed for a first draft. A team member who reads the language reviews it before release. Until then, those strings are listed in `docs/i18n-review.md`.
 - French and Spanish strings run about 20–30% longer than English. Buttons and table headers must not break; test every screen in French.
 
@@ -956,8 +960,8 @@ The look is quiet and professional: deep black, white and teal, with flat surfac
 
 **Banned:**
 
-- gradients
-- glassmorphism
+- gradients, except on the public home hero: the photo wash that fades into the page colour and one soft accent glow (approved by P1)
+- glassmorphism (one exception: the blurred backdrop behind the auth modal, 5.2)
 - glows
 - emoji in the UI
 - stock illustrations of robots or brains
@@ -974,19 +978,25 @@ One token file, `shared/design-tokens.css`, feeds both the Twig site and the Rea
 | --border | #E2E6E6 | #262A2A | 1 px borders, dividers |
 | --text | #0A0A0A | #F5F7F7 | Body text |
 | --text-muted | #525A5A | #A3ABAB | Secondary text, labels |
-| --primary | #0F766E | #2DD4BF | Buttons, links, active nav, focus |
+| --primary | #0F766E | #2DD4BF | Accent: focus rings, inline links, AI interpretation border, small highlights |
 | --primary-hover | #115E59 | #5EEAD4 | Hover |
 | --primary-fg | #FFFFFF | #050505 | Text on primary buttons |
 | --primary-subtle | #E6F4F2 | #0B2A27 | Selected rows, the AI interpretation box background |
 | --success | #15803D | #4ADE80 | Ready, verified |
 | --warning | #B45309 | #FBBF24 | Quota near its limit |
 | --danger | #B91C1C | #F87171 | Errors, destructive actions |
+| --inverse | #0A0A0A | #F5F7F7 | **Main actions** (Sign up, Get started, submit), CTA band, selected states |
+| --inverse-hover | #2A2D2D | #D4D9D9 | Hover on `--inverse` |
+| --inverse-fg | #FFFFFF | #050505 | Text on `--inverse` |
+| --text-subtle | #7A8282 | #6F7878 | Hints, captions (large text only) |
+
+**Black and white lead; teal is the accent.** Main buttons use `--inverse` (black in light mode, white in dark). Teal (`--primary`) is kept for focus rings, links in running text, AI interpretations and small highlights, never large areas.
 
 Every text and background pair must reach WCAG 2.2 AA contrast: 4.5:1 for normal text, 3:1 for large text and UI elements. Teal #0F766E on white is about 5.5:1, which passes.
 
 ### 14.2 Type, spacing and shape
 
-- **Fonts:** Inter (variable, self-hosted) for all interface text. JetBrains Mono for code and DOIs. Optionally Source Serif 4 for reading long syntheses.
+- **Fonts:** Inter (variable, self-hosted) for all interface text. JetBrains Mono for code and DOIs. Playwrite CU (self-hosted, `font-script`) only for the "Welcome back" and "Welcome to" greetings of the auth modal (P1, November 2026; "Skimr" in them keeps the wordmark style); never for body text, buttons or labels. Optionally Source Serif 4 for reading long syntheses.
 - **Type scale:** 12, 14, 16, 18, 20, 24, 30, 36 and 48 px. Body text is 16 px on public pages and 14 px in dense dashboard tables. Line height is 1.5 for body text and 1.2 for headings.
 - **Spacing:** a 4 px grid.
 - **Corner radius:** 6 px for inputs and buttons, 8 px for cards, 12 px for dialogs.
@@ -1101,14 +1111,15 @@ All files live on Cloudinary, and none are kept on the PHP server. Uploaded sour
 - Turn on **Settings → Security → "Allow delivery of PDF and ZIP files"**. Free accounts block PDF delivery by default, and without this setting Python can't download uploaded PDFs (images are not affected).
 - Create the upload presets `sources_private` (type authenticated) and `avatars` (public, incoming transformation: 256 × 256 crop on the face).
 - Keys go in `.env` only: `CLOUDINARY_URL=cloudinary://<key>:<secret>@<cloud_name>`.
+- `{root}` below is `CLOUDINARY_FOLDER`: `skimr-dev` on every laptop, `skimr-prod` on the server. Local testing never mixes with real users' files, and a dev folder can be emptied at any time. Site images (`skimr/site/...`) are shared by both.
 
 | Asset | Folder / public_id | Delivery type | Who uploads | Who reads |
 | --- | --- | --- | --- | --- |
-| Source PDF | `skimr/sources/{user_uuid}/{source_uuid}/file` | `authenticated` | PHP (server-side, signed); Python for open-access PDFs found via links or search, using PHP-signed upload parameters | Python via signed URL (15 min); user's browser via signed URL (10 min) |
-| Source page images | `skimr/sources/{user_uuid}/{source_uuid}/p{ordinal}` | `authenticated` | PHP, after GD re-encoding | Python via signed URL; browser via signed URL (shown beside the OCR text) |
-| Web snapshot (extracted text as .txt) | `skimr/sources/{user_uuid}/{source_uuid}/snapshot` | `authenticated` (raw) | Python, using PHP-signed upload parameters | Kept as proof of what the page said on the accessed date |
+| Source PDF | `{root}/sources/{user_uuid}/{source_uuid}/file` | `authenticated` | PHP (server-side, signed); Python for open-access PDFs found via links or search, using PHP-signed upload parameters | Python via signed URL (15 min); user's browser via signed URL (10 min) |
+| Source page images | `{root}/sources/{user_uuid}/{source_uuid}/p{ordinal}` | `authenticated` | PHP, after GD re-encoding | Python via signed URL; browser via signed URL (shown beside the OCR text) |
+| Web snapshot (extracted text as .txt) | `{root}/sources/{user_uuid}/{source_uuid}/snapshot` | `authenticated` (raw) | Python, using PHP-signed upload parameters | Kept as proof of what the page said on the accessed date |
 | PDF / image thumbnails | Same asset, with a `pg_1,w_400,f_auto` (PDF) or `w_400,f_auto` (image) transformation | `authenticated` | Generated | Browser via signed URL |
-| Avatar | `skimr/avatars/{user_uuid}` | `upload` (public) | PHP | Anyone (no personal data in the image URL beyond the uuid) |
+| Avatar | `{root}/avatars/{user_uuid}` | `upload` (public) | PHP | Anyone (no personal data in the image URL beyond the uuid) |
 | Site images, OG images | `skimr/site/...` | `upload` (public) | P5 manually or by script | Public pages |
 | Word exports | Not stored | – | Generated on request and streamed | Browser download |
 
@@ -1185,6 +1196,7 @@ RESEND_API_KEY=
 MAIL_FROM="Skimr <no-reply@[mail-domain]>"
 MAIL_REPLY_TO=
 CLOUDINARY_URL=
+CLOUDINARY_FOLDER=skimr-dev   # {root} in spec 16: skimr-dev locally, skimr-prod on the server
 AI_SERVICE_URL=http://localhost:8000
 AI_SERVICE_SECRET=change-me-shared-hmac-secret
 # ai-service/.env only:
@@ -1259,7 +1271,7 @@ skimr/
 **TypeScript:**
 
 - `strict: true` and no `any`.
-- API types are generated from `openapi.yaml` (`npm run api:types`, using `openapi-typescript`), never hand-written.
+- API types are generated from `openapi.yaml` (`pnpm api:types`, using `openapi-typescript`), never hand-written.
 - Server data is fetched only through React Query hooks inside each feature (e.g. `useProjects()`).
 - Components are written as functions, with one component per file.
 
@@ -1296,15 +1308,17 @@ skimr/
 
 ## 19. Team ownership and batch roadmap
 
-Five roles each own separate folders, and work moves forward in 7 batches over about 12 weeks. Every batch ends with something working on staging. Names are filled in once each person's strengths are known.
+Five roles each own separate folders, and work moves forward in 7 batches over about 12 weeks. Every batch ends with something working on staging.
+
+> **Revised 3 Dec 2026:** P1 now builds the remaining P2, P4 and P5 work, and B2–B6 for those roles are replaced by batches R1–R6 in `01-REVISED-PLAN.md`. P3 keeps `ai-service/`. The table below is kept for history.
 
 | Role | Member | Owns | Best fit |
 | --- | --- | --- | --- |
-| P1 – Tech lead and backend core | [name] | Slim skeleton, config, middleware, security, auth, OAuth, Turnstile, JWT, OpenAPI contract, CI, deployment | Strongest in PHP; careful, security-minded; comfortable with Git |
-| P2 – Backend features | [name] | Projects, sources (all types), Cloudinary, jobs and quotas, research endpoints, admin API, Resend emails, exports | Good with PHP and SQL; enjoys data modelling |
-| P3 – AI service | [name] | The whole `ai-service/`: extraction, embeddings, clustering, LLM router, synthesis, citations, gaps, chat, discovery | Strongest in Python; interested in ML |
-| P4 – Dashboard frontend | [name] | React app shell, sidebar, theme, i18n setup, UI components, auth screens, every user-facing dashboard feature | Strongest in React/TypeScript; eye for UI |
-| P5 – Public site, SEO and admin UI | [name] | Twig public site, SEO (sitemaps, robots, structured data), public synthesis pages, contact, admin console screens in React | Enjoys HTML/CSS and content; detail-oriented |
+| P1 – Tech lead and backend core | @joenash156 | Slim skeleton, config, middleware, security, auth, OAuth, Turnstile, JWT, OpenAPI contract, CI, deployment | Strongest in PHP; careful, security-minded; comfortable with Git |
+| P2 – Backend features | Prince (@Prina5) | Projects, sources (all types), Cloudinary, jobs and quotas, research endpoints, admin API, Resend emails, exports | Good with PHP and SQL; enjoys data modelling |
+| P3 – AI service | Kwantsimah (@kwantsimahschool) | The whole `ai-service/`: extraction, embeddings, clustering, LLM router, synthesis, citations, gaps, chat, discovery | Strongest in Python; interested in ML |
+| P4 – Dashboard frontend | Nana (@NanaBanyinKwofie) | React app shell, sidebar, theme, i18n setup, UI components, auth screens, every user-facing dashboard feature | Strongest in React/TypeScript; eye for UI |
+| P5 – Public site, SEO and admin UI | Caleb (@CALEB-KOUFIE) | Twig public site, SEO (sitemaps, robots, structured data), public synthesis pages, contact, admin console screens in React | Enjoys HTML/CSS and content; detail-oriented |
 
 ### 19.1 Batches
 

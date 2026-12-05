@@ -1,0 +1,13 @@
+{
+  "research": {
+    "errors": {
+      "job_running": "Esto ya se está ejecutando en el proyecto. Espera a que termine.",
+      "themes_required": "Busca primero los temas: la síntesis se redacta tema por tema.",
+      "not_enough_sources": "Añade primero al menos 2 fuentes listas.",
+      "ai_unavailable": "El servicio de IA se está activando. Inténtalo dentro de un minuto."
+    },
+    "validation": {
+      "merge_self": "Elige otro tema para combinar."
+    }
+  }
+}

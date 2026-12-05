@@ -1,0 +1,57 @@
+{
+  "greeting_morning": "Buenos días, {{name}}",
+  "greeting_afternoon": "Buenas tardes, {{name}}",
+  "greeting_evening": "Buenas noches, {{name}}",
+  "subtitle": "Así va tu investigación.",
+  "quick": {
+    "label": "Acciones rápidas",
+    "new_project": "Nuevo proyecto",
+    "new_project_hint": "Empieza una revisión a partir de una pregunta de investigación",
+    "find": "Buscar fuentes",
+    "find_hint": "Busca en bases de investigación abiertas",
+    "projects": "Todos los proyectos",
+    "projects_hint": "Abre un espacio de trabajo"
+  },
+  "recent": {
+    "title": "Proyectos recientes",
+    "all": "Ver todos",
+    "empty_title": "Empieza tu primer proyecto",
+    "empty_body": "Un proyecto reúne las fuentes de una pregunta de investigación. Skimr las agrupa en temas y redacta una síntesis que las cita."
+  },
+  "processing": {
+    "title": "En proceso",
+    "empty": "No hay nada en proceso. Las fuentes nuevas aparecen aquí mientras Skimr las lee.",
+    "count_one": "{{count}} fuente en proceso",
+    "count_other": "{{count}} fuentes en proceso"
+  },
+  "usage": {
+    "title": "Tus límites",
+    "resets": "Los límites diarios se reinician a las {{time}}.",
+    "ai_requests": "Solicitudes de IA hoy",
+    "sources": "Fuentes",
+    "storage": "Almacenamiento",
+    "links_added": "Enlaces añadidos hoy",
+    "storage_value": "{{used}} de {{limit}}",
+    "load_failed": "No pudimos cargar tu uso."
+  },
+  "stats": {
+    "label": "Tu investigación de un vistazo",
+    "projects": "Proyectos",
+    "sources": "Fuentes",
+    "ready_one": "{{count}} lista",
+    "ready_other": "{{count}} listas",
+    "findings": "Hallazgos",
+    "findings_hint": "Citas comprobadas con las fuentes",
+    "syntheses": "Síntesis",
+    "load_failed": "No pudimos cargar tus cifras."
+  },
+  "charts": {
+    "per_day_title": "Fuentes añadidas, últimos 30 días",
+    "per_day_total_one": "{{count}} en total",
+    "per_day_total_other": "{{count}} en total",
+    "by_type_title": "Fuentes por tipo",
+    "sources_one": "{{count}} fuente",
+    "sources_other": "{{count}} fuentes",
+    "empty": "Todavía no hay fuentes."
+  }
+}

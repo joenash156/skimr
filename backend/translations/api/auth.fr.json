@@ -1,0 +1,22 @@
+{
+  "auth": {
+    "errors": {
+      "invalid_credentials": "L'adresse e-mail ou le mot de passe est incorrect.",
+      "account_locked": "Trop de tentatives. Réessayez dans {minutes} minutes.",
+      "account_suspended": "Ce compte a été suspendu. Contactez le support si vous pensez qu'il s'agit d'une erreur.",
+      "refresh_reused": "Pour votre sécurité, vous avez été déconnecté partout. Veuillez vous reconnecter.",
+      "email_taken": "Un compte existe déjà avec cette adresse e-mail."
+    },
+    "messages": {
+      "reset_link_sent": "Si cette adresse existe, nous vous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "email_change_sent": "Nous avons envoyé un lien de confirmation à votre nouvelle adresse. Votre e-mail sera modifié dès que vous l'ouvrirez."
+    }
+  },
+  "validation": {
+    "password": {
+      "length": "Utilisez entre 10 et 72 caractères.",
+      "letter_and_number": "Incluez au moins une lettre et un chiffre.",
+      "common": "Ce mot de passe est trop courant. Choisissez-en un autre."
+    }
+  }
+}

@@ -54,7 +54,7 @@ The Python AI service extracts and analyses them. PHP is the hub: it owns MySQL,
 
 **Don't touch:** `src/Auth`, `Security`, `Shared`, `Users` (P1; ask them), `ai-service/` (P3), `frontend/` (P4/P5), public templates (P5).
 
-**Stack:** PHP 8.2+, Slim 4, Doctrine DBAL 4 + Migrations, cloudinary/cloudinary_php 2, resend/resend-php, guzzle 7, phpoffice/phpword 1, ramsey/uuid, PHP's GD extension, PHPUnit.
+**Stack:** PHP 8.2+, Slim 4, Doctrine DBAL 4 + Migrations, cloudinary/cloudinary_php 3, resend/resend-php, guzzle 7, phpoffice/phpword 1, ramsey/uuid, PHP's GD extension, PHPUnit.
 
 ## 3. Contracts
 
@@ -79,15 +79,40 @@ P1's B0 is in place. Build on it; don't recreate or edit these files (they're P1
 - **Settings:** inject the container key `'settings'` (built in `config/settings.php`). Never call `getenv()` or read `$_ENV`. If you need a new `.env` variable, ask P1 to add it to `settings.php` and `.env.example`.
 - **Database:** inject `Doctrine\DBAL\Connection`. It's already configured with utf8mb4 and `time_zone = '+00:00'`, so every `DATETIME(3)` is UTC. Prepared statements or the query builder only, and only inside repositories.
 - **Errors:** throw the exceptions in `App\Shared\Exception\`: `NotFoundException`, `ForbiddenException`, `ValidationException(['field' => 'translation.key'])`, `ConflictException`, `QuotaExceededException($retryAfterSeconds)`, `PayloadTooLargeException`, `BadRequestException`. `ErrorHandler` turns them into the spec 10.1 envelope with the right status, a `request_id` and the translated message. Don't catch-and-format errors in controllers.
+- **Validation:** `App\Shared\Http\Input::fromRequest($request)` reads the JSON body field by field (`requiredString`, `optionalString`, `email`, `optionalPhone`, `optionalLocale`, `accepted`, `confirms`, `addError`) and `validate()` throws one 422 with every field error. The error keys (`validation.required`, `validation.too_long`, ...) are already translated in `shared.*.json`. See `App\Auth\Http\AuthController` for examples.
 - **Responses:** inject `App\Shared\Http\JsonResponder` and use `success()`, `created()`, `paginated()` and `noContent()`. Never `json_encode` in a controller.
 - **Messages:** put your API strings in `backend/translations/api/{module}.{en,fr,es}.json` (nested JSON becomes dotted keys). Inject `App\Shared\Translator`. Add machine-drafted FR/ES strings to `docs/i18n-review.md`.
 - **Time:** inject `App\Shared\Clock\Clock` instead of `new DateTimeImmutable()`. Use `FrozenClock` in tests.
-- **Auth until B1:** `AuthMiddleware` and `RoleGuard` exist but are fail-closed stubs: they reject every request until P1 finishes B1. Attach them to your routes now. They start working without any change on your side. The authenticated user will be on the request attribute `App\Shared\Http\RequestAttributes::USER`.
+- **Auth (working since P1's B1, PR "auth core"):**
+    - Protect a group with `->add(RoleGuard::allow('admin', 'super_admin'))->add(AuthMiddleware::class)` (Slim runs the last-added first, so Auth runs before RoleGuard). Plain user routes need only `->add(AuthMiddleware::class)`.
+    - The signed-in user is `$request->getAttribute(RequestAttributes::USER)`, an `App\Users\User` (readonly: `id`, `uuid`, `role`, `status`, `email`, `locale`, ...; helpers `isAdmin()`, `isSuperAdmin()`). Never put a `User` straight into a response: it carries the password hash.
+    - Admin actions on another account: inject `App\Security\RolePolicy` and call `assertCanActOn($actor, $target, RolePolicy::ACTION_SUSPEND)` (also `ACTION_REACTIVATE`, `ACTION_DELETE`, `ACTION_CHANGE_ROLE`, `ACTION_RESET_QUOTA`, `ACTION_VIEW`). This is the brief's "`RoleGuard::assertCanActOn`". It throws 403 and writes the `security.forbidden` audit row itself.
+    - `ProjectPolicy` implements `App\Security\Policy` (`can(User $user, string $ability, object $resource): bool`).
+    - Audit: inject `App\Security\Audit\AuditLogger` and call `log($actor, AuditEvent::ADMIN_USER_SUSPENDED, 'user', $target->uuid, $reason, $meta, ClientIp::of($request))`. Event names are constants on `App\Security\Audit\AuditEvent`. No secrets in `reason` or `meta`.
+    - Invite tokens: inject `App\Auth\Token\UserTokenService`. `issue($userId, TokenType::ADMIN_INVITE, 86400)` returns the raw token for the email link; issuing again cancels the previous link (so "resend" needs nothing extra); `revoke($userId, $type)` cancels without issuing.
+    - Rate limits: inject `App\Security\RateLimit\RateLimiter` and call `consume(RateLimit::upload(), 'user:' . $user->uuid)` (also `RateLimit::addLink()`). It throws 429 `RATE_LIMITED` with `Retry-After`. The general 120-per-minute API limit is already applied globally.
+- **Email interface:** your `MailService` must implement `App\Shared\Mail\Mailer` (`send(string $template, string $to, string $locale, array $vars, bool $optional = false): void`). Until it exists, P1's auth code sends through `LogMailer`, which writes each email to `backend/var/mail.log`. When yours is ready, bind it in `backend/config/container/mail.php`: `Mailer::class => \DI\get(MailService::class)`. That file loads after P1's `auth.php`, so it wins. Templates P1's auth code sends, with their variables:
+    - `verify_email`: `first_name`, `link`, `expires_hours` (24)
+    - `reset_password`: `first_name`, `link`, `expires_minutes` (60)
+    - `new_sign_in`: `first_name`, `at` (ISO 8601, UTC), `ip`, `user_agent`
+    - `password_changed`: `first_name`, `at`
+    - `suspicious_activity`: `first_name`, `at`
+
+    For `admin_invite`, build the link with `App\Auth\AuthLinks::acceptInvite($rawToken)` (it points at `/app/accept-invite?token=...`).
+- **Tests with the database:** `composer test` creates and migrates a separate `skimr_test` database first (your migrations included), so your dev data is never touched. Extend `App\Tests\DatabaseTestCase` for DB tests: it empties P1's tables before each test and gives you `db()`, `service(Class::class)` and `createUser([...])`. Empty your own tables in your test's `setUp()`.
 - **Migrations:** P1's first migration is `Version20261119230000` (users, user_tokens, login_events, rate_limits, audit_logs, settings). Yours must have a **later timestamp** (`vendor/bin/doctrine-migrations generate`). Write raw MySQL in `addSql()` with `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`. Foreign keys to `users.id` are `BIGINT UNSIGNED`. Every `down()` must undo its `up()`: CI runs migrations up, down to the first version, then up again, on a real MySQL 8.
 - **CLI commands** (e.g. `app:seed-demo` in B6): register them in your container file with `'console.commands' => \DI\add([YourCommand::class])`. Don't edit `bin/console`.
 - **`/me` endpoints you own** (`/me/avatar`, `/me/usage`, `/me/export`): put them in your own routes file. P1 owns `GET/PATCH/DELETE /me`.
-- **`GET /me` returns `features`** (`upload_images`, `add_link`, `paste_text`, `discover`, `chat`). P4 hides menu items from it. In B4, when you build `/admin/settings`, store the flags in the `settings` table; P1 reads them for `/me`.
-- **Local checks before every PR** (in `backend/`): `composer test`, `composer stan`, `composer cs`. CI runs the same, plus `composer audit`.
+- **`GET /me` returns `features`** (`upload_images`, `add_link`, `paste_text`, `discover`, `chat`). P4 hides menu items from it. P1 reads them through `App\Shared\Settings\FeatureFlags`. In B4, `/admin/settings` writes them through `App\Shared\Settings\SettingsRepository::set('features', [...], $admin->id)` as **one** row, key `features`, value a JSON object of booleans (`FeatureFlags::SETTINGS_KEY`, `FeatureFlags::FLAGS`). Only a real `true` enables a flag. Use the same repository for your other settings.
+- **Optional emails:** before sending one (sources ready, report ready, project invite, digest), check `App\Users\NotificationPrefs::wants($user, 'processing_done')` etc. Security emails ignore the prefs.
+- **Account deletion (B2):** `DELETE /me` sets `status = deleted` and `deleted_at`. Your purge job (spec 9.2) removes accounts whose `deleted_at` is older than 30 days, with their projects and Cloudinary files.
+- **Contact form template** (for P5): `contact_message`, sent to the team inbox, always in English. Variables: `name`, `email`, `message`, `locale` (the visitor's language), `at` (ISO 8601, UTC). Escape everything; `message` is untrusted visitor text (plain text, keep line breaks).
+- **More auth email templates** (B2): `email_change_requested` (to the old address: `first_name`, `new_email`, `at`) and `email_changed` (to the old address once confirmed: same variables). The confirmation link itself reuses `verify_email`.
+- **Route groups:** the callback you pass to `$app->group(...)` must **not** be `static`. Slim binds it to the container, and a static closure fails with "bindToContainer(): Return value must be of type callable". See `config/routes/me.php`.
+- **Local checks before every PR** (in `backend/`): `composer test`, `composer stan`, `composer cs`, `composer contract`. CI runs the same, plus `composer audit`. **`composer contract` fails if you add an `/api/v1` route without describing it in `docs/api/openapi.yaml` in the same PR** (P1 rejects such PRs anyway).
+- **Hero carousel setting (for P5's B4 screen).** Accept and store the settings key `public.hero_slides` through `/admin/settings` with `SettingsRepository::set()`. Shape and rules are in `App\Public\Hero\HeroSlides` (P1): a list of at most 6 `{image_url, heading{en,fr,es}, alt{en,fr,es}}`. Upload hero images to Cloudinary under `skimr/site/hero/` (public delivery, spec 16) and validate the same URL rule server-side before saving.
+- **Site profile setting (for P5's B4 screen).** Accept `public.site_profile` through `/admin/settings` (shape and rules in `App\Public\Site\SiteProfiles`, P1) and apply the same checks server-side before saving: a valid email, a phone of `+`, digits, spaces and `()-.`, an address per language (at most 200 characters), and social URLs that are `https` on the network's own domain.
+- **Mail (P1 polish of your B0, merged).** `Mailer` falls back to `LogMailer` (writes `var/mail.log`) when `RESEND_API_KEY` is empty outside production, so local sign-up links keep working; production always uses your `MailService`. Contact-form emails set `reply_to` to the visitor. Templates get an `optional` flag: only optional emails show the notification-settings link (security emails can't be turned off, spec 15.2). Times render as `2026-11-23 10:30 UTC`. Keep these when you add templates.
 - **Integration branch is `dev`.** Branch from it; open PRs into it.
 
 ---
@@ -122,7 +147,7 @@ P1's B0 is in place. Build on it; don't recreate or edit these files (they're P1
     - `signedUploadParams(publicId, resourceType)`, which Python uses to upload open-access PDFs and web snapshots
     - `delete(publicId)`
 
-    Folder layout follows spec 16: `skimr/sources/{user_uuid}/{source_uuid}/...`.
+    Folder layout follows spec 16: `{root}/sources/{user_uuid}/{source_uuid}/...`. `{root}` is `$settings['cloudinary']['folder']` (`CLOUDINARY_FOLDER`: `skimr-dev` locally, `skimr-prod` on the server). Never hard-code `skimr/`.
 3. **`Mail/MailService`:**
     - renders Twig HTML + text from `templates/emails/{locale}/`, then sends via Resend
     - logs and swallows failures
@@ -214,7 +239,7 @@ P1's B0 is in place. Build on it; don't recreate or edit these files (they're P1
 6. **Admin users API** (P5 needs it now):
     - `GET /admin/users` (filters, sort, pagination) and `/admin/users/{id}`
     - `POST /admin/users/{id}/suspend|reactivate|delete|reset-quota|resend-verification`
-    - a reason is required; check `RoleGuard::assertCanActOn`; write an audit entry for every action
+    - a reason is required; check `RolePolicy::assertCanActOn` (see 3a); write an audit entry for every action
 
 **Acceptance:**
 

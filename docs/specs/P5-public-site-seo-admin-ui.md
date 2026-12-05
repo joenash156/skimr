@@ -93,14 +93,27 @@ P1's B0 is in place. Build on it; don't recreate or edit these files (they're P1
 
     That's the only inline script allowed. Alpine.js and everything else load as files with `defer`. Check the browser console for CSP errors on every page.
 - **Your HTML 404/500 pages:** by default, errors are JSON. To render your Twig error pages for public URLs, define the container key `'error.html_renderer'` in `config/container/public.php` as a `\Closure(ServerRequestInterface $request, int $status): ?ResponseInterface`. Return `null` to fall back to JSON. P1's `ErrorHandler` calls it for every non-`/api/` path, and the security headers are still added. Unpublished syntheses (410) can use the same renderer.
+- **Route groups:** the callback you pass to `$app->group(...)` must **not** be `static` (Slim binds it to the container; a static closure fails at startup). See `config/routes/me.php`.
 - **Locale:** in `LocaleMiddleware`, set the request attribute `RequestAttributes::LOCALE` (`'locale'`) to the URL's language. The error handler then answers in that language too.
 - **Indexing rules are already handled.** `SecurityHeadersMiddleware` sends `X-Robots-Tag: noindex, nofollow` on `/app*` and `/api*`, and on **every** page when `APP_ENV` isn't `production`. Don't add your own. Your `robots.txt` still needs the spec 12.5 content.
 - **Contact form (B2):** throw the exceptions in `App\Shared\Exception\` (e.g. `ValidationException(['email' => 'contact.email.invalid'])`) and return JSON with `App\Shared\Http\JsonResponder`. Your only migration (`contact_messages`) must have a timestamp later than P1's `Version20261119230000`. Generate it with `vendor/bin/doctrine-migrations generate` in `backend/`.
+- **Contact form security (ready since P1's B1):**
+    - Turnstile: `$turnstile = $app->getContainer()->get(App\Security\Turnstile\TurnstileVerifier::class);` then `->add($turnstile->middleware('contact'))` on the POST route. It reads `cf-turnstile-response` (the field the widget adds to HTML forms) or `turnstile_token`, and fails with 403 `TURNSTILE_FAILED`. Set the widget's `data-action="contact"` so the action check passes. Locally the Cloudflare test keys in `.env.example` always pass.
+    - Rate limit: `$limiter = $app->getContainer()->get(App\Security\RateLimit\RateLimiter::class);` then add `->add($limiter->middleware(RateLimit::contact(), RateLimiter::byIp()))` **after** the Turnstile middleware (Slim runs the last-added first, so the rate limit is checked before Turnstile, as spec 11 orders). It answers 429 `RATE_LIMITED`. `config/routes/auth.php` shows the pattern.
+    - Validation: `App\Shared\Http\Input::fromRequest($request)` then `email()`, `requiredString()`... and `validate()` (one 422 with every field error; messages already translated).
+    - Email: inject `App\Shared\Mail\Mailer` and call `send('contact_message', $teamInbox, 'en', ['name' => ..., 'email' => ..., 'message' => ..., 'locale' => ..., 'at' => <ISO 8601 UTC>])`, where `$teamInbox` is `$settings['mail']['reply_to']` (`MAIL_REPLY_TO`, the team inbox per spec 15). If it's empty, skip the email and log a warning; the message is still stored. **You're not blocked on P2:** this call works today (it writes to `backend/var/mail.log`), and P2's `MailService` plus the `contact_message` template take over when merged, with no change on your side.
+    - Contract: `POST /api/v1/contact` is in `docs/api/openapi.yaml` (request, 201 response, errors). Match it exactly; `composer contract` checks the route exists there.
 - **Admin UI:** you need `recharts` from P4's `frontend/package.json` (P4 adds it in B0); don't edit their `package.json`. `shared/design-tokens.css` is P4's, and you're the required second reviewer.
-- **Local checks before every PR** (in `backend/`): `composer test`, `composer stan`, `composer cs`.
+- **Local checks before every PR** (in `backend/`): `composer test`, `composer stan`, `composer cs`, `composer contract` (the last fails if an `/api/v1` route is missing from `docs/api/openapi.yaml`; your public HTML pages are not checked).
+- **Home hero carousel (admin screen, B4).** The slides come from `App\Public\Hero\HeroSlides`, which reads the settings key `public.hero_slides` (JSON list, at most 6): `{"image_url": "https://res.cloudinary.com/<cloud>/image/upload/skimr/site/hero/<id>.jpg", "heading": {"en","fr","es"}, "alt": {"en","fr","es"}}`. Only Cloudinary or `/assets/` images are shown; a missing language falls back to English; with nothing stored, the four default slides (`public/assets/hero/`) are used. Your B4 super-admin settings screen adds, edits, reorders and removes them through P2's `/admin/settings` API.
+- **Contact details and social links (admin screen, B4).** The footer and contact page read `App\Public\Site\SiteProfiles`, settings key `public.site_profile`: `{"email", "phone", "address": {"en","fr","es"}, "socials": {"linkedin","x","github","instagram","facebook","youtube"}}`, every field optional. Social links must be `https` on that network's own domain (x.com or twitter.com, linkedin.com, ...); anything else is dropped. Without an email, the team inbox (`MAIL_REPLY_TO`) is shown. Add a form for it on the super-admin settings screen.
+- **Logo and favicon:** `public/assets/brand/` (mark.svg, logo-light.png, logo-dark.png, app icons) and the `macros/brand.html.twig` macros (`mark()`, `wordmark()`). Use those; don't draw the logo again.
 - **Integration branch is `dev`.** Branch from it; open PRs into it.
 
 ---
+
+- **Auth modal links (November 2026):** any public link to `/app/login` or `/app/register` must carry `data-auth="login"` or `data-auth="register"`. Then `auth-island.js`, added by `base.html.twig` once the dashboard is built, opens the auth modal in place. Without the attribute, the link just opens the page. `?auth=register` on any public URL opens the modal on load (handy for emails and ads). The phone menu closes itself on the `auth-open` window event.
+- **Asset URLs:** use `{{ asset('/assets/...') }}` for every file in `public/`. It appends `?v=<file time>`, so browsers never keep a stale stylesheet or favicon after a deploy. `asset_exists()` tells you whether a built file is there.
 
 ## B0 — Foundations (week 1)
 
@@ -116,7 +129,7 @@ P1's B0 is in place. Build on it; don't recreate or edit these files (they're P1
     - header: logo, nav, language switcher, theme toggle, and **Log in / Sign up buttons linking to `/app/login` and `/app/register`**
     - footer
     - mobile menu (Alpine.js)
-3. **Tailwind CLI build** of `public/assets/site.css` from `shared/design-tokens.css`: add `npm run build:public` in `backend/package.json`, purged to under 30 KB gzipped.
+3. **Tailwind CLI build** of `public/assets/site.css` from `shared/design-tokens.css`: add `pnpm build:public` in `backend/package.json`, purged to under 30 KB gzipped.
 4. **Locale and URLs:**
     - `src/Public/Twig/TransExtension` (wraps a `Translator` pointed at `translations/public/`; see 3a)
     - `LocaleMiddleware`: `/{lang}` accepts only en, fr and es; anything else is a 404. It sets the `locale` request attribute.

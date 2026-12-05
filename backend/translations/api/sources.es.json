@@ -1,0 +1,44 @@
+{
+  "sources": {
+    "duplicate": "Este PDF ya está en este proyecto.",
+    "type": {
+      "unsupported": "Por ahora solo se pueden subir archivos PDF."
+    },
+    "pdf": {
+      "invalid": "Elige un archivo PDF válido.",
+      "too_large": "El PDF debe pesar 10 MB o menos."
+    },
+    "retry": {
+      "not_available": "Solo se pueden reintentar las fuentes fallidas o ilegibles.",
+      "file_missing": "El archivo de origen ya no está disponible."
+    },
+    "error": {
+      "invalid_pdf": "Este archivo no es un PDF válido.",
+      "encrypted_pdf": "Este PDF está protegido con contraseña y no se puede leer.",
+      "file_too_large": "Este PDF es demasiado grande para procesarlo.",
+      "ocr_unreadable": "No se pudo leer el texto de este PDF.",
+      "empty_text": "No se encontró texto legible en este PDF.",
+      "timed_out": "El procesamiento tardó demasiado. Inténtalo de nuevo.",
+      "ai_unavailable": "El servicio de procesamiento no está disponible temporalmente.",
+      "job_lost": "El procesamiento se interrumpió. Inténtalo de nuevo.",
+      "invalid_result": "No se pudo guardar el resultado del procesamiento.",
+      "unreadable": "No se pudo leer esta fuente.",
+      "login_required": "Esta página pide iniciar sesión, así que no pudimos leerla.",
+      "js_required": "Esta página solo muestra su texto en un navegador, así que no pudimos leerla.",
+      "blocked": "Este sitio nos impidió leer la página.",
+      "too_short": "Esta página tiene muy poco texto.",
+      "unsafe_url": "Por seguridad, no abrimos este enlace.",
+      "fetch_failed": "No pudimos cargar esta página.",
+      "download_failed": "No pudimos descargar el archivo.",
+      "upload_failed": "No pudimos guardar el archivo. Inténtalo de nuevo.",
+      "text_too_long": "Este texto supera los 50 000 caracteres."
+    },
+    "link": {
+      "invalid": "Escribe un enlace web (https://…) o un DOI.",
+      "duplicate": "Este enlace ya está en este proyecto."
+    },
+    "text": {
+      "too_long": "El texto pegado puede tener como máximo 50 000 caracteres."
+    }
+  }
+}

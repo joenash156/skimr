@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.5.0
+  version: 0.6.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -578,7 +578,7 @@ paths:
             example:
               title: AI adoption in Ghanaian SMEs
               research_question: What stops small firms in Ghana from adopting AI tools?
-              discipline: Business
+              disciplines: [Business, Development economics]
               language: en
       responses:
         '201':
@@ -1620,8 +1620,14 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 200 }
         research_question: { type: [string, 'null'], maxLength: 2000 }
-        discipline: { type: [string, 'null'], maxLength: 160 }
+        disciplines: { $ref: '#/components/schemas/Disciplines' }
         language: { $ref: '#/components/schemas/Locale' }
+
+    Disciplines:
+      type: array
+      description: "Up to 5 discipline names, in order. Stored once each (normalised); duplicates are ignored case-insensitively."
+      maxItems: 5
+      items: { type: string, minLength: 1, maxLength: 80 }
 
     ProjectUpdate:
       type: object
@@ -1630,18 +1636,18 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 200 }
         research_question: { type: [string, 'null'], maxLength: 2000 }
-        discipline: { type: [string, 'null'], maxLength: 160 }
+        disciplines: { $ref: '#/components/schemas/Disciplines' }
         language: { $ref: '#/components/schemas/Locale' }
         status: { type: string, enum: [active, archived], description: Owner only. }
 
     Project:
       type: object
-      required: [id, title, research_question, discipline, language, status, role, source_count, ready_count, processing_count, created_at, updated_at]
+      required: [id, title, research_question, disciplines, language, status, role, source_count, ready_count, processing_count, created_at, updated_at]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         title: { type: string }
         research_question: { type: [string, 'null'] }
-        discipline: { type: [string, 'null'] }
+        disciplines: { type: array, items: { type: string } }
         language: { $ref: '#/components/schemas/Locale' }
         status: { type: string, enum: [active, archived] }
         role: { $ref: '#/components/schemas/ProjectRole' }

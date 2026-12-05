@@ -65,11 +65,7 @@ export function CompleteProfilePage() {
   return (
     <AuthLayout title={t('complete_profile.title')} description={t('complete_profile.description')}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        {alert && (
-          <Alert tone={alert.tone} requestId={alert.requestId}>
-            {alert.message}
-          </Alert>
-        )}
+        {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label={t('fields.first_name')}

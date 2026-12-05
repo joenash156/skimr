@@ -91,8 +91,8 @@ final class ProjectController
         $values = [
             'title' => $in->requiredString('title', 200),
             'research_question' => $in->optionalString('research_question', 2000),
-            'discipline' => $in->optionalString('discipline', 160),
             'language' => $language ?? 'en',
+            'disciplines' => $this->disciplines($in),
         ];
         $in->validate();
 
@@ -114,8 +114,8 @@ final class ProjectController
         if ($in->has('research_question')) {
             $values['research_question'] = $in->optionalString('research_question', 2000);
         }
-        if ($in->has('discipline')) {
-            $values['discipline'] = $in->optionalString('discipline', 160);
+        if ($in->has('disciplines')) {
+            $values['disciplines'] = $this->disciplines($in);
         }
         if ($in->has('language')) {
             $language = $in->optionalLocale('language');
@@ -160,6 +160,26 @@ final class ProjectController
         if (!$this->policy->can($this->currentUser($request), $ability, $project)) {
             throw new NotFoundException();
         }
+    }
+
+    /**
+     * `disciplines`: up to 5 names of at most 80 characters (spec 9.2, normalised).
+     *
+     * @return list<string>
+     */
+    private function disciplines(Input $in): array
+    {
+        if (!$in->has('disciplines') || $in->raw('disciplines') === null) {
+            return [];
+        }
+        $names = Disciplines::fromInput($in->raw('disciplines'));
+        if ($names === null) {
+            $in->addError('disciplines', 'validation.invalid');
+
+            return [];
+        }
+
+        return $names;
     }
 
     private function currentUser(ServerRequestInterface $request): User

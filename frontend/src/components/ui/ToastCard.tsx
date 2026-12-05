@@ -37,11 +37,6 @@ export function ToastCard({ item }: { item: ToastItem }) {
             {item.description}
           </RadixToast.Description>
         )}
-        {item.requestId && (
-          <p className="font-mono text-xs text-muted select-all">
-            {t('errors.reference', { id: item.requestId })}
-          </p>
-        )}
       </div>
       <RadixToast.Close
         aria-label={t('ui.close')}

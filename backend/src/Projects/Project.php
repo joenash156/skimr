@@ -15,7 +15,8 @@ final class Project
         public readonly int $ownerId,
         public readonly string $title,
         public readonly ?string $researchQuestion,
-        public readonly ?string $discipline,
+        /** @var list<string> */
+        public readonly array $disciplines,
         public readonly string $language,
         public readonly string $status,
         public readonly \DateTimeImmutable $createdAt,
@@ -36,7 +37,7 @@ final class Project
             ownerId: (int) $row['owner_id'],
             title: (string) $row['title'],
             researchQuestion: self::nullableString($row['research_question'] ?? null),
-            discipline: self::nullableString($row['discipline'] ?? null),
+            disciplines: Disciplines::fromColumn($row['disciplines'] ?? null),
             language: (string) $row['language'],
             status: (string) $row['status'],
             createdAt: self::date($row['created_at']),
@@ -48,7 +49,6 @@ final class Project
         );
     }
 
-    /** @return array<string, mixed> */
     /**
      * @param array{role?: string, source_count?: int, ready_count?: int, processing_count?: int}|null $summary
      * @return array<string, mixed>
@@ -59,7 +59,7 @@ final class Project
             'id' => $this->uuid,
             'title' => $this->title,
             'research_question' => $this->researchQuestion,
-            'discipline' => $this->discipline,
+            'disciplines' => $this->disciplines,
             'language' => $this->language,
             'status' => $this->status,
             'role' => $summary['role'] ?? $this->memberRole,

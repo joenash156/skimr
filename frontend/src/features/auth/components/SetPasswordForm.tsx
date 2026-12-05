@@ -44,11 +44,6 @@ export function SetPasswordForm({ submitLabel, pending, onSubmit }: SetPasswordF
       noValidate
       className="flex flex-col gap-4"
     >
-      {alert && (
-        <Alert tone={alert.tone} requestId={alert.requestId}>
-          {alert.message}
-        </Alert>
-      )}
       <PasswordInput
         label={t('fields.new_password')}
         hint={t('fields.password_hint')}
@@ -65,6 +60,7 @@ export function SetPasswordForm({ submitLabel, pending, onSubmit }: SetPasswordF
         error={fieldError(formState.errors.password_confirmation)}
         {...register('password_confirmation')}
       />
+      {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
       <Button type="submit" size="lg" fullWidth loading={pending}>
         {submitLabel}
       </Button>

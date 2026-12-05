@@ -124,11 +124,6 @@ export function RegisterView() {
 
   return (
     <div className="flex flex-col gap-5">
-      {alert && (
-        <Alert tone={alert.tone} requestId={alert.requestId}>
-          {alert.message}
-        </Alert>
-      )}
       <GoogleButton />
       <OrDivider />
 
@@ -234,6 +229,7 @@ export function RegisterView() {
             if (value) setTurnstileError(undefined);
           }}
         />
+        {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={mutation.isPending}>
           {t('register.submit')}
         </Button>

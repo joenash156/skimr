@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { TagInput } from '@/components/ui/TagInput';
 import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/lib/auth/useAuth';
 import { applyServerFieldErrors } from '@/lib/forms/serverErrors';
@@ -20,7 +21,7 @@ import { useCreateProject, useUpdateProject } from './queries';
 const schema = z.object({
   title: requiredText(200),
   research_question: optionalText(2000),
-  discipline: optionalText(160),
+  disciplines: z.array(z.string().max(80)).max(5),
   language: z.enum(SUPPORTED_LANGUAGES),
 });
 type Values = z.input<typeof schema>;
@@ -33,7 +34,7 @@ export interface ProjectFormDialogProps {
   onCreated?: (project: Project) => void;
 }
 
-const FIELDS = ['title', 'research_question', 'discipline', 'language'] as const;
+const FIELDS = ['title', 'research_question', 'disciplines', 'language'] as const;
 
 /** The "New project" form (spec 5.3) and the edit form, in one dialog. */
 export function ProjectFormDialog({
@@ -51,10 +52,10 @@ export function ProjectFormDialog({
   const defaults = (): Values => ({
     title: project?.title ?? '',
     research_question: project?.research_question ?? '',
-    discipline: project?.discipline ?? user?.discipline ?? '',
+    disciplines: project ? [...project.disciplines] : user?.discipline ? [user.discipline] : [],
     language: project?.language ?? (isSupportedLanguage(user?.locale) ? user.locale : 'en'),
   });
-  const { register, handleSubmit, reset, setError, formState } = useForm<Values>({
+  const { register, control, handleSubmit, reset, setError, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults(),
     mode: 'onTouched',
@@ -71,7 +72,7 @@ export function ProjectFormDialog({
     const body = {
       title: values.title,
       research_question: values.research_question || null,
-      discipline: values.discipline || null,
+      disciplines: values.disciplines,
       language: values.language,
     };
     const onError = (error: unknown) => {
@@ -133,14 +134,21 @@ export function ProjectFormDialog({
           error={fieldError(formState.errors.research_question)}
           {...register('research_question')}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label={t('form.discipline')}
-            placeholder={t('form.discipline_placeholder')}
-            autoComplete="off"
-            error={fieldError(formState.errors.discipline)}
-            {...register('discipline')}
-          />
+        <Controller
+          control={control}
+          name="disciplines"
+          render={({ field }) => (
+            <TagInput
+              label={t('form.disciplines')}
+              hint={t('form.disciplines_hint')}
+              placeholder={t('form.discipline_placeholder')}
+              values={field.value}
+              onChange={field.onChange}
+              error={formState.errors.disciplines ? t('form.disciplines_invalid') : undefined}
+            />
+          )}
+        />
+        <div className="grid gap-4">
           <Select
             label={t('form.language')}
             options={SUPPORTED_LANGUAGES.map((code) => ({

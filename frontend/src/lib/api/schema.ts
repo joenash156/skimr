@@ -1077,14 +1077,16 @@ export interface components {
         ProjectInput: {
             title: string;
             research_question?: string | null;
-            discipline?: string | null;
+            disciplines?: components["schemas"]["Disciplines"];
             language?: components["schemas"]["Locale"];
         };
+        /** @description Up to 5 discipline names, in order. Stored once each (normalised); duplicates are ignored case-insensitively. */
+        Disciplines: string[];
         /** @description Every field is optional; send only what changes. A status-only body archives or restores. */
         ProjectUpdate: {
             title?: string;
             research_question?: string | null;
-            discipline?: string | null;
+            disciplines?: components["schemas"]["Disciplines"];
             language?: components["schemas"]["Locale"];
             /**
              * @description Owner only.
@@ -1096,7 +1098,7 @@ export interface components {
             id: components["schemas"]["Uuid"];
             title: string;
             research_question: string | null;
-            discipline: string | null;
+            disciplines: string[];
             language: components["schemas"]["Locale"];
             /** @enum {string} */
             status: "active" | "archived";
@@ -2374,7 +2376,10 @@ export interface operations {
                  * @example {
                  *       "title": "AI adoption in Ghanaian SMEs",
                  *       "research_question": "What stops small firms in Ghana from adopting AI tools?",
-                 *       "discipline": "Business",
+                 *       "disciplines": [
+                 *         "Business",
+                 *         "Development economics"
+                 *       ],
                  *       "language": "en"
                  *     }
                  */

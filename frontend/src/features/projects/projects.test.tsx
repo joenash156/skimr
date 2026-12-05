@@ -27,7 +27,7 @@ function project(overrides: Record<string, unknown> = {}) {
     id: 'p1',
     title: 'AI adoption in Ghanaian SMEs',
     research_question: 'What stops small firms adopting AI?',
-    discipline: 'Business',
+    disciplines: ['Business'],
     language: 'en',
     status: 'active',
     role: 'owner',
@@ -72,6 +72,7 @@ function fakeApi(projects: ReturnType<typeof project>[]) {
         data: project({ id: 'p9', title: 'Remote work', source_count: 0 }),
       });
     if (config.url === '/projects/p9/sources') return respond(config, 200, { data: [] });
+    if (config.url === '/projects/p1' && config.method === 'delete') return respond(config, 204);
     if (config.url === '/ai/warmup') return respond(config, 200, { data: { ready: true } });
     return respond(config, 404, apiError('NOT_FOUND'));
   });
@@ -124,6 +125,10 @@ describe('projects list (spec 5.3, F05)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'New project' });
     await user.type(within(dialog).getByLabelText(/^Title/), 'Remote work');
     await user.type(within(dialog).getByLabelText(/^Research question/), 'Does remote work help?');
+    const disciplines = within(dialog).getByLabelText(/^Disciplines/);
+    await user.type(disciplines, 'Public health,Sociology{Enter}Demography{Enter}');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove Sociology' }));
+    expect(within(dialog).queryByText('Sociology')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Create project' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/projects/p9/sources'));
@@ -131,7 +136,7 @@ describe('projects list (spec 5.3, F05)', () => {
     expect(post?.body).toEqual({
       title: 'Remote work',
       research_question: 'Does remote work help?',
-      discipline: null,
+      disciplines: ['Public health', 'Demography'],
       language: 'en',
     });
     expect(
@@ -149,5 +154,32 @@ describe('projects list (spec 5.3, F05)', () => {
 
     expect(await within(dialog).findByText('This field is required.')).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'post' && call.url === '/projects')).toBe(false);
+  });
+
+  it('deletes only after the project name is typed', async () => {
+    const calls = fakeApi([project()]);
+    const { user } = renderApp('/projects');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions for AI adoption in Ghanaian SMEs' }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete “AI adoption in Ghanaian SMEs”?',
+    });
+    const confirm = within(dialog).getByRole('button', { name: 'Delete project' });
+    expect(confirm).toBeDisabled();
+
+    await user.type(within(dialog).getByLabelText('Project name'), 'AI adoption');
+    expect(confirm).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('Project name'), ' in Ghanaian SMEs');
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === 'delete' && call.url === '/projects/p1')).toBe(
+        true,
+      ),
+    );
   });
 });

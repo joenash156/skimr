@@ -128,6 +128,12 @@ final class Input
         return array_key_exists($field, $this->body);
     }
 
+    /** The field's value as sent, for lists and objects the typed readers don't cover. Validate it yourself. */
+    public function raw(string $field): mixed
+    {
+        return $this->body[$field] ?? null;
+    }
+
     /** @return list<string> the field names present in the body */
     public function keys(): array
     {

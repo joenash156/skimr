@@ -70,11 +70,6 @@ export function GoogleLinkForm() {
           noValidate
           className="flex flex-col gap-4"
         >
-          {alert && (
-            <Alert tone={alert.tone} requestId={alert.requestId}>
-              {alert.message}
-            </Alert>
-          )}
           <PasswordInput
             label={t('fields.password')}
             autoComplete="current-password"
@@ -83,6 +78,7 @@ export function GoogleLinkForm() {
             error={fieldError(formState.errors.password)}
             {...register('password')}
           />
+          {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
           <Button type="submit" size="lg" fullWidth loading={mutation.isPending}>
             {t('google_link.submit')}
           </Button>

@@ -38,9 +38,7 @@ export function VerifyWithToken({ token }: { token: string }) {
     return (
       <AuthLayout title={t('verify.failed_title')}>
         <div className="flex flex-col gap-4">
-          <Alert tone="danger" requestId={alert.requestId}>
-            {alert.message}
-          </Alert>
+          <Alert tone="danger">{alert.message}</Alert>
           <Link
             to={status === 'authenticated' ? '/verify-email' : '/login'}
             className={buttonClass('primary', 'lg', 'w-full')}

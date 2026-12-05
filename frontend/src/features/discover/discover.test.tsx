@@ -27,7 +27,7 @@ const PROJECT = {
   id: 'p1',
   title: 'AI adoption in Ghanaian SMEs',
   research_question: 'What stops small firms adopting AI?',
-  discipline: null,
+  disciplines: [],
   language: 'en',
   status: 'active',
   role: 'owner',

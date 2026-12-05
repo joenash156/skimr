@@ -34,7 +34,8 @@
       "strong": "Fort",
       "too_long": "Trop long"
     },
-    "phone_country": "Indicatif du pays"
+    "phone_country": "Indicatif du pays",
+    "remove_item": "Retirer {{item}}"
   },
   "validation": {
     "required": "Ce champ est obligatoire.",

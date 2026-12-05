@@ -2,12 +2,12 @@ import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Pencil, Trash2 } f
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DropdownMenu, type DropdownMenuItem } from '@/components/ui/DropdownMenu';
 import { toast, toastError } from '@/lib/toast';
 import type { Project } from './api';
+import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { ProjectFormDialog } from './ProjectFormDialog';
-import { useDeleteProject, useUpdateProject } from './queries';
+import { useUpdateProject } from './queries';
 
 export interface ProjectActionsProps {
   project: Project;
@@ -25,7 +25,6 @@ export function ProjectActions({ project, showOpen = true, onDeleted }: ProjectA
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const update = useUpdateProject(project.id);
-  const remove = useDeleteProject();
   const isOwner = project.role === 'owner';
   const archived = project.status === 'archived';
 
@@ -101,23 +100,11 @@ export function ProjectActions({ project, showOpen = true, onDeleted }: ProjectA
         items={items}
       />
       <ProjectFormDialog open={editing} onOpenChange={setEditing} project={project} />
-      <ConfirmDialog
+      <DeleteProjectDialog
+        project={project}
         open={deleting}
         onOpenChange={setDeleting}
-        tone="danger"
-        title={t('delete.title', { title: project.title })}
-        description={t('delete.body')}
-        confirmLabel={t('delete.confirm')}
-        onConfirm={async () => {
-          try {
-            await remove.mutateAsync(project.id);
-            toast({ tone: 'success', title: t('toast.deleted') });
-            setDeleting(false);
-            onDeleted?.();
-          } catch (error) {
-            toastError(error, t);
-          }
-        }}
+        {...(onDeleted ? { onDeleted } : {})}
       />
     </>
   );

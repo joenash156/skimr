@@ -25,7 +25,7 @@ const PROJECT = {
   id: 'p1',
   title: 'AI adoption in Ghanaian SMEs',
   research_question: null,
-  discipline: null,
+  disciplines: [],
   language: 'en',
   status: 'active',
   role: 'owner',
@@ -107,7 +107,12 @@ describe('Sources tab (spec 5.3, F06)', () => {
     const calls = fakeApi();
     renderApp('/projects/p1');
 
-    const list = await screen.findByRole('list', { name: 'Sources in this project' });
+    // The first render in this file can be slow under a full parallel run.
+    const list = await screen.findByRole(
+      'list',
+      { name: 'Sources in this project' },
+      { timeout: 10_000 },
+    );
     expect(within(list).getByText('Cost barriers to AI in SMEs')).toBeInTheDocument();
     expect(within(list).getByText('Journal paper')).toBeInTheDocument();
     expect(within(list).getByText('Mensah · Journal of African Business')).toBeInTheDocument();

@@ -106,8 +106,12 @@ export const routes: RouteObject[] = [
                 path: 'export',
                 ...page(() => import('@/features/export/ExportTab'), 'ExportTab'),
               },
-              // R5 replaces these with the real tabs.
-              ...['gaps', 'sharing'].map((tab) => ({
+              {
+                path: 'sharing',
+                ...page(() => import('@/features/sharing/SharingTab'), 'SharingTab'),
+              },
+              // R5 replaces this with the real tab.
+              ...['gaps'].map((tab) => ({
                 path: tab,
                 ...page(
                   () => import('@/features/projects/workspace/ComingSoonTab'),
@@ -122,7 +126,18 @@ export const routes: RouteObject[] = [
             path: 'find-sources',
             ...page(() => import('@/features/discover/FindSourcesPage'), 'FindSourcesPage'),
           },
-          { path: 'shared', element: <ComingSoonPage titleKey="nav.shared" /> },
+          {
+            path: 'shared',
+            ...page(() => import('@/features/sharing/SharedPage'), 'SharedPage'),
+          },
+          {
+            // The link in a project invitation email (F18).
+            path: 'invitations/accept',
+            ...page(
+              () => import('@/features/sharing/AcceptInvitationPage'),
+              'AcceptInvitationPage',
+            ),
+          },
           { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
           {
             // Settings (spec 5.4): one URL per section.

@@ -50,6 +50,8 @@ tags:
     description: Project members and invitations (F18).
   - name: Export
     description: Word, BibTeX and RIS downloads (F17).
+  - name: Notifications
+    description: The in-app list and the topbar bell (spec 5.4, R5).
   - name: Public
     description: Endpoints used by the public website, no account needed (P5).
 security:
@@ -1428,6 +1430,75 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: My notifications, newest first
+      description: |
+        In-app notifications are always created; the matching emails follow the user's
+        `notification_prefs` (spec 15.2). `meta.unread` feeds the bell. The dashboard writes the
+        text from `type` and `data`, in the user's language.
+      operationId: listNotifications
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - name: unread
+          in: query
+          description: "`1` lists only unread notifications."
+          schema: { type: integer, enum: [0, 1], default: 0 }
+      responses:
+        '200':
+          description: A page of notifications.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/Pagination'
+                      - type: object
+                        required: [unread]
+                        properties:
+                          unread: { type: integer, minimum: 0, description: "All my unread notifications, whatever the page." }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    patch:
+      tags: [Notifications]
+      summary: Mark notifications as read
+      description: Marks the listed notifications as read, or all of them when `ids` is left out. Unknown ids are ignored.
+      operationId: markNotificationsRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: '#/components/schemas/Uuid' }
+            example: { ids: [3f1c9a1e-8b8f-4d0a-9d38-5b8c2f1e7a10] }
+      responses:
+        '200':
+          description: Done; how many are still unread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [unread]
+                    properties:
+                      unread: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /projects/{projectId}/export:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1915,6 +1986,52 @@ components:
       properties:
         member: { $ref: '#/components/schemas/ProjectMember' }
         invite_link: { type: string, format: uri, description: "The emailed link, for the owner to pass on." }
+
+    Notification:
+      type: object
+      required: [id, type, data, read, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        type:
+          type: string
+          enum: [sources_ready, synthesis_ready, project_invite, member_joined]
+          description: |
+            - `sources_ready`: every source added together has finished (one notification per batch, spec 15.2).
+            - `synthesis_ready`: a synthesis version was generated.
+            - `project_invite`: someone invited me to a project; `data.link` accepts it.
+            - `member_joined`: someone accepted my invitation.
+        data: { $ref: '#/components/schemas/NotificationData' }
+        read: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    NotificationData:
+      type: object
+      description: What the text needs. Which fields are set depends on `type`.
+      required: [project_title]
+      properties:
+        project_id:
+          description: Set for every type but `project_invite` (not a member yet).
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        project_title: { type: string }
+        ready: { type: integer, minimum: 0, description: "`sources_ready`: sources that are ready to use." }
+        failed: { type: integer, minimum: 0, description: "`sources_ready`: sources that could not be read." }
+        sources:
+          type: array
+          maxItems: 20
+          description: "`sources_ready`: the batch, at most 20."
+          items:
+            type: object
+            required: [id, title, status]
+            properties:
+              id: { $ref: '#/components/schemas/Uuid' }
+              title: { type: [string, 'null'] }
+              status: { $ref: '#/components/schemas/SourceStatus' }
+        synthesis_id: { $ref: '#/components/schemas/Uuid' }
+        version: { type: integer, minimum: 1, description: "`synthesis_ready`." }
+        inviter_name: { type: string, description: "`project_invite`." }
+        member_name: { type: string, description: "`member_joined`." }
+        role: { type: string, enum: [editor, viewer], description: "`project_invite` and `member_joined`." }
+        link: { type: string, format: uri, description: "`project_invite`: the accept link." }
 
     SourceType:
       type: string

@@ -46,6 +46,8 @@ tags:
     description: Search, themes, methods and syntheses inside a project (F08-F11).
   - name: Discovery
     description: Find sources - suggested searches, paper search, citation chasing (F16, F21).
+  - name: Sharing
+    description: Project members and invitations (F18).
   - name: Export
     description: Word, BibTeX and RIS downloads (F17).
   - name: Public
@@ -1324,6 +1326,108 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/QuotaExceeded' }
 
+  /projects/{projectId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Sharing]
+      summary: The project's owner, members and pending invitations (owner only)
+      description: Removed members are not listed. An invitation past its 7 days shows as `expired` until it is sent again or removed.
+      operationId: listMembers
+      responses:
+        '200':
+          description: Who has access.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ProjectMembers' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sharing]
+      summary: Invite someone by email as editor or viewer (owner only)
+      description: |
+        Emails a link that is valid for 7 days (unless the invitee has turned invitation emails off).
+        The link is also returned, so the owner can pass it on. Only an account with the invited
+        email address can accept it. Inviting an address that already has a pending, expired or
+        removed invitation sends a new link with the new role.
+      operationId: inviteMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberInvite' }
+            example: { email: kofi@example.com, role: editor }
+      responses:
+        '201':
+          description: Invitation sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/MemberInvited' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: "`CONFLICT`: this person is already a member, or the project has 20 members and invitations."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /projects/{projectId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/MemberId'
+    delete:
+      tags: [Sharing]
+      summary: Remove a member or cancel an invitation (owner only)
+      description: The person loses access at once; an unused link stops working.
+      operationId: removeMember
+      responses:
+        '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /invites/accept:
+    post:
+      tags: [Sharing]
+      summary: Accept a project invitation
+      description: The signed-in account must have the invited email address. Returns the project, now shared with you.
+      operationId: acceptProjectInvite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/InvalidToken' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: "`FORBIDDEN`: the invitation was sent to another email address."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /projects/{projectId}/export:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -1496,6 +1600,11 @@ components:
       schema: { $ref: '#/components/schemas/Uuid' }
     SourceId:
       name: sourceId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    MemberId:
+      name: memberId
       in: path
       required: true
       schema: { $ref: '#/components/schemas/Uuid' }
@@ -1767,6 +1876,45 @@ components:
         processing_count: { type: integer, minimum: 0 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    ProjectMember:
+      type: object
+      required: [id, email, name, role, status, invited_at, expires_at]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        email: { type: string, format: email }
+        name: { type: [string, 'null'], description: The account's name once the invitation is accepted. }
+        role: { type: string, enum: [editor, viewer] }
+        status: { type: string, enum: [invited, accepted, expired] }
+        invited_at: { type: string, format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time, description: When an unaccepted invitation stops working. }
+
+    ProjectMembers:
+      type: object
+      required: [owner, members]
+      properties:
+        owner:
+          type: object
+          required: [name, email]
+          properties:
+            name: { type: string }
+            email: { type: string, format: email }
+        members: { type: array, items: { $ref: '#/components/schemas/ProjectMember' } }
+
+    MemberInvite:
+      type: object
+      required: [email, role]
+      additionalProperties: false
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        role: { type: string, enum: [editor, viewer] }
+
+    MemberInvited:
+      type: object
+      required: [member, invite_link]
+      properties:
+        member: { $ref: '#/components/schemas/ProjectMember' }
+        invite_link: { type: string, format: uri, description: "The emailed link, for the owner to pass on." }
 
     SourceType:
       type: string

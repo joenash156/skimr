@@ -805,6 +805,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The project's owner, members and pending invitations (owner only)
+         * @description Removed members are not listed. An invitation past its 7 days shows as `expired` until it is sent again or removed.
+         */
+        get: operations["listMembers"];
+        put?: never;
+        /**
+         * Invite someone by email as editor or viewer (owner only)
+         * @description Emails a link that is valid for 7 days (unless the invitee has turned invitation emails off).
+         *     The link is also returned, so the owner can pass it on. Only an account with the invited
+         *     email address can accept it. Inviting an address that already has a pending, expired or
+         *     removed invitation sends a new link with the new role.
+         */
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                memberId: components["parameters"]["MemberId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member or cancel an invitation (owner only)
+         * @description The person loses access at once; an unused link stops working.
+         */
+        delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a project invitation
+         * @description The signed-in account must have the invited email address. Returns the project, now shared with you.
+         */
+        post: operations["acceptProjectInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/export": {
         parameters: {
             query?: never;
@@ -1177,6 +1249,46 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        ProjectMember: {
+            id: components["schemas"]["Uuid"];
+            /** Format: email */
+            email: string;
+            /** @description The account's name once the invitation is accepted. */
+            name: string | null;
+            /** @enum {string} */
+            role: "editor" | "viewer";
+            /** @enum {string} */
+            status: "invited" | "accepted" | "expired";
+            /** Format: date-time */
+            invited_at: string;
+            /**
+             * Format: date-time
+             * @description When an unaccepted invitation stops working.
+             */
+            expires_at: string | null;
+        };
+        ProjectMembers: {
+            owner: {
+                name: string;
+                /** Format: email */
+                email: string;
+            };
+            members: components["schemas"]["ProjectMember"][];
+        };
+        MemberInvite: {
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            role: "editor" | "viewer";
+        };
+        MemberInvited: {
+            member: components["schemas"]["ProjectMember"];
+            /**
+             * Format: uri
+             * @description The emailed link, for the owner to pass on.
+             */
+            invite_link: string;
         };
         /** @enum {string} */
         SourceType: "pdf" | "images" | "url" | "text" | "discovered";
@@ -1819,6 +1931,7 @@ export interface components {
     parameters: {
         ProjectId: components["schemas"]["Uuid"];
         SourceId: components["schemas"]["Uuid"];
+        MemberId: components["schemas"]["Uuid"];
         /** @description CSRF guard for cookie endpoints (spec 11.1). */
         XRequestedWith: "skimr";
     };
@@ -3375,6 +3488,141 @@ export interface operations {
                 };
             };
             429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    listMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who has access. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectMembers"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "kofi@example.com",
+                 *       "role": "editor"
+                 *     }
+                 */
+                "application/json": components["schemas"]["MemberInvite"];
+            };
+        };
+        responses: {
+            /** @description Invitation sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MemberInvited"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `CONFLICT`: this person is already a member, or the project has 20 members and invitations. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                memberId: components["parameters"]["MemberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptProjectInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Project"];
+                    };
+                };
+            };
+            400: components["responses"]["InvalidToken"];
+            401: components["responses"]["Unauthenticated"];
+            /** @description `FORBIDDEN`: the invitation was sent to another email address. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
         };
     };
     exportProject: {

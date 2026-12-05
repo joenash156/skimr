@@ -6,6 +6,7 @@ namespace App\Ai;
 
 use App\Media\CloudinaryService;
 use App\Projects\Project;
+use App\Research\ResearchResultRepository;
 use App\Shared\Clock\Clock;
 use App\Shared\Exception\NotFoundException;
 use App\Sources\Source;
@@ -19,17 +20,24 @@ final class JobService
         private readonly AiServiceClient $client,
         private readonly AiJobRepository $jobs,
         private readonly JobResultRepository $results,
+        private readonly ResearchResultRepository $research,
         private readonly CloudinaryService $cloudinary,
         private readonly Clock $clock,
         private readonly LoggerInterface $logger,
     ) {
     }
 
+    /** Job types this PHP side knows how to save (docs/api/ai-service.md §6). */
+    public const TYPES = ['extract_source', 'cluster_project', 'compare_methods', 'synthesize'];
+
     /** @param array<string, mixed> $payload */
-    public function create(User $user, Project $project, Source $source, string $type, array $payload): Job
+    public function create(User $user, Project $project, ?Source $source, string $type, array $payload): Job
     {
-        if ($type !== 'extract_source') {
-            throw new \InvalidArgumentException('This batch only creates source extraction jobs.');
+        if (!in_array($type, self::TYPES, true)) {
+            throw new \InvalidArgumentException(sprintf('Unknown AI job type "%s".', $type));
+        }
+        if (($type === 'extract_source') !== ($source !== null)) {
+            throw new \InvalidArgumentException('Only extract_source jobs belong to a source.');
         }
 
         return $this->jobs->create($user, $project, $source, $type, $payload);
@@ -116,9 +124,13 @@ final class JobService
             if (!is_array($result)) {
                 throw new \UnexpectedValueException('The AI service completed a job without a result.');
             }
-            if ($job->type === 'extract_source') {
-                $this->results->applyExtractSource($job, $result);
-            }
+            match ($job->type) {
+                'extract_source' => $this->results->applyExtractSource($job, $result),
+                'cluster_project' => $this->research->applyThemes($job, $result),
+                'compare_methods' => $this->research->applyMethods($job, $result),
+                'synthesize' => $this->research->applySynthesis($job, $result),
+                default => throw new \UnexpectedValueException('No result handler for this job type.'),
+            };
 
             return $this->jobs->succeed($job);
         } catch (Throwable $exception) {
@@ -140,6 +152,10 @@ final class JobService
             return $this->jobs->fail($job, 'job_lost');
         }
         $payload = $job->payload;
+        if ($job->type !== 'extract_source') {
+            // Project-level payloads are self-contained (no signed URLs): send the same again.
+            return $this->submit($job, $payload);
+        }
         $input = $payload['input'] ?? null;
         $publicId = $this->jobs->sourcePublicId($job);
         if (

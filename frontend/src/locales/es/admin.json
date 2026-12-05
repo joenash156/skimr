@@ -6,7 +6,9 @@
     "sections": {
       "users": "Usuarios",
       "stats": "Estadísticas",
-      "audit": "Registro de auditoría"
+      "audit": "Registro de auditoría",
+      "admins": "Administradores",
+      "settings": "Ajustes"
     }
   },
   "users": {
@@ -173,5 +175,94 @@
     "empty": "Ninguna entrada coincide con estos filtros.",
     "pages": "Páginas del registro de auditoría",
     "page_of": "Página {{page}} de {{pages}}"
+  },
+  "admins": {
+    "title": "Administradores",
+    "description": "Invita administradores y gestiona su acceso. Los administradores solo gestionan cuentas de usuario.",
+    "empty": "Todavía no hay administradores.",
+    "you": "Tú",
+    "invite_expires": "Enlace de invitación válido hasta el {{when}}",
+    "invite_expired": "La invitación caducó el {{when}}",
+    "invite": {
+      "open": "Invitar administrador",
+      "title": "Invitar a un administrador",
+      "description": "Recibirá un correo con un enlace para crear su contraseña. Funciona una sola vez y caduca en 24 horas.",
+      "first_name": "Nombre",
+      "last_name": "Apellido",
+      "email": "Correo electrónico",
+      "submit": "Enviar invitación",
+      "sent": "Invitación enviada a {{email}}"
+    },
+    "actions": {
+      "resend": "Reenviar invitación",
+      "suspend": "Suspender",
+      "reactivate": "Reactivar",
+      "delete": "Eliminar",
+      "demote": "Degradar a usuario"
+    },
+    "actions_for": {
+      "resend": "Reenviar la invitación a {{email}}",
+      "suspend": "Suspender a {{email}}",
+      "reactivate": "Reactivar a {{email}}",
+      "delete": "Eliminar a {{email}}",
+      "demote": "Degradar a {{email}} a usuario"
+    },
+    "confirm": {
+      "resend": "Se enviará un nuevo enlace a {{email}}; el anterior dejará de funcionar.",
+      "suspend": "Se cerrará la sesión de {{email}} en todas partes y no podrá entrar hasta que se reactive.",
+      "reactivate": "{{email}} podrá volver a iniciar sesión.",
+      "delete": "{{email}} se eliminará de inmediato y se borrará definitivamente a los 30 días.",
+      "demote": "{{email}} pasará a ser un usuario normal y se cerrará su sesión en todas partes."
+    },
+    "done": {
+      "resend": "Invitación reenviada.",
+      "suspend": "Administrador suspendido.",
+      "reactivate": "Administrador reactivado.",
+      "delete": "Administrador eliminado.",
+      "demote": "Administrador degradado a usuario."
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "description": "Se aplican a todos de inmediato. Cada cambio queda en el registro de auditoría.",
+    "maintenance": {
+      "title": "Modo de mantenimiento",
+      "enabled": "Modo de mantenimiento",
+      "enabled_hint": "Los usuarios ven un aviso y no pueden usar Skimr; los administradores siguen trabajando.",
+      "warning": "Al guardar, se bloqueará a todos los usuarios conectados hasta que lo desactives.",
+      "message": "Mensaje para los usuarios",
+      "message_hint": "Opcional, por ejemplo cuándo esperas volver."
+    },
+    "features": {
+      "title": "Funciones",
+      "add_link": "Añadir un enlace",
+      "add_link_hint": "Los usuarios pueden añadir páginas web y enlaces DOI como fuentes.",
+      "paste_text": "Pegar texto",
+      "paste_text_hint": "Los usuarios pueden pegar texto como fuente.",
+      "discover": "Buscar fuentes",
+      "discover_hint": "Búsqueda de artículos, búsquedas sugeridas y seguimiento de citas.",
+      "upload_images": "Fotos de páginas",
+      "upload_images_hint": "Los usuarios pueden añadir fotos de páginas impresas (cuando esté disponible).",
+      "chat": "Chat",
+      "chat_hint": "Conversar con las fuentes de un proyecto (cuando esté disponible)."
+    },
+    "quotas": {
+      "title": "Cuotas predeterminadas",
+      "hint": "Límites para cada usuario. Los límites diarios se reinician a medianoche UTC.",
+      "range": "Escribe un número entero entre {{min}} y {{max}}.",
+      "ai_requests_per_day": "Solicitudes de IA al día",
+      "links_per_day": "Enlaces añadidos al día",
+      "ocr_pages_per_day": "Páginas OCR al día",
+      "sources_per_project": "Fuentes por proyecto",
+      "sources_per_user": "Fuentes por usuario",
+      "storage_mb": "Almacenamiento por usuario (MB)"
+    },
+    "reason": "Motivo (opcional)",
+    "reason_hint": "Se guarda en el registro de auditoría junto con los cambios.",
+    "save": "Guardar ajustes",
+    "saved": "Ajustes guardados.",
+    "no_changes": "No ha cambiado nada.",
+    "updated_at": "Último cambio: {{when}}",
+    "defaults": "Se usan los valores predeterminados."
   }
 }

@@ -1,6 +1,15 @@
+import { ME_QUERY_KEY } from '@/lib/auth/me';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  actOnAdmin,
   actOnUser,
+  getSettings,
+  inviteAdmin,
+  listAdmins,
+  updateSettings,
+  type AdminAccountAction,
+  type AdminInvite,
+  type AdminSettingsUpdate,
   getAdminStats,
   getAdminUser,
   listAdminUsers,
@@ -16,6 +25,8 @@ export const adminKeys = {
   user: (id: string) => ['admin', 'users', 'detail', id] as const,
   stats: (days: number) => ['admin', 'stats', days] as const,
   audit: (filters: AuditLogFilters, page: number) => ['admin', 'audit', filters, page] as const,
+  admins: () => ['admin', 'admins'] as const,
+  settings: () => ['admin', 'settings'] as const,
 };
 
 export function useAdminUsers(query: AdminUsersQuery) {
@@ -58,5 +69,54 @@ export function useAuditLogs(filters: AuditLogFilters, page: number) {
     queryKey: adminKeys.audit(filters, page),
     queryFn: () => listAuditLogs(filters, page, AUDIT_PER_PAGE),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdmins() {
+  return useQuery({ queryKey: adminKeys.admins(), queryFn: listAdmins });
+}
+
+export function useInviteAdmin() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AdminInvite) => inviteAdmin(body),
+    onSuccess: () => void client.invalidateQueries({ queryKey: adminKeys.admins() }),
+  });
+}
+
+export function useAdminAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+      reason,
+    }: {
+      id: string;
+      action: AdminAccountAction;
+      reason: string;
+    }) => actOnAdmin(id, action, reason),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: adminKeys.admins() });
+      void client.invalidateQueries({ queryKey: adminKeys.userLists() });
+      void client.invalidateQueries({ queryKey: ['admin', 'audit'] });
+    },
+  });
+}
+
+export function useAdminSettings() {
+  return useQuery({ queryKey: adminKeys.settings(), queryFn: getSettings });
+}
+
+export function useUpdateSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AdminSettingsUpdate) => updateSettings(body),
+    onSuccess: (settings) => {
+      client.setQueryData(adminKeys.settings(), settings);
+      // /me carries the flags and the maintenance banner.
+      void client.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      void client.invalidateQueries({ queryKey: ['admin', 'audit'] });
+    },
   });
 }

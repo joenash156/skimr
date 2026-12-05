@@ -56,7 +56,7 @@ final class MeTest extends DatabaseTestCase
         self::assertTrue($me['has_password']);
         self::assertSame(['processing_done' => true, 'report_ready' => true, 'project_invite' => true, 'weekly_digest' => false], $me['notification_prefs']);
         // Only a real `true` enables a flag; unset flags are false.
-        self::assertSame(['upload_images' => true, 'add_link' => false, 'paste_text' => false, 'discover' => false, 'chat' => false], $me['features']);
+        self::assertSame(['upload_images' => true, 'add_link' => true, 'paste_text' => true, 'discover' => true, 'chat' => false], $me['features']);
         self::assertArrayNotHasKey('password_hash', $me);
     }
 

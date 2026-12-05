@@ -109,5 +109,9 @@
     "user": "Researcher",
     "admin": "Admin",
     "super_admin": "Super admin"
+  },
+  "maintenance": {
+    "title": "Maintenance in progress.",
+    "body": "Most of Skimr is unavailable for a short while. Your work is safe."
   }
 }

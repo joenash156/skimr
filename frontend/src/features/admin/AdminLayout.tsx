@@ -1,17 +1,32 @@
-import { BarChart3, ScrollText, Users, type LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  ScrollText,
+  Settings2,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
+import { useAuth } from '@/lib/auth/useAuth';
 import { cn } from '@/lib/cn';
 
-const SECTIONS: { path: string; key: string; icon: LucideIcon }[] = [
+const SECTIONS: { path: string; key: string; icon: LucideIcon; superOnly?: boolean }[] = [
   { path: 'users', key: 'users', icon: Users },
+  { path: 'admins', key: 'admins', icon: ShieldCheck, superOnly: true },
   { path: 'stats', key: 'stats', icon: BarChart3 },
   { path: 'audit-log', key: 'audit', icon: ScrollText },
+  { path: 'settings', key: 'settings', icon: Settings2, superOnly: true },
 ];
 
-/** /admin (spec 5.4, F12): a section row (users, stats, audit log) above the chosen section. */
+/**
+ * /admin (spec 5.4, F12): a section row above the chosen section. Admins and
+ * Settings are for super admins only.
+ */
 export function AdminLayout() {
   const { t } = useTranslation('admin');
+  const { user } = useAuth();
+  const sections = SECTIONS.filter((section) => !section.superOnly || user?.role === 'super_admin');
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -21,7 +36,7 @@ export function AdminLayout() {
       </header>
       <nav aria-label={t('layout.sections_label')} className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-1 border-b border-border">
-          {SECTIONS.map(({ path, key, icon: Icon }) => (
+          {sections.map(({ path, key, icon: Icon }) => (
             <li key={path}>
               <NavLink
                 to={path}

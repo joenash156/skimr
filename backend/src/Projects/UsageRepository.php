@@ -7,6 +7,7 @@ namespace App\Projects;
 use App\Security\ProjectPolicy;
 use App\Shared\Clock\Clock;
 use App\Shared\Exception\NotFoundException;
+use App\Shared\Settings\QuotaLimits;
 use App\Users\User;
 use Doctrine\DBAL\Connection;
 
@@ -18,6 +19,7 @@ final class UsageRepository
         private readonly Connection $db,
         private readonly Clock $clock,
         private readonly ProjectPolicy $policy,
+        private readonly QuotaLimits $limits,
     ) {
     }
 
@@ -73,11 +75,11 @@ final class UsageRepository
         $midnight = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->setTime(0, 0)->modify('+1 day');
 
         return [
-            'ai_requests' => ['used' => $counters['ai_requests'], 'limit' => 40],
-            'links_added' => ['used' => $counters['links_added'], 'limit' => 30],
-            'ocr_fallback_pages' => ['used' => $counters['ocr_fallback_pages'], 'limit' => 10],
-            'sources' => ['used' => $this->sourceCountForUser($user), 'limit' => 100],
-            'storage_bytes' => ['used' => $this->storageBytesForUser($user), 'limit' => 209715200],
+            'ai_requests' => ['used' => $counters['ai_requests'], 'limit' => $this->limits->get('ai_requests_per_day')],
+            'links_added' => ['used' => $counters['links_added'], 'limit' => $this->limits->get('links_per_day')],
+            'ocr_fallback_pages' => ['used' => $counters['ocr_fallback_pages'], 'limit' => $this->limits->get('ocr_pages_per_day')],
+            'sources' => ['used' => $this->sourceCountForUser($user), 'limit' => $this->limits->get('sources_per_user')],
+            'storage_bytes' => ['used' => $this->storageBytesForUser($user), 'limit' => $this->limits->storageBytes()],
             'resets_at' => $midnight->format(DATE_ATOM),
         ];
     }

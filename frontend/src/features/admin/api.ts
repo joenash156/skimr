@@ -21,8 +21,20 @@ export type AdminStats = components['schemas']['AdminStats'];
 export type AuditLogEntry = components['schemas']['AuditLogEntry'];
 
 export interface AdminUserDetailWithUsage extends AdminUserDetail {
-  usage: { aiCallsThisMonth: number; aiCallsToday: number; storageBytes: number };
+  usage: {
+    aiCallsThisMonth: number;
+    aiCallsToday: number;
+    aiCallsLimit: number;
+    storageBytes: number;
+    storageLimitBytes: number;
+  };
 }
+
+export type AdminAccount = components['schemas']['AdminAccount'];
+export type AdminInvite = components['schemas']['AdminInvite'];
+export type AdminSettings = components['schemas']['AdminSettings'];
+export type AdminSettingsUpdate = components['schemas']['AdminSettingsUpdate'];
+export type AdminAccountAction = 'resend' | 'suspend' | 'reactivate' | 'delete' | 'demote';
 
 export function toSummary(user: ApiAdminUser): AdminUserSummary {
   return {
@@ -50,7 +62,9 @@ export function toDetail(user: ApiAdminUserDetail): AdminUserDetailWithUsage {
     usage: {
       aiCallsThisMonth: user.usage.ai_calls_this_month,
       aiCallsToday: user.usage.ai_calls_today,
+      aiCallsLimit: user.usage.ai_calls_limit,
       storageBytes: user.usage.storage_bytes,
+      storageLimitBytes: user.usage.storage_limit_bytes,
     },
     activity: user.activity.map((entry) => ({
       id: entry.id,
@@ -157,4 +171,29 @@ export async function downloadAuditLogCsv(filters: AuditLogFilters): Promise<voi
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+export async function listAdmins(): Promise<AdminAccount[]> {
+  return (await api.get<{ data: AdminAccount[] }>('/admin/admins')).data.data;
+}
+
+export async function inviteAdmin(body: AdminInvite): Promise<AdminAccount> {
+  return (await api.post<{ data: AdminAccount }>('/admin/admins', body)).data.data;
+}
+
+export async function actOnAdmin(
+  id: string,
+  action: AdminAccountAction,
+  reason: string,
+): Promise<AdminAccount> {
+  return (await api.post<{ data: AdminAccount }>(`/admin/admins/${id}/${action}`, { reason })).data
+    .data;
+}
+
+export async function getSettings(): Promise<AdminSettings> {
+  return (await api.get<{ data: AdminSettings }>('/admin/settings')).data.data;
+}
+
+export async function updateSettings(body: AdminSettingsUpdate): Promise<AdminSettings> {
+  return (await api.patch<{ data: AdminSettings }>('/admin/settings', body)).data.data;
 }

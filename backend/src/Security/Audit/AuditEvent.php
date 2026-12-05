@@ -35,6 +35,8 @@ final class AuditEvent
     public const SUPERADMIN_ADMIN_SUSPENDED = 'superadmin.admin.suspended';
     public const SUPERADMIN_ADMIN_DELETED = 'superadmin.admin.deleted';
     public const SUPERADMIN_ADMIN_DEMOTED = 'superadmin.admin.demoted';
+    public const SUPERADMIN_ADMIN_INVITE_RESENT = 'superadmin.admin.invite_resent';
+    public const SUPERADMIN_ADMIN_REACTIVATED = 'superadmin.admin.reactivated';
 
     public const SETTINGS_UPDATED = 'settings.updated';
 

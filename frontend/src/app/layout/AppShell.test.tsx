@@ -48,11 +48,20 @@ function first<T>(items: T[]): T {
   return item;
 }
 
+/** GET /me's flags with the server defaults (built features on, chat off). */
+const DEFAULT_FEATURES = {
+  upload_images: true,
+  add_link: true,
+  paste_text: true,
+  discover: true,
+  chat: false,
+};
+
 const sidebar = () => first(screen.getAllByRole('navigation', { name: 'Main' }));
 
 describe('AppShell sidebar (brief B1 task 2)', () => {
   it('lists the spec 5.3 items and marks the current page', async () => {
-    signedIn();
+    signedIn({ features: DEFAULT_FEATURES });
     renderApp('/projects');
     await screen.findByRole('heading', { name: 'Projects' });
     const nav = within(sidebar());
@@ -69,6 +78,20 @@ describe('AppShell sidebar (brief B1 task 2)', () => {
     expect(nav.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
     expect(nav.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('hides Find sources while the super admin has it turned off', async () => {
+    signedIn({ features: { ...DEFAULT_FEATURES, discover: false } });
+    renderApp('/projects');
+    await screen.findByRole('heading', { name: 'Projects' });
+    expect(within(sidebar()).queryByRole('link', { name: 'Find sources' })).not.toBeInTheDocument();
+  });
+
+  it('shows the maintenance banner from /me', async () => {
+    signedIn({ maintenance: { enabled: true, message: 'Back by 18:00 UTC.' } });
+    renderApp('/projects');
+    const banner = await screen.findByText('Maintenance in progress.', {}, { timeout: 10_000 });
+    expect(banner.parentElement).toHaveTextContent('Maintenance in progress. Back by 18:00 UTC.');
   });
 
   it('shows Admin only to admins and super admins', async () => {

@@ -14,6 +14,7 @@ use App\Shared\Exception\UnauthorizedException;
 use App\Shared\Exception\ValidationException;
 use App\Shared\Http\JsonResponder;
 use App\Shared\Http\RequestAttributes;
+use App\Shared\Settings\FeatureFlags;
 use App\Sources\Http\SourceController;
 use App\Sources\Source;
 use App\Sources\SourceRepository;
@@ -32,11 +33,13 @@ final class DiscoveryController
         private readonly ProjectPolicy $policy,
         private readonly SourceController $sourceController,
         private readonly JsonResponder $json,
+        private readonly FeatureFlags $features,
     ) {
     }
 
     public function search(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        $this->features->assertEnabled('discover');
         $user = $this->user($request);
         $params = $request->getQueryParams();
         $query = is_string($params['q'] ?? null) ? trim($params['q']) : '';
@@ -69,6 +72,7 @@ final class DiscoveryController
     /** @param array<string, string> $args */
     public function add(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
     {
+        $this->features->assertEnabled('discover');
         $user = $this->user($request);
         $project = $this->project($user, $args['projectId'] ?? '', 'edit');
         $body = $request->getParsedBody();
@@ -87,6 +91,7 @@ final class DiscoveryController
     /** @param array<string, string> $args */
     public function suggestions(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
     {
+        $this->features->assertEnabled('discover');
         $user = $this->user($request);
 
         return $this->json->success($response, $this->discovery->suggestions($this->project($user, $args['projectId'] ?? '', 'view')));
@@ -95,6 +100,7 @@ final class DiscoveryController
     /** @param array<string, string> $args */
     public function suggest(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
     {
+        $this->features->assertEnabled('discover');
         $user = $this->user($request);
         $job = $this->discovery->suggest($user, $this->project($user, $args['projectId'] ?? '', 'edit'));
 

@@ -46,7 +46,13 @@ const DETAIL = {
   phone: null,
   institution: 'University of Ghana',
   discipline: null,
-  usage: { ai_calls_today: 12, ai_calls_this_month: 80, storage_bytes: 5_242_880 },
+  usage: {
+    ai_calls_today: 12,
+    ai_calls_limit: 40,
+    ai_calls_this_month: 80,
+    storage_bytes: 5_242_880,
+    storage_limit_bytes: 209_715_200,
+  },
   activity: [
     {
       id: 'created',
@@ -138,7 +144,9 @@ describe('Admin users (F12)', () => {
     expect(detail.usage).toEqual({
       aiCallsThisMonth: 80,
       aiCallsToday: 12,
+      aiCallsLimit: 40,
       storageBytes: 5_242_880,
+      storageLimitBytes: 209_715_200,
     });
     expect(detail.activity[0]).not.toHaveProperty('reason');
   });

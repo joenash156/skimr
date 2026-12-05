@@ -9,9 +9,11 @@ use App\Security\Audit\AuditEvent;
 use App\Security\Audit\AuditLogger;
 use App\Security\RoleDeniedException;
 use App\Shared\Exception\EmailNotVerifiedException;
+use App\Shared\Exception\MaintenanceException;
 use App\Shared\Exception\UnauthorizedException;
 use App\Shared\Http\ClientIp;
 use App\Shared\Http\RequestAttributes;
+use App\Shared\Settings\MaintenanceMode;
 use App\Users\UserRepository;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -34,6 +36,9 @@ use Psr\Log\LoggerInterface;
  *
  * On success the App\Users\User is on the request attribute
  * RequestAttributes::USER. Failures are a plain 401 UNAUTHENTICATED.
+ *
+ * While maintenance mode is on (Settings, F12), `user` accounts get 503
+ * MAINTENANCE except on GET /me and /auth/*; admins keep working.
  */
 final class AuthMiddleware implements MiddlewareInterface
 {
@@ -45,6 +50,7 @@ final class AuthMiddleware implements MiddlewareInterface
         private readonly UserRepository $users,
         private readonly AuditLogger $audit,
         private readonly LoggerInterface $logger,
+        private readonly MaintenanceMode $maintenance,
     ) {
     }
 
@@ -68,6 +74,10 @@ final class AuthMiddleware implements MiddlewareInterface
         } elseif (!$user->isActive()) {
             // suspended, invited or deleted: the token is no longer honoured
             throw new UnauthorizedException();
+        }
+
+        if (!$user->isAdmin() && !self::pendingUserMayCall($request) && $this->maintenance->isOn()) {
+            throw new MaintenanceException($this->maintenance->state()['message']);
         }
 
         $request = $request->withAttribute(RequestAttributes::USER, $user);

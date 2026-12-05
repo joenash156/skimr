@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai;
 
+use App\Discovery\DiscoveryRepository;
 use App\Media\CloudinaryService;
 use App\Projects\Project;
 use App\Research\ResearchResultRepository;
@@ -21,6 +22,7 @@ final class JobService
         private readonly AiJobRepository $jobs,
         private readonly JobResultRepository $results,
         private readonly ResearchResultRepository $research,
+        private readonly DiscoveryRepository $discovery,
         private readonly CloudinaryService $cloudinary,
         private readonly Clock $clock,
         private readonly LoggerInterface $logger,
@@ -28,7 +30,7 @@ final class JobService
     }
 
     /** Job types this PHP side knows how to save (docs/api/ai-service.md §6). */
-    public const TYPES = ['extract_source', 'cluster_project', 'compare_methods', 'synthesize'];
+    public const TYPES = ['extract_source', 'cluster_project', 'compare_methods', 'synthesize', 'suggest_queries', 'citation_analysis'];
 
     /** @param array<string, mixed> $payload */
     public function create(User $user, Project $project, ?Source $source, string $type, array $payload): Job
@@ -47,7 +49,13 @@ final class JobService
     public function submit(Job $job, ?array $payload = null): Job
     {
         try {
-            $remoteId = $this->client->submitJob($job->type, $payload ?? $job->payload);
+            // Keys starting with "_" are PHP's own notes (e.g. the citation map's fingerprint).
+            $remote = array_filter(
+                $payload ?? $job->payload,
+                static fn (int|string $key): bool => !str_starts_with((string) $key, '_'),
+                ARRAY_FILTER_USE_KEY,
+            );
+            $remoteId = $this->client->submitJob($job->type, $remote);
 
             return $this->jobs->submitted($job, $remoteId);
         } catch (Throwable $exception) {
@@ -129,6 +137,8 @@ final class JobService
                 'cluster_project' => $this->research->applyThemes($job, $result),
                 'compare_methods' => $this->research->applyMethods($job, $result),
                 'synthesize' => $this->research->applySynthesis($job, $result),
+                'suggest_queries' => $this->applySuggestions($job, $result),
+                'citation_analysis' => $this->discovery->saveCitations($job->projectId ?? 0, $result),
                 default => throw new \UnexpectedValueException('No result handler for this job type.'),
             };
 
@@ -144,6 +154,22 @@ final class JobService
         }
     }
 
+    /** @param array<string, mixed> $result */
+    private function applySuggestions(Job $job, array $result): void
+    {
+        $queries = [];
+        foreach (is_array($result['queries'] ?? null) ? $result['queries'] : [] as $query) {
+            $text = is_array($query) ? ($query['text'] ?? null) : null;
+            if (is_string($text) && trim($text) !== '' && mb_strlen($text) <= 300) {
+                $queries[] = ['text' => trim($text), 'rationale' => is_string($query['rationale'] ?? null) ? $query['rationale'] : ''];
+            }
+        }
+        if ($queries === []) {
+            throw new \UnexpectedValueException('The AI service suggested no searches.');
+        }
+        $this->discovery->saveSuggestions($job->projectId ?? 0, array_slice($queries, 0, 8));
+    }
+
     private function resubmitOrFail(Job $job): Job
     {
         if ($job->attempts >= 3) {
@@ -157,12 +183,25 @@ final class JobService
             return $this->submit($job, $payload);
         }
         $input = $payload['input'] ?? null;
+        $kind = is_array($input) ? ($input['kind'] ?? null) : null;
+        if ($kind === 'text') {
+            return $this->submit($job, $payload);
+        }
+        if (in_array($kind, ['url', 'discovered'], true)) {
+            // Upload signatures expire after an hour: sign the same asset again.
+            $signedId = $input['upload_params']['fields']['public_id'] ?? null;
+            if (!is_string($signedId)) {
+                $this->results->markSourceFailed($job->sourceId ?? 0, 'job_lost');
+
+                return $this->jobs->fail($job, 'job_lost');
+            }
+            $payload['input']['upload_params'] = $this->cloudinary->uploadParams($signedId);
+            $this->jobs->replacePayload($job, $payload);
+
+            return $this->submit($this->jobs->findById($job->id) ?? $job, $payload);
+        }
         $publicId = $this->jobs->sourcePublicId($job);
-        if (
-            !is_array($input)
-            || ($input['kind'] ?? null) !== 'pdf'
-            || $publicId === null
-        ) {
+        if ($kind !== 'pdf' || $publicId === null) {
             $this->results->markSourceFailed($job->sourceId ?? 0, 'job_lost');
 
             return $this->jobs->fail($job, 'job_lost');

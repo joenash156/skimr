@@ -188,6 +188,25 @@ final class CloudinaryService
         ];
     }
 
+    /**
+     * The `upload_params` the AI service posts with a file only it has (a PDF a
+     * link led to, a web page snapshot): the endpoint and every signed field.
+     * The secret never leaves PHP. Signatures stay valid for an hour.
+     *
+     * @return array{url: string, fields: array<string, string>}
+     */
+    public function uploadParams(string $publicId, string $resourceType = 'raw'): array
+    {
+        $signed = $this->signedUploadParams($publicId, $resourceType);
+        $cloudName = (string) $this->cloudinary->configuration->cloud->cloudName;
+        unset($signed['resource_type']);
+
+        return [
+            'url' => 'https://api.cloudinary.com/v1_1/' . rawurlencode($cloudName) . '/' . $resourceType . '/upload',
+            'fields' => array_map('strval', $signed),
+        ];
+    }
+
     /** Deletes an asset; succeeds if it was already gone. */
     public function delete(string $publicId): void
     {
@@ -240,6 +259,10 @@ final class CloudinaryService
     {
         if (preg_match('~/sources/[^/]+/[^/]+/file(?:\.pdf)?$~', $publicId) === 1) {
             return ['raw', 'pdf'];
+        }
+        // A web page kept as text: Python uploads it under the signed `file` name.
+        if (preg_match('~/sources/[^/]+/[^/]+/file\.txt$~', $publicId) === 1) {
+            return ['raw', 'txt'];
         }
         if (preg_match('~/sources/[^/]+/[^/]+/snapshot(?:\.txt)?$~', $publicId) === 1) {
             return ['raw', 'txt'];

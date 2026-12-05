@@ -1,0 +1,9 @@
+{
+  "discover": {
+    "errors": {
+      "unavailable": "Las bases de artículos no responden ahora. Inténtalo en un momento.",
+      "question_required": "Primero añade una pregunta de investigación al proyecto, para saber qué sugerir.",
+      "duplicate": "Este artículo ya está en este proyecto."
+    }
+  }
+}

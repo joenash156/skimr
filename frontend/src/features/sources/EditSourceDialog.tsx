@@ -84,7 +84,6 @@ export interface EditSourceDialogProps {
 /** Correct a source's citation details (spec 5.3: "edit metadata"). */
 export function EditSourceDialog({ projectId, source, open, onOpenChange }: EditSourceDialogProps) {
   const { t } = useTranslation(['sources', 'common']);
-  const fieldError = useFieldError();
   const update = useUpdateSource(projectId, source.id);
 
   const defaults = (): Values => ({
@@ -102,6 +101,7 @@ export function EditSourceDialog({ projectId, source, open, onOpenChange }: Edit
     defaultValues: defaults(),
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
 
   useEffect(() => {
     if (open) reset(defaults());

@@ -26,6 +26,7 @@ export function SidebarNavItem({ item, rail, collapsed, onNavigate }: SidebarNav
         className={({ isActive }) =>
           cn(
             ROW,
+            'anim-host',
             isActive ? 'bg-surface-2 text-fg' : 'text-muted hover:bg-surface-2/70 hover:text-fg',
           )
         }
@@ -36,12 +37,13 @@ export function SidebarNavItem({ item, rail, collapsed, onNavigate }: SidebarNav
               // Solid teal marker (the sample's gradient is banned by spec 14).
               <span
                 aria-hidden="true"
-                className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-primary"
+                // Not in the collapsed rail: the highlighted row is enough there.
+                className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-primary in-data-[sidebar=collapsed]:hidden"
               />
             )}
             <Icon
               aria-hidden="true"
-              className={cn('size-4 shrink-0', isActive && 'text-primary')}
+              className={cn('icon-redraw size-4 shrink-0', isActive && 'text-primary')}
             />
             <span className={cn('truncate', rail && FADE)}>{label}</span>
           </>

@@ -1,5 +1,15 @@
-import { ArrowRight, FileSearch, FolderKanban, FolderPlus, Loader2 } from 'lucide-react';
+import {
+  ArrowRight,
+  FileCheck2,
+  FileSearch,
+  FileText,
+  FolderKanban,
+  FolderPlus,
+  Loader2,
+  Quote,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/Alert';
@@ -9,7 +19,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ProjectCard } from '@/features/projects/ProjectCard';
 import { useProjects } from '@/features/projects/queries';
-import { useUsage, type UsageMeter } from '@/features/usage/queries';
+import { useOverview, useUsage, type UsageMeter } from '@/features/usage/queries';
 import { useAuth } from '@/lib/auth/useAuth';
 import { formatBytes, formatTime } from '@/lib/format';
 
@@ -20,6 +30,14 @@ function greetingKey(hour: number): string {
 }
 
 /** Overview (spec 5.3): recent projects, sources processing now, quota meters, quick actions. */
+// recharts is large: the charts load after the numbers, without blocking the page.
+const SourcesPerDayChart = lazy(async () => ({
+  default: (await import('./OverviewCharts')).SourcesPerDayChart,
+}));
+const SourcesByTypeChart = lazy(async () => ({
+  default: (await import('./OverviewCharts')).SourcesByTypeChart,
+}));
+
 export function OverviewPage() {
   const { t } = useTranslation('overview');
   const { user } = useAuth();
@@ -36,6 +54,8 @@ export function OverviewPage() {
         </h1>
         <p className="text-sm text-muted">{t('subtitle')}</p>
       </div>
+
+      <StatsAndCharts />
 
       <section aria-label={t('quick.label')}>
         <ul className="grid gap-3 sm:grid-cols-3">
@@ -225,5 +245,95 @@ function Meter({ label, meter, display }: { label: string; meter: UsageMeter; di
         tone={percent >= 90 ? 'danger' : percent >= 75 ? 'warning' : 'neutral'}
       />
     </div>
+  );
+}
+
+/** The headline numbers (stat cards), then two charts (F20 / spec 5.3 Overview). */
+function StatsAndCharts() {
+  const { t, i18n } = useTranslation('overview');
+  const overview = useOverview();
+  const number = new Intl.NumberFormat(i18n.language);
+
+  if (overview.isError) return <Alert tone="danger">{t('stats.load_failed')}</Alert>;
+
+  const data = overview.data;
+  const stats: { key: string; label: string; value: string; hint?: string; icon: LucideIcon }[] =
+    data
+      ? [
+          {
+            key: 'projects',
+            label: t('stats.projects'),
+            value: number.format(data.projects),
+            icon: FolderKanban,
+          },
+          {
+            key: 'sources',
+            label: t('stats.sources'),
+            value: number.format(data.sources),
+            hint: t('stats.ready', { count: data.ready_sources }),
+            icon: FileText,
+          },
+          {
+            key: 'findings',
+            label: t('stats.findings'),
+            value: number.format(data.findings),
+            hint: t('stats.findings_hint'),
+            icon: Quote,
+          },
+          {
+            key: 'syntheses',
+            label: t('stats.syntheses'),
+            value: number.format(data.syntheses),
+            icon: FileCheck2,
+          },
+        ]
+      : [];
+
+  return (
+    <section aria-label={t('stats.label')} className="flex flex-col gap-4">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {data
+          ? stats.map(({ key, label, value, hint, icon: Icon }) => (
+              <li
+                key={key}
+                className="flex flex-col gap-2 rounded-card border border-border bg-bg p-4"
+              >
+                <span className="flex items-center justify-between gap-2 text-xs font-medium text-muted">
+                  {label}
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+                <span className="text-2xl font-semibold tracking-[-0.02em] text-fg tabular-nums">
+                  {value}
+                </span>
+                {hint && <span className="text-xs text-muted">{hint}</span>}
+              </li>
+            ))
+          : Array.from({ length: 4 }, (_, index) => (
+              <li key={index} aria-hidden="true">
+                <Skeleton className="h-[6.5rem]" />
+              </li>
+            ))}
+      </ul>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        {data ? (
+          <Suspense
+            fallback={
+              <>
+                <Skeleton className="h-64" />
+                <Skeleton className="h-64" />
+              </>
+            }
+          >
+            <SourcesPerDayChart data={data.sources_per_day} />
+            <SourcesByTypeChart data={data.sources_by_type} />
+          </Suspense>
+        ) : (
+          <>
+            <Skeleton className="h-64" />
+            <Skeleton className="h-64" />
+          </>
+        )}
+      </div>
+    </section>
   );
 }

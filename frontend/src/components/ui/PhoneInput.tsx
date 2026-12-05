@@ -53,7 +53,10 @@ export function PhoneInput({
             value={parts.country}
             onChange={(event) => update({ country: event.target.value })}
             onBlur={onBlur}
-            className={controlClass(false, 'h-11 cursor-pointer appearance-none truncate pe-8')}
+            className={controlClass(
+              false,
+              'h-10 cursor-pointer appearance-none truncate pe-8 pointer-coarse:h-11',
+            )}
           >
             {options.map((option) => (
               <option key={option.value} value={option.value}>
@@ -78,7 +81,7 @@ export function PhoneInput({
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(inputId, hint, error)}
-          className={controlClass(Boolean(error), 'h-11 min-w-0 flex-1')}
+          className={controlClass(Boolean(error), 'h-10 min-w-0 flex-1 pointer-coarse:h-11')}
         />
       </div>
     </Field>

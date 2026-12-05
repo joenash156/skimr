@@ -25,7 +25,6 @@ export function LoginView() {
   const { t } = useTranslation('auth');
   const flow = useAuthFlow();
   const { signIn, sessionEndedReason } = useAuth();
-  const fieldError = useFieldError();
   const turnstile = useRef<TurnstileInstance | undefined>(undefined);
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | undefined>();
@@ -36,6 +35,7 @@ export function LoginView() {
     defaultValues: { email: '', password: '' },
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
 
   const mutation = useMutation({
     mutationFn: async (values: LoginValues & { turnstile_token: string }) =>

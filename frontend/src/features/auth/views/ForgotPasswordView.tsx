@@ -24,7 +24,6 @@ export function ForgotPasswordView() {
   const { t } = useTranslation('auth');
   const flow = useAuthFlow();
   const modal = useAuthModal();
-  const fieldError = useFieldError();
   const turnstile = useRef<TurnstileInstance | undefined>(undefined);
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | undefined>();
@@ -35,6 +34,7 @@ export function ForgotPasswordView() {
     defaultValues: { email: '' },
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
 
   const mutation = useMutation({
     mutationFn: forgotPassword,

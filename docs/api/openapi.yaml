@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.4.0
+  version: 0.5.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -1327,6 +1327,26 @@ paths:
               example: { data: { ready: true } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /me/overview:
+    get:
+      tags: [Me]
+      summary: Numbers and charts for the Overview page
+      description: |
+        Counts across every project the user owns or is a member of. `sources_per_day` covers the last
+        30 days (oldest first, every day present, zeros included), in UTC.
+      operationId: getMyOverview
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Overview' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
   /me/usage:
     get:
       tags: [Me]
@@ -1726,6 +1746,43 @@ components:
             - type: 'null'
         created_at: { type: string, format: date-time }
         finished_at: { type: [string, 'null'], format: date-time }
+
+    Overview:
+      type: object
+      required: [projects, sources, ready_sources, findings, syntheses, sources_by_type, sources_per_day]
+      properties:
+        projects: { type: integer, minimum: 0, description: Active projects. }
+        sources: { type: integer, minimum: 0 }
+        ready_sources: { type: integer, minimum: 0 }
+        findings: { type: integer, minimum: 0, description: Verified quote-backed findings. }
+        syntheses: { type: integer, minimum: 0, description: Synthesis versions generated. }
+        sources_by_type:
+          type: array
+          description: One entry per kind that has sources, largest first.
+          items:
+            type: object
+            required: [kind, count]
+            properties:
+              kind: { type: string, enum: [journal_article, book, chapter, report, web_page, thesis, other, text, abstract_only] }
+              count: { type: integer, minimum: 1 }
+        sources_per_day:
+          type: array
+          minItems: 30
+          maxItems: 30
+          items:
+            type: object
+            required: [day, count]
+            properties:
+              day: { type: string, format: date }
+              count: { type: integer, minimum: 0 }
+      example:
+        projects: 4
+        sources: 35
+        ready_sources: 31
+        findings: 214
+        syntheses: 6
+        sources_by_type: [{ kind: journal_article, count: 22 }, { kind: report, count: 6 }, { kind: web_page, count: 4 }]
+        sources_per_day: [{ day: '2026-11-05', count: 0 }]
 
     UsageMeter:
       type: object

@@ -33,5 +33,25 @@
     "links_added": "Links added today",
     "storage_value": "{{used}} of {{limit}}",
     "load_failed": "We couldn't load your usage."
+  },
+  "stats": {
+    "label": "Your research at a glance",
+    "projects": "Projects",
+    "sources": "Sources",
+    "ready_one": "{{count}} ready",
+    "ready_other": "{{count}} ready",
+    "findings": "Findings",
+    "findings_hint": "Quotes checked against sources",
+    "syntheses": "Syntheses",
+    "load_failed": "We couldn't load your numbers."
+  },
+  "charts": {
+    "per_day_title": "Sources added, last 30 days",
+    "per_day_total_one": "{{count}} in total",
+    "per_day_total_other": "{{count}} in total",
+    "by_type_title": "Sources by type",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "empty": "No sources yet."
   }
 }

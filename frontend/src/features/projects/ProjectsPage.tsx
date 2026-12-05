@@ -360,7 +360,7 @@ function Segmented({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex h-11 items-center gap-0.5 rounded-control border border-border bg-surface p-1"
+      className="inline-flex h-10 items-center gap-0.5 rounded-lg border border-border bg-surface p-1 pointer-coarse:h-11"
     >
       {options.map((option) => {
         const Icon = option.icon;

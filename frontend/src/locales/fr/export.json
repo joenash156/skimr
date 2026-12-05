@@ -1,0 +1,26 @@
+{
+  "title": "Exporter",
+  "description": "Téléchargez votre synthèse au format Word, ou vos références pour un gestionnaire de références.",
+  "downloaded": "{{name}} téléchargé.",
+  "style": {
+    "label": "Style de citation",
+    "apa7": "APA, 7e édition",
+    "mla9": "MLA, 9e édition",
+    "harvard": "Harvard"
+  },
+  "word": {
+    "title": "Rapport Word",
+    "description": "Votre dernière synthèse : thèmes, constats numérotés avec leurs citations et références, interprétations de l’IA dans des encadrés grisés, et la liste des références.",
+    "latest": "Synthèse version {{version}}, rédigée le {{date}}.",
+    "none": "Pas encore de synthèse.",
+    "go_synthesis": "En rédiger une",
+    "download": "Télécharger le .docx"
+  },
+  "references": {
+    "title": "Références",
+    "description": "Toutes les sources prêtes, pour Zotero, Mendeley, EndNote ou LaTeX. Les pages web gardent leur lien et la date d’ajout.",
+    "none": "Ajoutez d’abord une source.",
+    "bibtex": "BibTeX (.bib)",
+    "ris": "RIS (.ris)"
+  }
+}

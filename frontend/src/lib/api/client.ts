@@ -130,6 +130,26 @@ function isAuthEndpoint(url: string | undefined): boolean {
   return url !== undefined && /^\/?auth\//.test(url);
 }
 
+function isBlob(value: unknown): value is Blob {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'size' in value &&
+    typeof (value as Blob).slice === 'function'
+  );
+}
+
+/** `Blob.text()`, with a FileReader fallback for environments without it (jsdom). */
+function blobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === 'function') return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error ?? new Error('Could not read the error body.'));
+    reader.readAsText(blob);
+  });
+}
+
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config;
   const status = error.response?.status;
@@ -148,6 +168,14 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     return api.request(config);
   }
 
+  // Downloads ask for a Blob, so their JSON error bodies arrive as one too.
+  if (error.response && isBlob(error.response.data)) {
+    try {
+      error.response.data = JSON.parse(await blobText(error.response.data)) as unknown;
+    } catch {
+      // Not JSON: the generic message is shown.
+    }
+  }
   const apiError = normalizeError(error);
   if (status === 401 && config?._retried) {
     // Refreshed, retried, and still 401 (e.g. suspended): the session is over.

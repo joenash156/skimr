@@ -763,6 +763,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the synthesis (Word) or the references (BibTeX, RIS)
+         * @description Built on request, never stored. `docx` is the latest synthesis (or `synthesis_id`): themes,
+         *     numbered findings with an in-text citation and the exact quote, AI interpretations in shaded
+         *     boxes naming the findings they rest on, then the reference list in `style`. `bibtex` and `ris`
+         *     list every ready or abstract-only source. Web pages include their URL and accessed date.
+         */
+        get: operations["exportProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/citations": {
         parameters: {
             query?: never;
@@ -3232,6 +3257,48 @@ export interface operations {
                 };
             };
             429: components["responses"]["QuotaExceeded"];
+        };
+    };
+    exportProject: {
+        parameters: {
+            query: {
+                format: "docx" | "bibtex" | "ris";
+                /** @description Citation style of the Word document's citations and references. */
+                style?: "apa7" | "mla9" | "harvard";
+                /** @description A synthesis version (Word only). Default the latest. */
+                synthesis_id?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, as an attachment (`Content-Disposition` names it). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                    "application/x-bibtex": string;
+                    "application/x-research-info-systems": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            /** @description `NO_SOURCES` (nothing ready to export) or `SYNTHESIS_REQUIRED` (Word needs a synthesis). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
         };
     };
     getCitationGraph: {

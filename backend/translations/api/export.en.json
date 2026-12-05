@@ -1,0 +1,18 @@
+{
+  "export": {
+    "errors": {
+      "no_sources": "Add at least one ready source before exporting.",
+      "synthesis_required": "Write a synthesis first: the Word export is the synthesis."
+    },
+    "docx": {
+      "version": "Synthesis, version {version} · {date}",
+      "question": "Research question:",
+      "how_to_read": "Every numbered finding quotes its source word for word, with the page. Shaded boxes are AI interpretations: check them against the findings they name.",
+      "page": "p. {page}",
+      "interpretation": "AI interpretation",
+      "based_on": "Based on findings {findings}",
+      "references": "References",
+      "footer": "Made with Skimr. Check every quote against the original source before you submit."
+    }
+  }
+}

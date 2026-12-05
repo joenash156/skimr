@@ -1,0 +1,26 @@
+{
+  "title": "Exportar",
+  "description": "Descarga tu síntesis como documento Word, o tus referencias para un gestor de referencias.",
+  "downloaded": "Descargado: {{name}}.",
+  "style": {
+    "label": "Estilo de cita",
+    "apa7": "APA, 7.ª edición",
+    "mla9": "MLA, 9.ª edición",
+    "harvard": "Harvard"
+  },
+  "word": {
+    "title": "Informe Word",
+    "description": "Tu síntesis más reciente: temas, hallazgos numerados con sus citas y referencias, interpretaciones de la IA en recuadros sombreados y la lista de referencias.",
+    "latest": "Síntesis versión {{version}}, redactada el {{date}}.",
+    "none": "Todavía no hay síntesis.",
+    "go_synthesis": "Redactar una",
+    "download": "Descargar .docx"
+  },
+  "references": {
+    "title": "Referencias",
+    "description": "Todas las fuentes listas, para Zotero, Mendeley, EndNote o LaTeX. Las páginas web conservan su enlace y la fecha en que las añadiste.",
+    "none": "Primero añade una fuente.",
+    "bibtex": "BibTeX (.bib)",
+    "ris": "RIS (.ris)"
+  }
+}

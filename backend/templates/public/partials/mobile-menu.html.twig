@@ -31,8 +31,13 @@
         </div>
 
         <div class="mobile-menu__actions">
-            <a class="btn btn--secondary btn--pill" href="/app/login" data-auth="login">{{ ui.icon('login') }} {{ trans('public.login') }}</a>
-            <a class="btn btn--primary btn--pill" href="/app/register" data-auth="register">{{ trans('public.get_started') }}</a>
+            {% if signed_in() %}
+                <a class="btn btn--secondary btn--pill" href="/app/logout?to={{ ('/' ~ locale ~ '/')|url_encode }}">{{ ui.icon('logout') }} {{ trans('public.account.log_out') }}</a>
+                <a class="btn btn--primary btn--pill" href="/app/">{{ trans('public.account.dashboard') }}</a>
+            {% else %}
+                <a class="btn btn--secondary btn--pill" href="/app/login" data-auth="login">{{ ui.icon('login') }} {{ trans('public.login') }}</a>
+                <a class="btn btn--primary btn--pill" href="/app/register" data-auth="register">{{ trans('public.get_started') }}</a>
+            {% endif %}
         </div>
     </div>
 </nav>

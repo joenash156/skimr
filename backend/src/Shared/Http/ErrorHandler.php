@@ -158,7 +158,7 @@ final class ErrorHandler
     }
 
     /**
-     * @param array<string, string> $headers
+     * @param array<string, string|list<string>> $headers
      */
     private static function withHeaders(ResponseInterface $response, array $headers): ResponseInterface
     {

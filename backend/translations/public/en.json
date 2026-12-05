@@ -465,6 +465,13 @@
     "socials": {
       "label": "Skimr on social media",
       "on": "Skimr on {network}"
+    },
+    "account": {
+      "label": "Account",
+      "dashboard": "Dashboard",
+      "projects": "Projects",
+      "settings": "Settings",
+      "log_out": "Log out"
     }
   }
 }

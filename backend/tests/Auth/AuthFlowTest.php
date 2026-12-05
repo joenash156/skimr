@@ -83,6 +83,8 @@ final class AuthFlowTest extends DatabaseTestCase
         self::assertStringContainsString('SameSite=Strict', $login->getHeaderLine('Set-Cookie'));
         self::assertStringContainsString('Path=/api/v1/auth', $login->getHeaderLine('Set-Cookie'));
         self::assertStringContainsString('Max-Age=1209600', $login->getHeaderLine('Set-Cookie'));
+        // The session hint for the public site travels with it (no secret inside).
+        self::assertContains('skimr_si=1; Max-Age=1209600; Path=/; Secure; SameSite=Lax', $login->getHeader('Set-Cookie'));
 
         // Refresh rotates the cookie.
         $refreshed = $this->refresh($cookie);
@@ -94,6 +96,7 @@ final class AuthFlowTest extends DatabaseTestCase
         $logout = $this->cookieRequest('/api/v1/auth/logout', $newCookie);
         self::assertSame(204, $logout->getStatusCode());
         self::assertStringContainsString('Max-Age=0', $logout->getHeaderLine('Set-Cookie'));
+        self::assertContains('skimr_si=; Max-Age=0; Path=/; Secure; SameSite=Lax', $logout->getHeader('Set-Cookie'));
         self::assertSame(401, $this->refresh($newCookie)->getStatusCode());
     }
 
@@ -109,6 +112,7 @@ final class AuthFlowTest extends DatabaseTestCase
         self::assertSame(401, $replay->getStatusCode());
         self::assertSame('REFRESH_REUSED', self::json($replay)['error']['code']);
         self::assertStringContainsString('Max-Age=0', $replay->getHeaderLine('Set-Cookie'));
+        self::assertContains('skimr_si=; Max-Age=0; Path=/; Secure; SameSite=Lax', $replay->getHeader('Set-Cookie'));
 
         $row = $this->db()->fetchAssociative('SELECT token_version, refresh_token_hash, refresh_token_prev_hash FROM users WHERE id = ?', [$user->id]);
         self::assertSame(1, (int) $row['token_version']);

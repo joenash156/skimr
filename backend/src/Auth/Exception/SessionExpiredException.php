@@ -33,6 +33,6 @@ final class SessionExpiredException extends HttpException
 
     public function headers(): array
     {
-        return ['Set-Cookie' => RefreshCookie::clearHeader()];
+        return ['Set-Cookie' => RefreshCookie::clearHeaders()];
     }
 }

@@ -1,0 +1,7 @@
+{
+  "admin": {
+    "errors": {
+      "invalid_state": "That action doesn't apply to an account whose status is {status}."
+    }
+  }
+}

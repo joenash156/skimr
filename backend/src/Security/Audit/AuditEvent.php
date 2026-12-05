@@ -29,6 +29,7 @@ final class AuditEvent
     public const ADMIN_USER_REACTIVATED = 'admin.user.reactivated';
     public const ADMIN_USER_DELETED = 'admin.user.deleted';
     public const ADMIN_USER_QUOTA_RESET = 'admin.user.quota_reset';
+    public const ADMIN_USER_VERIFICATION_RESENT = 'admin.user.verification_resent';
 
     public const SUPERADMIN_ADMIN_INVITED = 'superadmin.admin.invited';
     public const SUPERADMIN_ADMIN_SUSPENDED = 'superadmin.admin.suspended';

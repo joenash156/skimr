@@ -22,6 +22,7 @@ final class MailService implements Mailer
         'email_change_requested',
         'email_changed',
         'admin_invite',
+        'project_invite',
         'account_suspended',
         'account_reactivated',
         'contact_message',

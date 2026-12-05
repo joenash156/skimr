@@ -1,0 +1,10 @@
+{
+  "sharing": {
+    "errors": {
+      "invite_self": "You own this project, so you can't invite yourself.",
+      "already_member": "This person already has access to the project.",
+      "limit": "A project can have at most {max} members and invitations.",
+      "wrong_account": "This invitation was sent to {email}. Sign in with that address to accept it."
+    }
+  }
+}

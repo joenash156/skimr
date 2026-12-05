@@ -1,0 +1,10 @@
+{
+  "sharing": {
+    "errors": {
+      "invite_self": "Eres el propietario de este proyecto, así que no puedes invitarte a ti mismo.",
+      "already_member": "Esta persona ya tiene acceso al proyecto.",
+      "limit": "Un proyecto puede tener como máximo {max} miembros e invitaciones.",
+      "wrong_account": "Esta invitación se envió a {email}. Inicia sesión con esa dirección para aceptarla."
+    }
+  }
+}

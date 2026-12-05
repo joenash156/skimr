@@ -47,6 +47,14 @@ Has sido invitado a administrar Skimr
 Hola {{ first_name }},
 Has sido invitado a unirte a Skimr como administrador. Esta invitación vence en {{ expires_hours }} horas.
 {{ link }}
+{% elseif template == 'project_invite' %}
+Te han invitado a un proyecto
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+{{ inviter_name }} te invitó al proyecto de Skimr «{{ project_title }}» como {% if role == 'editor' %}editor{% else %}lector{% endif %}. Esta invitación vence en {{ expires_days }} días.
+Inicia sesión (o crea una cuenta) con esta dirección de correo para aceptarla.
+
+{{ link }}
 {% elseif template == 'account_suspended' %}
 Tu cuenta fue suspendida
 

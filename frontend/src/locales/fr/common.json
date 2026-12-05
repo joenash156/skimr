@@ -101,7 +101,8 @@
   },
   "account": {
     "menu_label": "Menu du compte",
-    "view_site": "Voir le site public"
+    "view_site": "Voir le site public",
+    "profile": "Votre profil"
   },
   "roles": {
     "user": "Chercheur",

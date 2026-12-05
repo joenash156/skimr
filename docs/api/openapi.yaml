@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Skimr API
-  version: 0.7.0
+  version: 0.8.0
   summary: The contract between the PHP API and its clients (spec section 10).
   description: |
     **This file is the contract** (owner: P1). Endpoints are added here first, then built.
@@ -460,6 +460,66 @@ paths:
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
+
+  /me/avatar:
+    post:
+      tags: [Me]
+      summary: Upload a profile photo
+      description: |
+        JPG, PNG or WebP, at most 5 MB. Re-encoded on the server (EXIF and anything that isn't pixels
+        is dropped), then stored as a public 256 × 256 image cropped on the face. Returns the updated user.
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Updated user, with `avatar_url`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Me]
+      summary: Remove the profile photo
+      operationId: deleteAvatar
+      responses:
+        '200':
+          description: Updated user, `avatar_url` null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/export:
+    get:
+      tags: [Me]
+      summary: Download all my data (JSON)
+      description: The profile, and every project the user owns with its sources, findings, themes and syntheses. Built on request, never stored.
+      operationId: exportMyData
+      responses:
+        '200':
+          description: A JSON file, as an attachment.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /me/email:
     post:

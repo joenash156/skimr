@@ -22,7 +22,23 @@
       "ai_unavailable": "The processing service is temporarily unavailable.",
       "job_lost": "Processing was interrupted. Try again.",
       "invalid_result": "The processing result could not be saved.",
-      "unreadable": "This source could not be read."
+      "unreadable": "This source could not be read.",
+      "login_required": "This page needs a login, so we couldn’t read it.",
+      "js_required": "This page only shows its text in a browser, so we couldn’t read it.",
+      "blocked": "This site blocked us from reading the page.",
+      "too_short": "This page has too little text to use.",
+      "unsafe_url": "This link points somewhere we don’t open for safety reasons.",
+      "fetch_failed": "We couldn’t load this page.",
+      "download_failed": "We couldn’t download the file.",
+      "upload_failed": "We couldn’t store the file. Try again.",
+      "text_too_long": "This text is longer than 50,000 characters."
+    },
+    "link": {
+      "invalid": "Enter a web link (https://…) or a DOI.",
+      "duplicate": "This link is already in this project."
+    },
+    "text": {
+      "too_long": "Pasted text can be at most 50,000 characters."
     }
   }
 }

@@ -22,7 +22,23 @@
       "ai_unavailable": "Le service de traitement est temporairement indisponible.",
       "job_lost": "Le traitement a été interrompu. Réessayez.",
       "invalid_result": "Le résultat du traitement n'a pas pu être enregistré.",
-      "unreadable": "Cette source n'a pas pu être lue."
+      "unreadable": "Cette source n'a pas pu être lue.",
+      "login_required": "Cette page demande une connexion ; nous n’avons pas pu la lire.",
+      "js_required": "Cette page n’affiche son texte que dans un navigateur ; nous n’avons pas pu la lire.",
+      "blocked": "Ce site nous a empêchés de lire la page.",
+      "too_short": "Cette page contient trop peu de texte.",
+      "unsafe_url": "Pour des raisons de sécurité, nous n’ouvrons pas ce lien.",
+      "fetch_failed": "Nous n’avons pas pu charger cette page.",
+      "download_failed": "Nous n’avons pas pu télécharger le fichier.",
+      "upload_failed": "Nous n’avons pas pu enregistrer le fichier. Réessayez.",
+      "text_too_long": "Ce texte dépasse 50 000 caractères."
+    },
+    "link": {
+      "invalid": "Saisissez un lien web (https://…) ou un DOI.",
+      "duplicate": "Ce lien est déjà dans ce projet."
+    },
+    "text": {
+      "too_long": "Le texte collé ne peut pas dépasser 50 000 caractères."
     }
   }
 }

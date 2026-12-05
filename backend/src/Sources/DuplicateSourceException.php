@@ -8,8 +8,8 @@ use App\Shared\Exception\HttpException;
 
 final class DuplicateSourceException extends HttpException
 {
-    public function __construct()
+    public function __construct(string $messageKey = 'sources.duplicate')
     {
-        parent::__construct(409, 'DUPLICATE_SOURCE', 'sources.duplicate');
+        parent::__construct(409, 'DUPLICATE_SOURCE', $messageKey);
     }
 }

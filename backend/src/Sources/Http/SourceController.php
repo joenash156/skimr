@@ -80,16 +80,22 @@ final class SourceController
         $user = $this->currentUser($request);
         $project = $this->project($args['projectId'] ?? '', $user);
         $body = $request->getParsedBody();
-        $type = is_array($body) ? ($body['type'] ?? null) : null;
-        if ($type !== 'pdf') {
+        $body = is_array($body) ? $body : [];
+        $type = $body['type'] ?? null;
+        if ($type === 'url') {
+            $url = self::link($body['url'] ?? null) ?? throw new ValidationException(['url' => 'sources.link.invalid']);
+            $created = $this->sourceService->addLink($user, $project, $url);
+        } elseif ($type === 'text') {
+            $created = $this->sourceService->addText($user, $project, $this->textValues($body));
+        } elseif ($type === 'pdf') {
+            $file = $request->getUploadedFiles()['file'] ?? null;
+            if (!$file instanceof UploadedFileInterface) {
+                throw new ValidationException(['file' => 'validation.required']);
+            }
+            $created = $this->sourceService->addPdf($user, $project, $file);
+        } else {
             throw new ValidationException(['type' => 'sources.type.unsupported']);
         }
-        $file = $request->getUploadedFiles()['file'] ?? null;
-        if (!$file instanceof UploadedFileInterface) {
-            throw new ValidationException(['file' => 'validation.required']);
-        }
-
-        $created = $this->sourceService->addPdf($user, $project, $file);
         $source = $created['source'];
         $job = $created['job'];
 
@@ -184,6 +190,16 @@ final class SourceController
         return $this->sources->findByUuid($user, $project, $uuid, $ability) ?? throw new NotFoundException();
     }
 
+    /**
+     * The `Source` shape, for other modules that create sources (Find sources).
+     *
+     * @return array<string, mixed>
+     */
+    public function presentSource(Source $source, User $user, ?Job $job = null): array
+    {
+        return $this->present($source, $user, $job);
+    }
+
     /** @return array<string, mixed> */
     private function present(Source $source, User $user, ?Job $job = null): array
     {
@@ -209,6 +225,92 @@ final class SourceController
             throw new UnauthorizedException();
         }
         return $user;
+    }
+
+    /**
+     * An http(s) link, or a DOI written any common way (`10.x/y`, `doi:10.x/y`),
+     * which becomes its https://doi.org/ link. Null when it is neither.
+     */
+    private static function link(mixed $value): ?string
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+        if (preg_match('~^(?:doi:\s*)?(10\.[0-9]{4,9}/\S+)$~i', $value, $match) === 1) {
+            $value = 'https://doi.org/' . $match[1];
+        }
+        if ($value === '' || strlen($value) > 2048 || filter_var($value, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+        $host = (string) parse_url($value, PHP_URL_HOST);
+
+        return in_array($scheme, ['http', 'https'], true) && $host !== '' ? $value : null;
+    }
+
+    /**
+     * @param array<mixed> $body
+     * @return array{title: string, text: string, authors: list<array{given: string, family: string}>, year: ?int, publisher: ?string, url: ?string}
+     */
+    private function textValues(array $body): array
+    {
+        $errors = [];
+        $title = is_string($body['title'] ?? null) ? trim($body['title']) : '';
+        if ($title === '') {
+            $errors['title'] = 'validation.required';
+        } elseif (mb_strlen($title) > 500) {
+            $errors['title'] = 'validation.too_long';
+        }
+        $text = is_string($body['text'] ?? null) ? trim($body['text']) : '';
+        if ($text === '') {
+            $errors['text'] = 'validation.required';
+        } elseif (mb_strlen($text) > SourceService::MAX_TEXT_CHARS) {
+            $errors['text'] = 'sources.text.too_long';
+        }
+        $authors = [];
+        $rawAuthors = $body['authors'] ?? [];
+        if (!is_array($rawAuthors) || !array_is_list($rawAuthors) || count($rawAuthors) > 50) {
+            $errors['authors'] = 'validation.invalid';
+        } else {
+            foreach ($rawAuthors as $index => $author) {
+                $given = is_array($author) && is_string($author['given'] ?? null) ? trim($author['given']) : null;
+                $family = is_array($author) && is_string($author['family'] ?? null) ? trim($author['family']) : null;
+                if ($given === null || $family === null || mb_strlen($given) > 120 || mb_strlen($family) > 120) {
+                    $errors['authors.' . $index] = 'validation.invalid';
+                } elseif ($given !== '' || $family !== '') {
+                    $authors[] = ['given' => $given, 'family' => $family];
+                }
+            }
+        }
+        $year = $body['year'] ?? null;
+        if ($year !== null && (!is_int($year) || $year < 1000 || $year > 2100)) {
+            $errors['year'] = 'validation.invalid';
+            $year = null;
+        }
+        $publisher = $body['publisher'] ?? null;
+        if ($publisher !== null && (!is_string($publisher) || mb_strlen(trim($publisher)) > 300)) {
+            $errors['publisher'] = 'validation.invalid';
+        }
+        $url = $body['url'] ?? null;
+        if (is_string($url) && trim($url) === '') {
+            $url = null;
+        }
+        if ($url !== null && self::link($url) === null) {
+            $errors['url'] = 'sources.link.invalid';
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
+        return [
+            'title' => $title,
+            'text' => $text,
+            'authors' => $authors,
+            'year' => is_int($year) ? $year : null,
+            'publisher' => is_string($publisher) && trim($publisher) !== '' ? trim($publisher) : null,
+            'url' => is_string($url) ? self::link($url) : null,
+        ];
     }
 
     /** @return array<string, mixed> */

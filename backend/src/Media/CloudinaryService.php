@@ -41,9 +41,14 @@ final class CloudinaryService
         $this->assertResourceType($resourceType);
         $this->assertReadableFile($localPath);
         $publicId = $this->assetPublicId($publicId);
+        // Cloudinary names raw files after the uploaded file's extension. PHP's
+        // upload temp file ends in ".tmp" on Windows, which would store
+        // ".../file.tmp", so send the name the asset is meant to have.
+        $filename = basename($publicId) . '.' . $this->downloadDetails($publicId)[1];
 
         $response = $this->cloudinary->uploadApi()->upload($localPath, [
             'public_id' => $publicId,
+            'filename' => $filename,
             'type' => 'authenticated',
             'resource_type' => $resourceType,
             'upload_preset' => 'sources_private',
@@ -55,8 +60,14 @@ final class CloudinaryService
         $uploaded = $response->getArrayCopy();
         $uploadedPublicId = $uploaded['public_id'] ?? null;
         $bytes = $uploaded['bytes'] ?? null;
-        $format = $uploaded['format'] ?? null;
         $uploadedResourceType = $uploaded['resource_type'] ?? null;
+        // Cloudinary sends no `format` for raw files (PDFs, text snapshots):
+        // the asset's name tells us what it is.
+        $format = $uploaded['format'] ?? (
+            $uploadedResourceType === 'raw' && is_string($uploadedPublicId)
+                ? $this->downloadDetails($uploadedPublicId)[1]
+                : null
+        );
         if (
             !is_string($uploadedPublicId)
             || !is_int($bytes)
@@ -177,6 +188,25 @@ final class CloudinaryService
         ];
     }
 
+    /**
+     * The `upload_params` the AI service posts with a file only it has (a PDF a
+     * link led to, a web page snapshot): the endpoint and every signed field.
+     * The secret never leaves PHP. Signatures stay valid for an hour.
+     *
+     * @return array{url: string, fields: array<string, string>}
+     */
+    public function uploadParams(string $publicId, string $resourceType = 'raw'): array
+    {
+        $signed = $this->signedUploadParams($publicId, $resourceType);
+        $cloudName = (string) $this->cloudinary->configuration->cloud->cloudName;
+        unset($signed['resource_type']);
+
+        return [
+            'url' => 'https://api.cloudinary.com/v1_1/' . rawurlencode($cloudName) . '/' . $resourceType . '/upload',
+            'fields' => array_map('strval', $signed),
+        ];
+    }
+
     /** Deletes an asset; succeeds if it was already gone. */
     public function delete(string $publicId): void
     {
@@ -229,6 +259,10 @@ final class CloudinaryService
     {
         if (preg_match('~/sources/[^/]+/[^/]+/file(?:\.pdf)?$~', $publicId) === 1) {
             return ['raw', 'pdf'];
+        }
+        // A web page kept as text: Python uploads it under the signed `file` name.
+        if (preg_match('~/sources/[^/]+/[^/]+/file\.txt$~', $publicId) === 1) {
+            return ['raw', 'txt'];
         }
         if (preg_match('~/sources/[^/]+/[^/]+/snapshot(?:\.txt)?$~', $publicId) === 1) {
             return ['raw', 'txt'];

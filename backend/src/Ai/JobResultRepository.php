@@ -60,6 +60,7 @@ final class JobResultRepository
                 $this->db->commit();
                 return;
             }
+            $this->recordUploadedFile($job, $result);
 
             $chunkIds = $this->insertChunks($job, $result['chunks'] ?? []);
             $this->insertSections($job, $result['sections'] ?? []);
@@ -71,6 +72,29 @@ final class JobResultRepository
         } catch (\Throwable $exception) {
             $this->db->rollBack();
             throw $exception;
+        }
+    }
+
+    /**
+     * A link that led to a PDF, or a web page kept as text, was uploaded by
+     * Python under the name PHP signed: record it so Files and retries find it.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function recordUploadedFile(Job $job, array $result): void
+    {
+        foreach (['uploaded_public_id' => ['pdf', 'application/pdf'], 'snapshot_public_id' => ['web_snapshot', 'text/plain']] as $key => [$kind, $mime]) {
+            $publicId = $result[$key] ?? null;
+            if (!is_string($publicId) || $job->sourceUuid === null || !str_contains($publicId, '/sources/') || !str_contains($publicId, '/' . $job->sourceUuid . '/')) {
+                continue;
+            }
+            $this->db->executeStatement(
+                'INSERT INTO source_files (source_id, ordinal, kind, cloudinary_public_id, mime, bytes) VALUES (?, 1, ?, ?, ?, 0)
+                 ON DUPLICATE KEY UPDATE kind = VALUES(kind), cloudinary_public_id = VALUES(cloudinary_public_id), mime = VALUES(mime)',
+                [$job->sourceId, $kind, mb_substr($publicId, 0, 255), $mime],
+            );
+
+            return;
         }
     }
 
@@ -138,6 +162,7 @@ final class JobResultRepository
                     'doi' => 255,
                     'openalex_id' => 32,
                     'url' => 2048,
+                    'abstract' => 20000,
                     default => 20,
                 });
             }

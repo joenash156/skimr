@@ -98,6 +98,19 @@ final class AiJobRepository
         return $row === false ? null : Job::fromRow($row);
     }
 
+    /** The newest finished-and-saved project-level job of a type. */
+    public function latestSucceededForProject(int $projectId, string $type): ?Job
+    {
+        $row = $this->db->fetchAssociative(
+            "SELECT j.*, NULL AS source_uuid FROM ai_jobs j
+             WHERE j.project_id = :project AND j.type = :type AND j.source_id IS NULL AND j.status = 'succeeded'
+             ORDER BY j.id DESC LIMIT 1",
+            ['project' => $projectId, 'type' => $type],
+        );
+
+        return $row === false ? null : Job::fromRow($row);
+    }
+
     public function sourcePublicId(Job $job): ?string
     {
         $publicId = $this->db->fetchOne(

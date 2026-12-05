@@ -1162,6 +1162,11 @@ paths:
               schema: { $ref: '#/components/schemas/JobResponse' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: "`QUESTION_REQUIRED`: the project has no research question to suggest searches from."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '409':
           description: "`JOB_RUNNING`."
           content:

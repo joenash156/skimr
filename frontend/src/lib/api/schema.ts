@@ -3135,6 +3135,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description `QUESTION_REQUIRED`: the project has no research question to suggest searches from. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["QuotaExceeded"];
         };
     };

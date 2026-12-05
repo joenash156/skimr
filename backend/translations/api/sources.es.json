@@ -22,7 +22,23 @@
       "ai_unavailable": "El servicio de procesamiento no está disponible temporalmente.",
       "job_lost": "El procesamiento se interrumpió. Inténtalo de nuevo.",
       "invalid_result": "No se pudo guardar el resultado del procesamiento.",
-      "unreadable": "No se pudo leer esta fuente."
+      "unreadable": "No se pudo leer esta fuente.",
+      "login_required": "Esta página pide iniciar sesión, así que no pudimos leerla.",
+      "js_required": "Esta página solo muestra su texto en un navegador, así que no pudimos leerla.",
+      "blocked": "Este sitio nos impidió leer la página.",
+      "too_short": "Esta página tiene muy poco texto.",
+      "unsafe_url": "Por seguridad, no abrimos este enlace.",
+      "fetch_failed": "No pudimos cargar esta página.",
+      "download_failed": "No pudimos descargar el archivo.",
+      "upload_failed": "No pudimos guardar el archivo. Inténtalo de nuevo.",
+      "text_too_long": "Este texto supera los 50 000 caracteres."
+    },
+    "link": {
+      "invalid": "Escribe un enlace web (https://…) o un DOI.",
+      "duplicate": "Este enlace ya está en este proyecto."
+    },
+    "text": {
+      "too_long": "El texto pegado puede tener como máximo 50 000 caracteres."
     }
   }
 }

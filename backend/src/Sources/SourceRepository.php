@@ -122,6 +122,41 @@ final class SourceRepository
         return $this->findByUuid($user, $project, $uuid, 'view') ?? throw new \RuntimeException('Source vanished after creation.');
     }
 
+    /**
+     * A link or pasted-text source, processing until its `extract_source` job ends.
+     *
+     * @param 'url'|'text'|'discovered' $type
+     * @param array<string, mixed> $columns title, authors, year, publisher, url, work_type
+     */
+    public function createPending(User $user, Project $project, string $uuid, string $type, array $columns): Source
+    {
+        $this->assertCan($user, $project, 'edit');
+        $now = $this->now();
+        $this->db->insert('sources', $columns + [
+            'uuid' => $uuid,
+            'project_id' => $project->id,
+            'added_by' => $user->id,
+            'source_type' => $type,
+            'language' => $project->language,
+            'status' => 'processing',
+            'accessed_at' => $type === 'text' ? null : $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $this->findByUuid($user, $project, $uuid, 'view') ?? throw new \RuntimeException('Source vanished after creation.');
+    }
+
+    public function hasLink(User $user, Project $project, string $url): bool
+    {
+        $this->assertCan($user, $project, 'edit');
+
+        return (bool) $this->db->fetchOne(
+            "SELECT 1 FROM sources WHERE project_id = ? AND source_type = 'url' AND url = ? LIMIT 1",
+            [$project->id, $url],
+        );
+    }
+
     /** @return list<array{ordinal: int, kind: string, cloudinary_public_id: string, mime: ?string, bytes: int}> */
     public function filesFor(User $user, Project $project, Source $source): array
     {

@@ -1,0 +1,9 @@
+{
+  "discover": {
+    "errors": {
+      "unavailable": "The paper databases aren’t answering right now. Try again shortly.",
+      "question_required": "Add a research question to the project first, so we know what to suggest.",
+      "duplicate": "This paper is already in this project."
+    }
+  }
+}

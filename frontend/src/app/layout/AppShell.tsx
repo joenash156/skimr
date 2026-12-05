@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/lib/auth/useAuth';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileDrawer } from './MobileDrawer';
 import { PageTransition } from './PageTransition';
@@ -12,6 +13,8 @@ import { Topbar } from './Topbar';
  */
 export function AppShell() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const maintenance = user?.maintenance?.enabled ? user.maintenance : null;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
@@ -27,6 +30,15 @@ export function AppShell() {
       <MobileDrawer open={drawerOpen} onClose={closeDrawer} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
+        {maintenance && (
+          <div
+            role="status"
+            className="border-b border-warning/40 bg-surface px-4 py-2 text-center text-sm text-fg sm:px-6"
+          >
+            <span className="font-medium">{t('maintenance.title')}</span>
+            {maintenance.message ? ` ${maintenance.message}` : ` ${t('maintenance.body')}`}
+          </div>
+        )}
         <main
           id="main"
           tabIndex={-1}

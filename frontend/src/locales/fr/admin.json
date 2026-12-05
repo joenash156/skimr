@@ -6,7 +6,9 @@
     "sections": {
       "users": "Utilisateurs",
       "stats": "Statistiques",
-      "audit": "Journal d'audit"
+      "audit": "Journal d'audit",
+      "admins": "Administrateurs",
+      "settings": "Paramètres"
     }
   },
   "users": {
@@ -173,5 +175,94 @@
     "empty": "Aucune entrée ne correspond à ces filtres.",
     "pages": "Pages du journal d'audit",
     "page_of": "Page {{page}} sur {{pages}}"
+  },
+  "admins": {
+    "title": "Administrateurs",
+    "description": "Invitez des administrateurs et gérez leur accès. Les administrateurs gèrent uniquement les comptes utilisateurs.",
+    "empty": "Aucun administrateur pour l'instant.",
+    "you": "Vous",
+    "invite_expires": "Lien d'invitation valable jusqu'au {{when}}",
+    "invite_expired": "Invitation expirée le {{when}}",
+    "invite": {
+      "open": "Inviter un administrateur",
+      "title": "Inviter un administrateur",
+      "description": "La personne reçoit un e-mail avec un lien pour définir son mot de passe. Il ne fonctionne qu'une fois et expire après 24 heures.",
+      "first_name": "Prénom",
+      "last_name": "Nom",
+      "email": "Adresse e-mail",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {{email}}"
+    },
+    "actions": {
+      "resend": "Renvoyer l'invitation",
+      "suspend": "Suspendre",
+      "reactivate": "Réactiver",
+      "delete": "Supprimer",
+      "demote": "Rétrograder en utilisateur"
+    },
+    "actions_for": {
+      "resend": "Renvoyer l'invitation à {{email}}",
+      "suspend": "Suspendre {{email}}",
+      "reactivate": "Réactiver {{email}}",
+      "delete": "Supprimer {{email}}",
+      "demote": "Rétrograder {{email}} en utilisateur"
+    },
+    "confirm": {
+      "resend": "Un nouveau lien sera envoyé à {{email}} ; l'ancien ne fonctionnera plus.",
+      "suspend": "{{email}} sera déconnecté partout et ne pourra plus se connecter avant sa réactivation.",
+      "reactivate": "{{email}} pourra de nouveau se connecter.",
+      "delete": "{{email}} sera supprimé immédiatement et effacé définitivement après 30 jours.",
+      "demote": "{{email}} deviendra un simple utilisateur et sera déconnecté partout."
+    },
+    "done": {
+      "resend": "Invitation renvoyée.",
+      "suspend": "Administrateur suspendu.",
+      "reactivate": "Administrateur réactivé.",
+      "delete": "Administrateur supprimé.",
+      "demote": "Administrateur rétrogradé en utilisateur."
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "description": "Ils s'appliquent à tout le monde immédiatement. Chaque modification est inscrite au journal d'audit.",
+    "maintenance": {
+      "title": "Mode maintenance",
+      "enabled": "Mode maintenance",
+      "enabled_hint": "Les utilisateurs voient un bandeau et ne peuvent pas utiliser Skimr ; les administrateurs continuent de travailler.",
+      "warning": "En enregistrant, tous les utilisateurs connectés seront bloqués jusqu'à ce que vous le désactiviez.",
+      "message": "Message pour les utilisateurs",
+      "message_hint": "Facultatif, par exemple l'heure prévue du retour."
+    },
+    "features": {
+      "title": "Fonctionnalités",
+      "add_link": "Ajouter un lien",
+      "add_link_hint": "Les utilisateurs peuvent ajouter des pages web et des liens DOI comme sources.",
+      "paste_text": "Coller du texte",
+      "paste_text_hint": "Les utilisateurs peuvent coller du texte comme source.",
+      "discover": "Trouver des sources",
+      "discover_hint": "Recherche d'articles, recherches suggérées et suivi des citations.",
+      "upload_images": "Photos de pages",
+      "upload_images_hint": "Les utilisateurs peuvent ajouter des photos de pages imprimées (quand ce sera disponible).",
+      "chat": "Discussion",
+      "chat_hint": "Discuter avec les sources d'un projet (quand ce sera disponible)."
+    },
+    "quotas": {
+      "title": "Quotas par défaut",
+      "hint": "Limites pour chaque utilisateur. Les limites quotidiennes repartent à zéro à minuit UTC.",
+      "range": "Saisissez un nombre entier entre {{min}} et {{max}}.",
+      "ai_requests_per_day": "Requêtes IA par jour",
+      "links_per_day": "Liens ajoutés par jour",
+      "ocr_pages_per_day": "Pages OCR par jour",
+      "sources_per_project": "Sources par projet",
+      "sources_per_user": "Sources par utilisateur",
+      "storage_mb": "Stockage par utilisateur (Mo)"
+    },
+    "reason": "Motif (facultatif)",
+    "reason_hint": "Enregistré dans le journal d'audit avec les modifications.",
+    "save": "Enregistrer les paramètres",
+    "saved": "Paramètres enregistrés.",
+    "no_changes": "Rien n'a changé.",
+    "updated_at": "Dernière modification le {{when}}",
+    "defaults": "Valeurs par défaut."
   }
 }

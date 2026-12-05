@@ -6,7 +6,9 @@
     "sections": {
       "users": "Users",
       "stats": "Usage stats",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "admins": "Admins",
+      "settings": "Settings"
     }
   },
   "users": {
@@ -173,5 +175,94 @@
     "empty": "No entries match these filters.",
     "pages": "Audit log pages",
     "page_of": "Page {{page}} of {{pages}}"
+  },
+  "admins": {
+    "title": "Admins",
+    "description": "Invite admins and manage their access. Admins manage user accounts only.",
+    "empty": "No admins yet.",
+    "you": "You",
+    "invite_expires": "Invitation link valid until {{when}}",
+    "invite_expired": "Invitation expired on {{when}}",
+    "invite": {
+      "open": "Invite admin",
+      "title": "Invite an admin",
+      "description": "They get an email with a link to set their password. It works once and expires in 24 hours.",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email address",
+      "submit": "Send invitation",
+      "sent": "Invitation sent to {{email}}"
+    },
+    "actions": {
+      "resend": "Resend invitation",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "delete": "Delete",
+      "demote": "Demote to user"
+    },
+    "actions_for": {
+      "resend": "Resend invitation to {{email}}",
+      "suspend": "Suspend {{email}}",
+      "reactivate": "Reactivate {{email}}",
+      "delete": "Delete {{email}}",
+      "demote": "Demote {{email}} to user"
+    },
+    "confirm": {
+      "resend": "A new link goes to {{email}}; the old one stops working.",
+      "suspend": "{{email}} will be signed out everywhere and can't sign in until reactivated.",
+      "reactivate": "{{email}} will be able to sign in again.",
+      "delete": "{{email}} will be deleted at once and purged after 30 days.",
+      "demote": "{{email}} becomes an ordinary user and is signed out everywhere."
+    },
+    "done": {
+      "resend": "Invitation sent again.",
+      "suspend": "Admin suspended.",
+      "reactivate": "Admin reactivated.",
+      "delete": "Admin deleted.",
+      "demote": "Admin demoted to user."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "These apply to everyone at once. Every change is written to the audit log.",
+    "maintenance": {
+      "title": "Maintenance mode",
+      "enabled": "Maintenance mode",
+      "enabled_hint": "Users see a banner and can't use Skimr; admins keep working.",
+      "warning": "Saving this turns away every signed-in user until you switch it off.",
+      "message": "Message for users",
+      "message_hint": "Optional, e.g. when you expect to be back."
+    },
+    "features": {
+      "title": "Features",
+      "add_link": "Add a link",
+      "add_link_hint": "Users can add web pages and DOI links as sources.",
+      "paste_text": "Paste text",
+      "paste_text_hint": "Users can paste text as a source.",
+      "discover": "Find sources",
+      "discover_hint": "Search for papers, suggested searches and citation chasing.",
+      "upload_images": "Photos of pages",
+      "upload_images_hint": "Users can add photos of printed pages (when available).",
+      "chat": "Chat",
+      "chat_hint": "Chat with a project's sources (when available)."
+    },
+    "quotas": {
+      "title": "Quota defaults",
+      "hint": "Limits for every user. Daily limits reset at midnight UTC.",
+      "range": "Enter a whole number from {{min}} to {{max}}.",
+      "ai_requests_per_day": "AI requests per day",
+      "links_per_day": "Links added per day",
+      "ocr_pages_per_day": "OCR pages per day",
+      "sources_per_project": "Sources per project",
+      "sources_per_user": "Sources per user",
+      "storage_mb": "Storage per user (MB)"
+    },
+    "reason": "Reason (optional)",
+    "reason_hint": "Saved in the audit log with the changes.",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "no_changes": "Nothing has changed.",
+    "updated_at": "Last changed {{when}}",
+    "defaults": "Using the default values."
   }
 }

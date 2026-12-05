@@ -25,7 +25,7 @@ export function Topbar({ drawerOpen, onOpenMenu }: TopbarProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const current = visibleNav(user?.role)
+  const current = visibleNav(user?.role, user?.features)
     .flatMap((group) => group.items)
     .find((item) => isCurrent(pathname, item));
 

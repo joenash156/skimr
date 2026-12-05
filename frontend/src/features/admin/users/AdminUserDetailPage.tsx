@@ -123,12 +123,15 @@ export function AdminUserDetailPage() {
           <dl className="flex flex-col gap-2 text-sm">
             <Item
               label={t('users.detail.aiCallsToday')}
-              value={t('users.detail.ofLimit', { count: user.usage.aiCallsToday, limit: 40 })}
+              value={t('users.detail.ofLimit', {
+                count: user.usage.aiCallsToday,
+                limit: user.usage.aiCallsLimit,
+              })}
             />
             <Item label={t('users.detail.aiCallsThisMonth')} value={view.aiCallsThisMonth} />
             <Item
               label={t('users.detail.storage')}
-              value={`${formatBytes(user.usage.storageBytes, locale)} / 200 MB`}
+              value={`${formatBytes(user.usage.storageBytes, locale)} / ${formatBytes(user.usage.storageLimitBytes, locale)}`}
             />
           </dl>
         </Card>

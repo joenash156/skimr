@@ -24,7 +24,7 @@ export function SidebarBody({ rail, onNavigate, headerAction }: SidebarBodyProps
   const { t } = useTranslation();
   const { user } = useAuth();
   const [collapsed, toggle] = useSidebarCollapsed();
-  const groups = visibleNav(user?.role);
+  const groups = visibleNav(user?.role, user?.features);
   const toggleLabel = collapsed ? t('nav.expand') : t('nav.collapse');
 
   return (

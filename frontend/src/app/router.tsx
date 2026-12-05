@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router';
 import { AppShell } from './layout/AppShell';
-import { ComingSoonPage } from './routes/ComingSoonPage';
 import { GuestOnly } from './routes/GuestOnly';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { RequireAuth } from './routes/RequireAuth';
@@ -193,6 +192,29 @@ export const routes: RouteObject[] = [
                       () => import('@/features/admin/users/AdminUserDetailPage'),
                       'AdminUserDetailPage',
                     ),
+                  },
+                  {
+                    path: 'admins',
+                    element: <RequireRole roles={['super_admin']} />,
+                    children: [
+                      {
+                        index: true,
+                        ...page(() => import('@/features/admin/admins/AdminsPage'), 'AdminsPage'),
+                      },
+                    ],
+                  },
+                  {
+                    path: 'settings',
+                    element: <RequireRole roles={['super_admin']} />,
+                    children: [
+                      {
+                        index: true,
+                        ...page(
+                          () => import('@/features/admin/settings/AdminSettingsPage'),
+                          'AdminSettingsPage',
+                        ),
+                      },
+                    ],
                   },
                   {
                     path: 'stats',

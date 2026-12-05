@@ -172,10 +172,43 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            // Admin console (P5, src/features/admin). P5 plugs their routes in here.
-            path: 'admin/*',
+            // Admin console (spec 5.4, F12): users, stats, audit log.
+            path: 'admin',
             element: <RequireRole roles={['admin', 'super_admin']} />,
-            children: [{ path: '*', element: <ComingSoonPage titleKey="nav.admin" /> }],
+            children: [
+              {
+                ...page(() => import('@/features/admin/AdminLayout'), 'AdminLayout'),
+                children: [
+                  { index: true, element: <Navigate to="users" replace /> },
+                  {
+                    path: 'users',
+                    ...page(
+                      () => import('@/features/admin/users/AdminUsersPage'),
+                      'AdminUsersPage',
+                    ),
+                  },
+                  {
+                    path: 'users/:userId',
+                    ...page(
+                      () => import('@/features/admin/users/AdminUserDetailPage'),
+                      'AdminUserDetailPage',
+                    ),
+                  },
+                  {
+                    path: 'stats',
+                    ...page(
+                      () => import('@/features/admin/stats/AdminStatsPage'),
+                      'AdminStatsPage',
+                    ),
+                  },
+                  {
+                    path: 'audit-log',
+                    ...page(() => import('@/features/admin/audit/AuditLogPage'), 'AuditLogPage'),
+                  },
+                  { path: '*', element: <Navigate to="users" replace /> },
+                ],
+              },
+            ],
           },
         ],
       },

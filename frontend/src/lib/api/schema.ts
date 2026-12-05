@@ -1065,6 +1065,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Users, with search, filters and sort (admin)
+         * @description Admins see `user` accounts only; super admins see everyone.
+         */
+        get: operations["adminListUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        /** One user's profile, usage and activity (admin) */
+        get: operations["adminGetUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{userId}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+                action: "suspend" | "reactivate" | "delete" | "reset-quota" | "resend-verification";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Act on a user, with a reason (admin)
+         * @description Every action needs a reason and writes an audit row (spec 5.4, 11.5).
+         *     - `suspend`: signs the user out everywhere and emails them the reason. Only `active` or `pending_verification` accounts.
+         *     - `reactivate`: a `suspended` account becomes `active` (or `pending_verification` if the email was never verified), and is emailed.
+         *     - `delete`: soft delete (the account disappears at once; data is purged after 30 days).
+         *     - `reset-quota`: clears today's daily counters (AI requests, chat, links, OCR pages). Storage isn't a counter and stays.
+         *     - `resend-verification`: only `pending_verification` accounts.
+         *     Admins may act on `user` accounts only, nobody on themselves, and the last super admin is protected: those get `403`.
+         *     An action that doesn't fit the account's status gets `409 INVALID_STATE`.
+         */
+        post: operations["adminActOnUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage dashboard (admin)
+         * @description Sign-ups per day, sources processed by type, AI calls per provider and the job failure rate, over the last `days` days (UTC).
+         */
+        get: operations["adminStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The audit log, newest first (admin)
+         * @description Super admins see every entry; admins see only their own actions.
+         */
+        get: operations["adminAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The same entries as CSV (admin)
+         * @description Same filters and visibility as the list, at most 10,000 rows, newest first.
+         */
+        get: operations["adminExportAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1394,6 +1523,105 @@ export interface components {
              * @description `project_invite`: the accept link.
              */
             link?: string;
+        };
+        /** @enum {string} */
+        UserRole: "user" | "admin" | "super_admin";
+        /** @enum {string} */
+        UserStatus: "pending_verification" | "active" | "invited" | "suspended" | "deleted";
+        AdminUser: {
+            id: components["schemas"]["Uuid"];
+            first_name: string;
+            last_name: string;
+            other_names: string | null;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["UserRole"];
+            status: components["schemas"]["UserStatus"];
+            email_verified: boolean;
+            project_count: number;
+            source_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_login_at: string | null;
+        };
+        AdminUserDetail: components["schemas"]["AdminUser"] & {
+            phone: string | null;
+            institution: string | null;
+            discipline: string | null;
+            usage: {
+                /** @description Counts toward today's limit of 40. */
+                ai_calls_today: number;
+                ai_calls_this_month: number;
+                /** @description Of 200 MB. */
+                storage_bytes: number;
+            };
+            /** @description Newest first. */
+            activity: components["schemas"]["AdminUserActivity"][];
+        };
+        AdminUserActivity: {
+            id: string;
+            /** @enum {string} */
+            type: "account_created" | "email_verified" | "signed_in" | "suspended" | "reactivated" | "user_deleted" | "quota_reset" | "verification_resent";
+            /** @description Who did it; the user themselves for sign-ins and sign-up. */
+            actor_role: components["schemas"]["UserRole"];
+            /** Format: date-time */
+            created_at: string;
+            reason: string | null;
+        };
+        AdminStats: {
+            days: number;
+            totals: {
+                /** @description Accounts that aren't deleted. */
+                users: number;
+                /** @description Signed up in the period. */
+                new_users: number;
+                projects: number;
+                sources: number;
+            };
+            /** @description Every day of the period, oldest first, zeros included. */
+            signups_per_day: {
+                /** Format: date */
+                day: string;
+                count: number;
+            }[];
+            /** @description Sources that finished processing in the period. */
+            sources_by_type: {
+                type: components["schemas"]["SourceType"];
+                ready: number;
+                failed: number;
+            }[];
+            ai_calls_by_provider: {
+                provider: string;
+                ok: number;
+                fallback: number;
+                failed: number;
+            }[];
+            jobs: {
+                /** @description AI jobs that finished in the period. */
+                total: number;
+                failed: number;
+                failure_rate: number;
+            };
+        };
+        AuditLogEntry: {
+            id: number;
+            /** @example admin.user.suspended */
+            action: string;
+            actor: {
+                id: components["schemas"]["Uuid"];
+                name: string;
+                email: string;
+                role: components["schemas"]["UserRole"];
+            } | null;
+            target_type: string | null;
+            target_id: string | null;
+            reason: string | null;
+            meta: Record<string, never> | null;
+            /** @description Kept 90 days. */
+            ip: string | null;
+            /** Format: date-time */
+            created_at: string;
         };
         /** @enum {string} */
         SourceType: "pdf" | "images" | "url" | "text" | "discovered";
@@ -1790,6 +2018,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description `FORBIDDEN`: your role may not do this (e.g. an admin acting on another admin). */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "code": "FORBIDDEN",
+                 *         "message": "You don't have permission to do that.",
+                 *         "request_id": "48c11ea2bec4c37ed3fc05e8"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Not found, or not yours (the API never says which). */
         NotFound: {
             headers: {
@@ -2034,6 +2280,17 @@ export interface components {
         };
     };
     parameters: {
+        UserId: components["schemas"]["Uuid"];
+        /** @description The actor's email, or part of it. */
+        AuditActor: string;
+        /** @description An action name, or a prefix such as `admin.user.`. */
+        AuditAction: string;
+        /** @description The target's id (a uuid or setting key). */
+        AuditTarget: string;
+        /** @description First day included (UTC). */
+        AuditFrom: string;
+        /** @description Last day included (UTC). */
+        AuditTo: string;
         ProjectId: components["schemas"]["Uuid"];
         SourceId: components["schemas"]["Uuid"];
         MemberId: components["schemas"]["Uuid"];
@@ -4025,6 +4282,215 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    adminListUsers: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Matches the name or email. */
+                q?: string;
+                status?: components["schemas"]["UserStatus"];
+                role?: components["schemas"]["UserRole"];
+                /** @description By sign-up date. */
+                sort?: "newest" | "oldest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of users. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUser"][];
+                        meta: components["schemas"]["Pagination"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminGetUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminActOnUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+                action: "suspend" | "reactivate" | "delete" | "reset-quota" | "resend-verification";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Repeated uploads of copyrighted books."
+                 *     }
+                 */
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done; the user as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `INVALID_STATE`: e.g. reactivating an account that isn't suspended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminStats: {
+        parameters: {
+            query?: {
+                days?: 7 | 30 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminStats"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminAuditLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description The actor's email, or part of it. */
+                actor?: components["parameters"]["AuditActor"];
+                /** @description An action name, or a prefix such as `admin.user.`. */
+                action?: components["parameters"]["AuditAction"];
+                /** @description The target's id (a uuid or setting key). */
+                target?: components["parameters"]["AuditTarget"];
+                /** @description First day included (UTC). */
+                from?: components["parameters"]["AuditFrom"];
+                /** @description Last day included (UTC). */
+                to?: components["parameters"]["AuditTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuditLogEntry"][];
+                        meta: components["schemas"]["Pagination"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    adminExportAuditLogs: {
+        parameters: {
+            query?: {
+                /** @description The actor's email, or part of it. */
+                actor?: components["parameters"]["AuditActor"];
+                /** @description An action name, or a prefix such as `admin.user.`. */
+                action?: components["parameters"]["AuditAction"];
+                /** @description The target's id (a uuid or setting key). */
+                target?: components["parameters"]["AuditTarget"];
+                /** @description First day included (UTC). */
+                from?: components["parameters"]["AuditFrom"];
+                /** @description Last day included (UTC). */
+                to?: components["parameters"]["AuditTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `audit-log.csv`: created_at, action, actor_email, actor_role, target_type, target_id, reason, ip, meta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }

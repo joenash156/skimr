@@ -1,10 +1,21 @@
 {
+  "layout": {
+    "title": "Consola de administración",
+    "description": "Gestiona cuentas, revisa el uso y consulta lo que hicieron los administradores.",
+    "sections_label": "Secciones de administración",
+    "sections": {
+      "users": "Usuarios",
+      "stats": "Estadísticas",
+      "audit": "Registro de auditoría"
+    }
+  },
   "users": {
     "title": "Usuarios",
     "description": "Busca y consulta cuentas de usuario.",
     "search": {
       "label": "Buscar usuarios",
-      "placeholder": "Buscar por nombre o correo electrónico"
+      "placeholder": "Buscar por nombre o correo electrónico",
+      "submit": "Buscar"
     },
     "filters": {
       "label": "Filtros",
@@ -48,7 +59,8 @@
       "summary": "Mostrando {{start}}–{{end}} de {{total}} usuarios",
       "pageSize": "Usuarios por página",
       "previous": "Página anterior",
-      "next": "Página siguiente"
+      "next": "Página siguiente",
+      "label": "Páginas de usuarios"
     },
     "empty": "Ningún usuario coincide con estos filtros.",
     "loadError": "No se pudieron cargar los usuarios. Inténtalo de nuevo.",
@@ -63,7 +75,10 @@
       "signedUp": "Registro",
       "aiCallsThisMonth": "Llamadas de IA este mes",
       "notProvided": "No indicado",
-      "notFound": "No se encontró este usuario."
+      "notFound": "No se encontró este usuario.",
+      "aiCallsToday": "Llamadas de IA hoy",
+      "ofLimit": "{{count}} de {{limit}}",
+      "storage": "Almacenamiento usado"
     },
     "actions": {
       "suspend": "Suspender cuenta",
@@ -75,7 +90,17 @@
       "reasonRequired": "Escribe un motivo para continuar.",
       "forbidden": "No tienes permiso para realizar esta acción.",
       "invalidAction": "Esta acción no está disponible para el estado actual del usuario.",
-      "completed": "La acción se completó."
+      "completed": "La acción se completó.",
+      "title": "Acciones",
+      "none": "No hay acciones disponibles para esta cuenta.",
+      "reasonHint": "Se guarda en el registro de auditoría. El motivo de una suspensión también se envía por correo al usuario.",
+      "confirm": {
+        "suspend": "Se cerrará la sesión de {{email}} en todas partes y no podrá entrar hasta que se reactive. Recibirá un correo con tu motivo.",
+        "reactivate": "{{email}} podrá volver a iniciar sesión. Recibirá un correo.",
+        "delete": "{{email}} se eliminará de inmediato y se borrará definitivamente a los 30 días. No se puede deshacer desde la consola.",
+        "reset_quota": "Los contadores de hoy (IA, enlaces y OCR) de {{email}} vuelven a cero.",
+        "resend_verification": "Se enviará un nuevo enlace de verificación a {{email}}."
+      }
     },
     "activity": {
       "account_created": "Cuenta creada",
@@ -87,5 +112,66 @@
       "quota_reset": "Cuota restablecida",
       "verification_resent": "Correo de verificación reenviado"
     }
+  },
+  "stats": {
+    "title": "Estadísticas de uso",
+    "description": "Todas las horas están en UTC.",
+    "period": "Periodo",
+    "last_days_one": "Último {{count}} día",
+    "last_days_other": "Últimos {{count}} días",
+    "totals": {
+      "users": "Cuentas",
+      "new_users": "Nuevos registros",
+      "projects": "Proyectos",
+      "sources": "Fuentes"
+    },
+    "signups_title": "Registros por día",
+    "signups_one": "{{count}} registro",
+    "signups_other": "{{count}} registros",
+    "sources_title": "Fuentes procesadas",
+    "ai_title": "Llamadas de IA por proveedor",
+    "type": "Tipo",
+    "provider": "Proveedor",
+    "ready": "Listas",
+    "failed": "Fallidas",
+    "ok": "OK",
+    "fallback": "Respaldo",
+    "jobs_title": "Tasa de fallos de tareas de IA",
+    "jobs_summary": "{{failed}} de {{total}} tareas fallaron",
+    "empty": "Nada en este periodo.",
+    "types": {
+      "pdf": "PDF",
+      "images": "Fotos",
+      "url": "Enlace",
+      "text": "Texto pegado",
+      "discovered": "Encontrada al buscar"
+    }
+  },
+  "audit": {
+    "title": "Registro de auditoría",
+    "description_all": "Todas las acciones de administración y seguridad, de la más reciente a la más antigua. Se guardan 90 días.",
+    "description_own": "Tus acciones, de la más reciente a la más antigua.",
+    "filters": {
+      "actor": "Correo del administrador",
+      "action": "La acción empieza por",
+      "from": "Desde",
+      "to": "Hasta",
+      "apply": "Aplicar filtros",
+      "clear": "Borrar"
+    },
+    "table": {
+      "time": "Fecha",
+      "action": "Acción",
+      "actor": "Por",
+      "target": "Objetivo",
+      "reason": "Motivo",
+      "ip": "Dirección IP"
+    },
+    "system": "Sistema",
+    "export": "Descargar CSV",
+    "export_failed": "No se pudo descargar el CSV.",
+    "empty": "Ninguna entrada coincide con estos filtros.",
+    "pages": "Páginas del registro de auditoría",
+    "page_of": "Página {{page}} de {{pages}}"
   }
 }

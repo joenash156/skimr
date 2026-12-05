@@ -49,7 +49,8 @@ The server's secrets live **only** in `htdocs/.env` on the server. They are neve
 2. **Deployment branches and tags**: *Selected branches* > add `main`. Feature branches and PRs then can't read these secrets.
 3. Add **environment secrets**: `STAGING_FTP_HOST`, `STAGING_FTP_USER`, `STAGING_FTP_PASSWORD`.
 4. Add an **environment variable** (not a secret): `STAGING_URL` = `https://skimr.foliony.app`.
-5. Optional: **Required reviewers** = you, so every deploy waits for your click.
+5. Add an **environment variable** `STAGING_FTP_DIR` = the site's folder on the FTP server, with slashes at both ends, e.g. `/skimr.foliony.app/htdocs/`. Leave it out only when the site is the account's main domain (`/htdocs/`).
+6. Optional: **Required reviewers** = you, so every deploy waits for your click.
 
 ## What can't be automated (spec 17.3)
 

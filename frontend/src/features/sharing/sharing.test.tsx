@@ -57,6 +57,17 @@ const EXPIRED = {
   expires_at: '2026-11-27T09:00:00+00:00',
 };
 
+const VERSION = (id: string, version: number, isPublic: boolean) => ({
+  id,
+  version,
+  language: 'en',
+  created_at: `2026-12-0${version}T09:00:00+00:00`,
+  dropped_count: 0,
+  is_public: isPublic,
+});
+
+const PUBLIC_URL = 'https://skimr.test/en/s/ai-adoption-in-ghanaian-smes-1a2b3c4d';
+
 interface Call {
   method: string | undefined;
   url: string | undefined;
@@ -70,8 +81,16 @@ function fakeApi({
   inviteStatus = 409,
   shared = [] as object[],
   acceptError = null as ReturnType<typeof apiError> | null,
+  versions = 0,
+  publishedId = null as string | null,
 } = {}) {
   const calls: Call[] = [];
+  let live = publishedId;
+  const list = () =>
+    Array.from({ length: versions }, (_, index) => {
+      const version = versions - index;
+      return VERSION(`s${version}`, version, live === `s${version}`);
+    });
   mockApi((config) => {
     const data: unknown = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
     calls.push({ method: config.method, url: config.url, data });
@@ -96,6 +115,21 @@ function fakeApi({
     }
     if (config.url?.startsWith('/projects/p1/members/') && config.method === 'delete') {
       return respond(config, 204);
+    }
+    if (config.url === '/projects/p1/syntheses') {
+      return respond(config, 200, { data: { versions: list(), job: null } });
+    }
+    const publish = /^\/projects\/p1\/syntheses\/(s\d)\/publish$/.exec(config.url ?? '');
+    if (publish) {
+      live = config.method === 'post' ? (publish[1] ?? null) : null;
+    }
+    const one = /^\/projects\/p1\/syntheses\/(s\d)(?:\/publish)?$/.exec(config.url ?? '');
+    if (one) {
+      const found = list().find((version) => version.id === one[1]);
+      if (!found) return respond(config, 404, apiError('NOT_FOUND'));
+      return respond(config, 200, {
+        data: { ...found, public_url: found.is_public ? PUBLIC_URL : null, items: [] },
+      });
     }
     if (config.url === '/projects') {
       return respond(config, 200, {
@@ -186,6 +220,79 @@ describe('Sharing tab (F18)', () => {
       await screen.findByText('Only the owner manages sharing', {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/projects/p1/members')).toBe(false);
+  });
+});
+
+describe('Publishing the synthesis (F19)', () => {
+  it('publishes the latest version after the warning and shows the link', async () => {
+    const calls = fakeApi({ versions: 2 });
+    const { user } = renderApp('/projects/p1/sharing');
+
+    await user.click(
+      await screen.findByRole('switch', { name: 'Publish the synthesis' }, { timeout: 10_000 }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Publish version 2?' });
+    expect(within(dialog).getByText(/search engines can list it/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/full text of your sources stay private/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+
+    expect(await screen.findByLabelText('Public link')).toHaveValue(PUBLIC_URL);
+    expect(screen.getByText('Version 2 is public.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open the public page/ })).toHaveAttribute(
+      'href',
+      PUBLIC_URL,
+    );
+    expect(
+      calls.some((c) => c.method === 'post' && c.url === '/projects/p1/syntheses/s2/publish'),
+    ).toBe(true);
+  });
+
+  it('unpublishes after confirming', async () => {
+    const calls = fakeApi({ versions: 1, publishedId: 's1' });
+    const { user } = renderApp('/projects/p1/sharing');
+
+    expect(await screen.findByLabelText('Public link', {}, { timeout: 10_000 })).toHaveValue(
+      PUBLIC_URL,
+    );
+    await user.click(screen.getByRole('switch', { name: 'Publish the synthesis' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take the page down?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
+
+    expect(
+      await screen.findByText('Only you and the people you invite can see it.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Public link')).not.toBeInTheDocument();
+    expect(
+      calls.some((c) => c.method === 'delete' && c.url === '/projects/p1/syntheses/s1/publish'),
+    ).toBe(true);
+  });
+
+  it('moves the public page to another version', async () => {
+    const calls = fakeApi({ versions: 2, publishedId: 's1' });
+    const { user } = renderApp('/projects/p1/sharing');
+
+    await screen.findByText('Version 1 is public.', {}, { timeout: 10_000 });
+    await user.selectOptions(screen.getByLabelText('Version'), 's2');
+    await user.click(screen.getByRole('button', { name: 'Publish version 2 instead' }));
+
+    expect(await screen.findByText('Version 2 is public.')).toBeInTheDocument();
+    expect(
+      calls.some((c) => c.method === 'post' && c.url === '/projects/p1/syntheses/s2/publish'),
+    ).toBe(true);
+  });
+
+  it('asks for a synthesis first', async () => {
+    fakeApi();
+    renderApp('/projects/p1/sharing');
+
+    expect(
+      await screen.findByText(/Generate a synthesis first/, {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the Synthesis tab' })).toHaveAttribute(
+      'href',
+      '/projects/p1/synthesis',
+    );
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 });
 

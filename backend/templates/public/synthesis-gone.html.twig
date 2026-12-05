@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% import 'macros/icons.html.twig' as ui %}
+{# 410 Gone (spec 12.1): the author took this synthesis down, so search engines drop it. #}
+
+{% block title %}{{ trans('public.synthesis.gone.title') }}{% endblock %}
+{% block description %}{{ trans('public.synthesis.gone.description') }}{% endblock %}
+{% block canonical %}<meta name="robots" content="noindex">{% endblock %}
+{% block alternates %}{% endblock %}
+{% block content %}
+    <section class="wrap error-page" aria-labelledby="error-title">
+        <p class="error-page__code" aria-hidden="true">410</p>
+        <h1 id="error-title">{{ trans('public.synthesis.gone.heading') }}</h1>
+        <p class="lead">{{ trans('public.synthesis.gone.message') }}</p>
+        <a class="btn btn--primary" href="/{{ locale }}/">{{ ui.icon('arrow-right') }} {{ trans('public.error.home_link') }}</a>
+    </section>
+{% endblock %}

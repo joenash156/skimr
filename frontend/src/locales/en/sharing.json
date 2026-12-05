@@ -1,6 +1,6 @@
 {
   "title": "Sharing",
-  "description": "Invite people to work on this project with you.",
+  "description": "Invite people to work on this project with you, or publish your synthesis as a public page.",
   "not_owner": {
     "title": "Only the owner manages sharing",
     "body_editor": "You're an editor on this project. Ask its owner to invite or remove people.",
@@ -54,5 +54,28 @@
     "action": "Accept invitation",
     "switch_account": "Sign in with another account",
     "not_now": "Not now"
+  },
+  "publish": {
+    "title": "Public page",
+    "description": "Publish a read-only page of your synthesis that anyone with the link can read and search engines can list.",
+    "none": "Generate a synthesis first, then publish it here.",
+    "open_synthesis": "Open the Synthesis tab",
+    "switch": "Publish the synthesis",
+    "on": "Version {{version}} is public.",
+    "off": "Only you and the people you invite can see it.",
+    "version": "Version",
+    "version_option": "Version {{version}} · {{date}}",
+    "switch_version": "Publish version {{version}} instead",
+    "link": "Public link",
+    "open": "Open the public page",
+    "new_tab": "(opens in a new tab)",
+    "confirm_title": "Publish version {{version}}?",
+    "warning_public": "Anyone with the link can read it, and search engines can list it.",
+    "warning_contents": "The page shows your name, the project title and research question, the findings with short quotes from your sources, the AI interpretations and your notes.",
+    "warning_private": "Your files and the full text of your sources stay private.",
+    "confirm_action": "Publish",
+    "unpublish_title": "Take the page down?",
+    "unpublish_body": "The link will stop working and search engines will drop the page. You can publish again later with the same link.",
+    "unpublish_action": "Unpublish"
   }
 }

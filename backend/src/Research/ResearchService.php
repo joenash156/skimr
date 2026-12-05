@@ -10,6 +10,7 @@ use App\Ai\Job;
 use App\Ai\JobService;
 use App\Projects\Project;
 use App\Projects\QuotaService;
+use App\Projects\Sharing\SharingLinks;
 use App\Shared\Exception\NotFoundException;
 use App\Shared\Exception\ValidationException;
 use App\Users\User;
@@ -35,6 +36,7 @@ final class ResearchService
         private readonly AiJobRepository $jobs,
         private readonly QuotaService $quotas,
         private readonly LoggerInterface $logger,
+        private readonly SharingLinks $links,
     ) {
     }
 
@@ -417,7 +419,11 @@ final class ResearchService
             $items[] = $item;
         }
 
-        return self::presentSummary($summary) + ['public_url' => null, 'items' => $items];
+        $publicUrl = $summary['is_public'] && $summary['public_slug'] !== null
+            ? $this->links->publicSynthesis($summary['language'], $summary['public_slug'])
+            : null;
+
+        return self::presentSummary($summary) + ['public_url' => $publicUrl, 'items' => $items];
     }
 
     /**

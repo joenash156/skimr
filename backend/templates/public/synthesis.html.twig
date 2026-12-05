@@ -1,0 +1,108 @@
+{% extends 'base.html.twig' %}
+{% import 'macros/icons.html.twig' as ui %}
+{#
+ # A published synthesis (F19). Short quotes only, each linked to its original
+ # source (spec 6.7). The interface follows the URL's language; the synthesis
+ # itself keeps the language it was written in (lang attribute below).
+ #}
+{% set s = 'public.synthesis.' %}
+
+{% block og %}
+    {{ parent() }}
+    <meta property="og:type" content="article">
+    <meta property="article:published_time" content="{{ synthesis.published_at }}">
+{% endblock %}
+
+{% block content %}
+    <article class="synthesis" aria-labelledby="page-title">
+        <header class="page-hero">
+            <div class="page-hero__grid" aria-hidden="true"></div>
+            <div class="wrap page-hero__inner">
+                <nav class="breadcrumb" aria-label="{{ trans('public.pages.common.breadcrumb') }}">
+                    <a href="/{{ locale }}/">Skimr</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">{{ trans(s ~ 'kicker') }}</span>
+                </nav>
+                <h1 id="page-title" class="page-hero__title" lang="{{ synthesis.language }}">{{ synthesis.title }}</h1>
+                {% if synthesis.research_question %}
+                    <p class="page-hero__lead" lang="{{ synthesis.language }}">{{ synthesis.research_question }}</p>
+                {% endif %}
+                <p class="synthesis__meta">
+                    {% if synthesis.author %}<span>{{ trans(s ~ 'by', {author: synthesis.author}) }}</span><span aria-hidden="true">·</span>{% endif %}
+                    <span>{{ trans(s ~ 'version', {version: synthesis.version}) }}</span>
+                    <span aria-hidden="true">·</span>
+                    <time datetime="{{ synthesis.published_at }}">{{ synthesis.published_at|date('Y-m-d') }}</time>
+                </p>
+            </div>
+        </header>
+
+        <div class="section">
+            <div class="wrap synthesis__body">
+                <p class="synthesis__how">{{ ui.icon('info') }} {{ trans(s ~ 'how_to_read') }}</p>
+
+                <div class="synthesis__items" lang="{{ synthesis.language }}">
+                    {% for item in synthesis.items %}
+                        {% if item.kind == 'heading' %}
+                            <h2 class="synthesis__theme">{{ item.text }}</h2>
+                        {% elseif item.kind == 'finding' %}
+                            <div class="synthesis-finding" id="finding-{{ item.number }}">
+                                <p class="synthesis-finding__text">
+                                    <span class="synthesis-finding__number">[{{ item.number }}]</span>
+                                    {{ item.text }}
+                                    {% if item.citation %}<span class="synthesis-finding__cite">{{ item.citation }}</span>{% endif %}
+                                </p>
+                                <blockquote class="synthesis-finding__quote"{% if item.link %} cite="{{ item.link }}"{% endif %}>
+                                    <p>“{{ item.quote }}”</p>
+                                    <footer>
+                                        {% if item.source_title %}<cite>{{ item.source_title }}</cite>{% endif %}
+                                        {% if item.page %}<span>{{ trans(s ~ 'page', {page: item.page}) }}</span>{% endif %}
+                                        {% if item.link %}
+                                            <a href="{{ item.link }}" rel="noopener nofollow" target="_blank" lang="{{ locale }}">{{ trans(s ~ 'original') }}<span class="visually-hidden"> {{ trans(s ~ 'new_tab') }}</span></a>
+                                        {% endif %}
+                                    </footer>
+                                </blockquote>
+                            </div>
+                        {% elseif item.kind == 'interpretation' %}
+                            <aside class="synthesis-interpretation">
+                                <p class="synthesis-interpretation__label" lang="{{ locale }}">{{ trans(s ~ 'interpretation') }}</p>
+                                <p>{{ item.text }}</p>
+                                <p class="synthesis-interpretation__basis" lang="{{ locale }}">
+                                    {{ trans(s ~ 'based_on') }}
+                                    {% for number in item.based_on %}<a href="#finding-{{ number }}">[{{ number }}]</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                                </p>
+                            </aside>
+                        {% else %}
+                            <p class="synthesis__note">{{ item.text }}</p>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                {% if synthesis.references is not empty %}
+                    <section class="synthesis__references" aria-labelledby="references-title">
+                        <h2 id="references-title">{{ trans(s ~ 'references') }}</h2>
+                        <ul>
+                            {% for reference in synthesis.references %}
+                                <li>
+                                    {%- for part in reference.parts -%}
+                                        {%- if part[1] %}<i>{{ part[0] }}</i>{% else %}{{ part[0] }}{% endif -%}
+                                    {%- endfor -%}
+                                    {% if reference.link and reference.link not in reference.sort %} <a href="{{ reference.link }}" rel="noopener nofollow">{{ reference.link }}</a>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+
+                <p class="synthesis__disclaimer">{{ trans(s ~ 'disclaimer') }}</p>
+
+                <div class="synthesis__cta">
+                    <div>
+                        <h2>{{ trans(s ~ 'cta_title') }}</h2>
+                        <p>{{ trans(s ~ 'cta_body') }}</p>
+                    </div>
+                    <a class="btn btn--primary" href="/app/register">{{ ui.icon('arrow-right') }} {{ trans('public.get_started') }}</a>
+                </div>
+            </div>
+        </div>
+    </article>
+{% endblock %}

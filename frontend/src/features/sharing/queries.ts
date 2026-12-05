@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectKeys } from '@/features/projects/queries';
-import { acceptInvite, inviteMember, listMembers, removeMember, type MemberInvite } from './api';
+import type { Synthesis } from '@/features/research/api';
+import { researchKeys } from '@/features/research/queries';
+import {
+  acceptInvite,
+  inviteMember,
+  listMembers,
+  publishSynthesis,
+  removeMember,
+  unpublishSynthesis,
+  type MemberInvite,
+} from './api';
 
 export const memberKeys = {
   list: (projectId: string) => ['projects', 'members', projectId] as const,
@@ -37,6 +47,22 @@ export function useAcceptInvite() {
     onSuccess: (project) => {
       client.setQueryData(projectKeys.detail(project.id), project);
       void client.invalidateQueries({ queryKey: projectKeys.lists() });
+    },
+  });
+}
+
+/** Publish or unpublish one synthesis version (F19). */
+export function usePublishSynthesis(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ synthesisId, publish }: { synthesisId: string; publish: boolean }) =>
+      publish
+        ? publishSynthesis(projectId, synthesisId)
+        : unpublishSynthesis(projectId, synthesisId),
+    onSuccess: (synthesis: Synthesis) => {
+      client.setQueryData(researchKeys.synthesis(projectId, synthesis.id), synthesis);
+      // Publishing one version takes the others down, so refresh every version.
+      void client.invalidateQueries({ queryKey: researchKeys.syntheses(projectId) });
     },
   });
 }

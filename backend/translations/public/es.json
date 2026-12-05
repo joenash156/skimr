@@ -472,6 +472,28 @@
       "projects": "Proyectos",
       "settings": "Ajustes",
       "log_out": "Cerrar sesión"
+    },
+    "synthesis": {
+      "kicker": "Síntesis pública",
+      "by": "Por {author}",
+      "version": "Versión {version}",
+      "how_to_read": "Cada hallazgo cita su fuente palabra por palabra, en dos frases como máximo, y enlaza al original. Las interpretaciones de la IA están señaladas e indican en qué hallazgos se basan.",
+      "page": "p. {page}",
+      "original": "Leer el original",
+      "new_tab": "(se abre en una pestaña nueva)",
+      "interpretation": "Interpretación de la IA",
+      "based_on": "Basada en los hallazgos",
+      "references": "Referencias",
+      "disclaimer": "Publicada por su autor con Skimr. Las citas son extractos breves: consulta las fuentes originales para ver el contexto completo.",
+      "cta_title": "Crea tu propia síntesis basada en evidencia",
+      "cta_body": "Skimr convierte tus fuentes en temas y hallazgos que siempre citan el original.",
+      "meta_description": "Una síntesis de {count} fuentes sobre {title}, con cada hallazgo citado y enlazado a su fuente.",
+      "gone": {
+        "title": "Esta síntesis ya no es pública | Skimr",
+        "description": "Su autor ha retirado esta síntesis.",
+        "heading": "Esta síntesis ya no es pública",
+        "message": "Su autor la ha retirado. Si la necesitas, pídele que la vuelva a publicar."
+      }
     }
   }
 }

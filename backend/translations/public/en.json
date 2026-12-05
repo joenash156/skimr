@@ -472,6 +472,28 @@
       "projects": "Projects",
       "settings": "Settings",
       "log_out": "Log out"
+    },
+    "synthesis": {
+      "kicker": "Public synthesis",
+      "by": "By {author}",
+      "version": "Version {version}",
+      "how_to_read": "Each finding quotes its source word for word, shortened to two sentences at most, and links to the original. AI interpretations are marked and name the findings they rest on.",
+      "page": "p. {page}",
+      "original": "Read the original",
+      "new_tab": "(opens in a new tab)",
+      "interpretation": "AI interpretation",
+      "based_on": "Based on findings",
+      "references": "References",
+      "disclaimer": "Published by its author with Skimr. Quotes are short extracts: read the original sources for the full context.",
+      "cta_title": "Build your own evidence-based synthesis",
+      "cta_body": "Skimr turns your sources into themes and findings that always quote the original.",
+      "meta_description": "A synthesis of {count} sources on {title}, with every finding quoted and linked to its source.",
+      "gone": {
+        "title": "This synthesis is no longer public | Skimr",
+        "description": "Its author has taken this synthesis down.",
+        "heading": "This synthesis is no longer public",
+        "message": "Its author has taken it down. If you need it, ask them to publish it again."
+      }
     }
   }
 }

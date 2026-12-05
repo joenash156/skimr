@@ -472,6 +472,28 @@
       "projects": "Projets",
       "settings": "Paramètres",
       "log_out": "Se déconnecter"
+    },
+    "synthesis": {
+      "kicker": "Synthèse publique",
+      "by": "Par {author}",
+      "version": "Version {version}",
+      "how_to_read": "Chaque résultat cite sa source mot pour mot, en deux phrases au plus, avec un lien vers l’original. Les interprétations de l’IA sont signalées et indiquent les résultats sur lesquels elles reposent.",
+      "page": "p. {page}",
+      "original": "Lire l’original",
+      "new_tab": "(s’ouvre dans un nouvel onglet)",
+      "interpretation": "Interprétation de l’IA",
+      "based_on": "Fondée sur les résultats",
+      "references": "Références",
+      "disclaimer": "Publiée par son auteur avec Skimr. Les citations sont de courts extraits : consultez les sources originales pour le contexte complet.",
+      "cta_title": "Créez votre propre synthèse fondée sur des preuves",
+      "cta_body": "Skimr transforme vos sources en thèmes et en résultats qui citent toujours l’original.",
+      "meta_description": "Une synthèse de {count} sources sur {title}, où chaque résultat est cité et relié à sa source.",
+      "gone": {
+        "title": "Cette synthèse n’est plus publique | Skimr",
+        "description": "Son auteur a retiré cette synthèse.",
+        "heading": "Cette synthèse n’est plus publique",
+        "message": "Son auteur l’a retirée. Si vous en avez besoin, demandez-lui de la publier à nouveau."
+      }
     }
   }
 }

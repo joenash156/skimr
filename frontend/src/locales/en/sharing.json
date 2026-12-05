@@ -1,0 +1,58 @@
+{
+  "title": "Sharing",
+  "description": "Invite people to work on this project with you.",
+  "not_owner": {
+    "title": "Only the owner manages sharing",
+    "body_editor": "You're an editor on this project. Ask its owner to invite or remove people.",
+    "body_viewer": "You're a viewer on this project. Ask its owner to invite or remove people."
+  },
+  "invite": {
+    "title": "Invite someone",
+    "description": "They get an email with a link that works for 7 days.",
+    "email": "Email address",
+    "role": "Role",
+    "role_editor": "Editor: can add sources and run analyses",
+    "role_viewer": "Viewer: can read everything, change nothing",
+    "send": "Send invitation",
+    "sent": "Invitation sent to {{email}}",
+    "link_hint": "If the email doesn't arrive, send them this link. Only that email address can accept it.",
+    "link": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Copied"
+  },
+  "members": {
+    "title": "People with access",
+    "pending": "Invited · expires {{date}}",
+    "expired": "Invitation expired",
+    "send_again": "Send again",
+    "remove": "Remove",
+    "cancel": "Cancel invitation",
+    "empty": "No one else has access yet."
+  },
+  "removed": "{{email}} no longer has access.",
+  "cancelled": "The invitation to {{email}} was cancelled.",
+  "confirm": {
+    "remove_title": "Remove this person?",
+    "remove_body": "{{email}} will lose access to the project at once.",
+    "remove_action": "Remove access",
+    "cancel_title": "Cancel this invitation?",
+    "cancel_body": "The link sent to {{email}} will stop working.",
+    "cancel_action": "Cancel invitation"
+  },
+  "shared": {
+    "title": "Shared with me",
+    "description": "Projects other people invited you to.",
+    "empty_title": "Nothing shared with you yet",
+    "empty_body": "When someone invites you to a project and you accept, it appears here.",
+    "pages": "Pages"
+  },
+  "accept": {
+    "title": "Project invitation",
+    "body": "You're signed in as {{email}}. Accept to open the project.",
+    "no_token": "This link is incomplete. Open it again from the invitation email.",
+    "done": "You now have access to “{{title}}”.",
+    "action": "Accept invitation",
+    "switch_account": "Sign in with another account",
+    "not_now": "Not now"
+  }
+}

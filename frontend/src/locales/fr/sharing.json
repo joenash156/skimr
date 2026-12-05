@@ -1,0 +1,58 @@
+{
+  "title": "Partage",
+  "description": "Invitez des personnes à travailler avec vous sur ce projet.",
+  "not_owner": {
+    "title": "Seul le propriétaire gère le partage",
+    "body_editor": "Vous êtes éditeur de ce projet. Demandez à son propriétaire d’inviter ou de retirer des personnes.",
+    "body_viewer": "Vous êtes lecteur de ce projet. Demandez à son propriétaire d’inviter ou de retirer des personnes."
+  },
+  "invite": {
+    "title": "Inviter quelqu’un",
+    "description": "La personne reçoit un e-mail avec un lien valable 7 jours.",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "role_editor": "Éditeur : peut ajouter des sources et lancer des analyses",
+    "role_viewer": "Lecteur : peut tout lire, sans rien modifier",
+    "send": "Envoyer l’invitation",
+    "sent": "Invitation envoyée à {{email}}",
+    "link_hint": "Si l’e-mail n’arrive pas, envoyez-lui ce lien. Seule cette adresse e-mail peut l’accepter.",
+    "link": "Lien d’invitation",
+    "copy": "Copier le lien",
+    "copied": "Copié"
+  },
+  "members": {
+    "title": "Personnes ayant accès",
+    "pending": "Invité · expire le {{date}}",
+    "expired": "Invitation expirée",
+    "send_again": "Renvoyer",
+    "remove": "Retirer",
+    "cancel": "Annuler l’invitation",
+    "empty": "Personne d’autre n’a encore accès."
+  },
+  "removed": "{{email}} n’a plus accès.",
+  "cancelled": "L’invitation envoyée à {{email}} a été annulée.",
+  "confirm": {
+    "remove_title": "Retirer cette personne ?",
+    "remove_body": "{{email}} perdra immédiatement l’accès au projet.",
+    "remove_action": "Retirer l’accès",
+    "cancel_title": "Annuler cette invitation ?",
+    "cancel_body": "Le lien envoyé à {{email}} ne fonctionnera plus.",
+    "cancel_action": "Annuler l’invitation"
+  },
+  "shared": {
+    "title": "Partagés avec moi",
+    "description": "Les projets auxquels d’autres personnes vous ont invité.",
+    "empty_title": "Rien n’a encore été partagé avec vous",
+    "empty_body": "Quand quelqu’un vous invite à un projet et que vous acceptez, il apparaît ici.",
+    "pages": "Pages"
+  },
+  "accept": {
+    "title": "Invitation à un projet",
+    "body": "Vous êtes connecté en tant que {{email}}. Acceptez pour ouvrir le projet.",
+    "no_token": "Ce lien est incomplet. Ouvrez-le à nouveau depuis l’e-mail d’invitation.",
+    "done": "Vous avez maintenant accès à « {{title}} ».",
+    "action": "Accepter l’invitation",
+    "switch_account": "Se connecter avec un autre compte",
+    "not_now": "Plus tard"
+  }
+}

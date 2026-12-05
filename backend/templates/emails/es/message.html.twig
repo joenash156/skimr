@@ -40,6 +40,12 @@
         <p>Hola {{ first_name }},</p>
         <p>Has sido invitado a unirte a Skimr como administrador. Esta invitación vence en {{ expires_hours }} horas.</p>
         <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Aceptar invitación</a></p>
+    {% elseif template == 'project_invite' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Te han invitado a un proyecto</h1>
+        <p>{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}</p>
+        <p>{{ inviter_name }} te invitó al proyecto de Skimr «{{ project_title }}» como {% if role == 'editor' %}editor{% else %}lector{% endif %}. Esta invitación vence en {{ expires_days }} días.</p>
+        <p>Inicia sesión (o crea una cuenta) con esta dirección de correo para aceptarla.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Abrir la invitación</a></p>
     {% elseif template == 'account_suspended' %}
         <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Tu cuenta fue suspendida</h1>
         <p>Hola {{ first_name }},</p>

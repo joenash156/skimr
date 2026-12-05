@@ -67,6 +67,7 @@ final class MailServiceTest extends TestCase
             'email_change_requested',
             'email_changed',
             'admin_invite',
+            'project_invite',
             'account_suspended',
             'account_reactivated',
             'contact_message',
@@ -93,6 +94,10 @@ final class MailServiceTest extends TestCase
             'name' => 'Visitor',
             'email' => 'visitor@example.com',
             'message' => "Hello\nSkimr",
+            'inviter_name' => 'Kofi Boateng',
+            'project_title' => 'AI adoption in Ghanaian SMEs',
+            'role' => 'editor',
+            'expires_days' => 7,
         ];
 
         foreach (['en', 'fr', 'es'] as $locale) {

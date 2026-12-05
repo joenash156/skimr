@@ -93,7 +93,9 @@ jobs:
           password: ${{ secrets.STAGING_FTP_PASSWORD }}
           protocol: ftps
           local-dir: ./deploy/build/htdocs/
-          server-dir: /htdocs/
+          # The site's folder on the FTP server. An InfinityFree addon or sub-domain lives in
+          # /<domain>/htdocs/ (set STAGING_FTP_DIR); the account's main domain in /htdocs/.
+          server-dir: ${{ vars.STAGING_FTP_DIR || '/htdocs/' }}
           # The action tracks file hashes in this state file on the server and deletes only
           # files it uploaded itself, so .env and var/ (logs) on the server are never touched.
           state-name: .ftp-deploy-sync-state.json

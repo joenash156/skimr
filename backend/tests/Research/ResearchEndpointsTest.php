@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Research;
 
 use App\Ai\AiServiceClient;
+use App\Media\CloudinaryService;
 use App\Shared\Clock\Clock;
 use App\Shared\Clock\FrozenClock;
 use App\Tests\P2DatabaseTestCase;
 use App\Users\User;
+use Cloudinary\Cloudinary;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -51,6 +53,8 @@ final class ResearchEndpointsTest extends P2DatabaseTestCase
                 $clock,
                 'local-test-secret',
             ),
+            // CI has no CLOUDINARY_URL: JobService needs a CloudinaryService, never called here.
+            CloudinaryService::class => new CloudinaryService(new Cloudinary('cloudinary://test_key:test_secret@test_cloud'), $clock, 'skimr-test'),
         ];
     }
 

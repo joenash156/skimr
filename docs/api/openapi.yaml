@@ -1152,6 +1152,53 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /projects/{projectId}/syntheses/{synthesisId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - name: synthesisId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    post:
+      tags: [Sharing]
+      summary: Publish this version as a public page (owner only, F19)
+      description: |
+        Makes `/{lang}/s/{slug}` readable by anyone, logged out, and indexable. The page shows theme headings,
+        findings with short quotes (at most 2 sentences each, linked to the original source), AI interpretations,
+        the owner's notes and the reference list; never full text, files or images.
+        A project has one public version at a time: publishing another version moves the same link to it.
+        Publishing again is harmless and keeps the link.
+      operationId: publishSynthesis
+      responses:
+        '200':
+          description: Published; `public_url` is the page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Sharing]
+      summary: Take the public page down (owner only, F19)
+      description: The link then answers `410 Gone`, so search engines drop it. Publishing again brings the same link back.
+      operationId: unpublishSynthesis
+      responses:
+        '200':
+          description: Unpublished.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Synthesis' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /projects/{projectId}/sources/{sourceId}/references:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -2227,7 +2274,7 @@ components:
         - type: object
           required: [public_url, items]
           properties:
-            public_url: { type: [string, 'null'], format: uri, description: "Set while published (F19, R5)." }
+            public_url: { type: [string, 'null'], format: uri, description: "The public page while this version is published (F19), else null." }
             items: { type: array, items: { $ref: '#/components/schemas/SynthesisItem' } }
 
     SynthesisOperation:

@@ -697,6 +697,37 @@ export interface paths {
         patch: operations["updateSynthesis"];
         trace?: never;
     };
+    "/projects/{projectId}/syntheses/{synthesisId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish this version as a public page (owner only, F19)
+         * @description Makes `/{lang}/s/{slug}` readable by anyone, logged out, and indexable. The page shows theme headings,
+         *     findings with short quotes (at most 2 sentences each, linked to the original source), AI interpretations,
+         *     the owner's notes and the reference list; never full text, files or images.
+         *     A project has one public version at a time: publishing another version moves the same link to it.
+         *     Publishing again is harmless and keeps the link.
+         */
+        post: operations["publishSynthesis"];
+        /**
+         * Take the public page down (owner only, F19)
+         * @description The link then answers `410 Gone`, so search engines drop it. Publishing again brings the same link back.
+         */
+        delete: operations["unpublishSynthesis"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/sources/{sourceId}/references": {
         parameters: {
             query?: never;
@@ -1591,7 +1622,7 @@ export interface components {
         Synthesis: components["schemas"]["SynthesisSummary"] & {
             /**
              * Format: uri
-             * @description Set while published (F19, R5).
+             * @description The public page while this version is published (F19), else null.
              */
             public_url: string | null;
             items: components["schemas"]["SynthesisItem"][];
@@ -3278,6 +3309,60 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    publishSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published; `public_url` is the page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unpublishSynthesis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                synthesisId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unpublished. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Synthesis"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     getSourceReferences: {

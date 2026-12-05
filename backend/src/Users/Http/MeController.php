@@ -24,7 +24,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 /**
  * /api/v1/me (P1 brief B2 task 2). Every route sits behind AuthMiddleware.
- * P2 owns /me/avatar, /me/usage and /me/export in their own routes file.
+ * /me/avatar and /me/export live in AvatarController and DataExportController.
  */
 final class MeController
 {
@@ -155,7 +155,7 @@ final class MeController
     }
 
     /** @return array<string, mixed> the contract's `Me` object */
-    private function me(User $user): array
+    public function me(User $user): array
     {
         return $this->presenter->present($user) + [
             'notification_prefs' => NotificationPrefs::resolve($user),

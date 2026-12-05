@@ -13,7 +13,9 @@
   --bg: #ffffff;
   --surface: #f7f8f8;
   --surface-2: #eef1f1;
-  --border: #e2e6e6;
+  /* Hairlines sit close to the background; form fields keep a firmer edge. */
+  --border: #ebeeee;
+  --border-strong: #dde2e2;
   --text: #0a0a0a;
   --text-muted: #525a5a;
   --primary: #0f766e;
@@ -68,7 +70,8 @@
   --bg: #050505;
   --surface: #0e0f0f;
   --surface-2: #161818;
-  --border: #262a2a;
+  --border: #1b1e1e;
+  --border-strong: #2a2e2e;
   --text: #f5f7f7;
   --text-muted: #a3abab;
   --primary: #2dd4bf;

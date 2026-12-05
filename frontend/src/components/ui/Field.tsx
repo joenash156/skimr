@@ -10,7 +10,7 @@ export function controlClass(invalid: boolean, extra?: string): string {
     // outline (spec 14.6 rings stay on buttons and links).
     'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-primary focus-visible:border-primary',
     'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted',
-    invalid ? 'border-danger' : 'border-border hover:border-muted',
+    invalid ? 'border-danger' : 'border-border-strong hover:border-muted',
     extra,
   );
 }

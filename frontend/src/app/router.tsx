@@ -124,7 +124,32 @@ export const routes: RouteObject[] = [
           },
           { path: 'shared', element: <ComingSoonPage titleKey="nav.shared" /> },
           { path: 'notifications', element: <ComingSoonPage titleKey="nav.notifications" /> },
-          { path: 'settings/*', element: <ComingSoonPage titleKey="nav.settings" /> },
+          {
+            // Settings (spec 5.4): one URL per section.
+            path: 'settings',
+            ...page(() => import('@/features/settings/SettingsLayout'), 'SettingsLayout'),
+            children: [
+              { index: true, element: <Navigate to="profile" replace /> },
+              {
+                path: 'profile',
+                ...page(() => import('@/features/settings/ProfilePage'), 'ProfilePage'),
+              },
+              {
+                path: 'security',
+                ...page(() => import('@/features/settings/SecurityPage'), 'SecurityPage'),
+              },
+              {
+                path: 'preferences',
+                ...page(() => import('@/features/settings/PreferencesPage'), 'PreferencesPage'),
+              },
+              {
+                path: 'notifications',
+                ...page(() => import('@/features/settings/NotificationsPage'), 'NotificationsPage'),
+              },
+              { path: 'data', ...page(() => import('@/features/settings/DataPage'), 'DataPage') },
+              { path: '*', element: <Navigate to="profile" replace /> },
+            ],
+          },
           {
             // Admin console (P5, src/features/admin). P5 plugs their routes in here.
             path: 'admin/*',

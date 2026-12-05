@@ -21,6 +21,12 @@ final class FakePsr18Client implements ClientInterface
     {
     }
 
+    /** Queue more answers after the app was built (tests that build the app first). */
+    public function queue(ResponseInterface ...$responses): void
+    {
+        array_push($this->responses, ...$responses);
+    }
+
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $this->requests[] = $request;

@@ -1,0 +1,8 @@
+{
+  "me": {
+    "avatar": {
+      "invalid": "Elige una foto JPG, PNG o WebP.",
+      "too_large": "La foto debe pesar 5 MB o menos."
+    }
+  }
+}

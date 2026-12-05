@@ -91,7 +91,7 @@ export function TagInput({
         className={cn(
           'flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border bg-bg px-1.5 py-1.5 transition-colors pointer-coarse:min-h-11',
           'focus-within:border-primary focus-within:outline-1 focus-within:-outline-offset-1 focus-within:outline-primary',
-          error ? 'border-danger' : 'border-border hover:border-muted',
+          error ? 'border-danger' : 'border-border-strong hover:border-muted',
         )}
       >
         {values.map((value) => (

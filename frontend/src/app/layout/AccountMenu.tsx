@@ -1,12 +1,4 @@
-import {
-  Bell,
-  ExternalLink,
-  FolderKanban,
-  LayoutDashboard,
-  LogOut,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react';
+import { ExternalLink, LogOut, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { Avatar } from '@/components/ui/Avatar';
@@ -35,12 +27,6 @@ export function AccountMenu() {
 
   const name = `${user.first_name} ${user.last_name}`;
   const lang = isSupportedLanguage(i18n.language) ? i18n.language : 'en';
-  const links: { to: string; label: string; icon: LucideIcon }[] = [
-    { to: '/', label: t('nav.overview'), icon: LayoutDashboard },
-    { to: '/projects', label: t('nav.projects'), icon: FolderKanban },
-    { to: '/notifications', label: t('nav.notifications'), icon: Bell },
-    { to: '/settings', label: t('nav.settings'), icon: Settings },
-  ];
 
   return (
     <Popover
@@ -49,7 +35,7 @@ export function AccountMenu() {
         <button
           type="button"
           aria-label={t('account.menu_label')}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-offset-2 ring-offset-bg transition-shadow hover:ring-2 hover:ring-border data-[state=open]:ring-2 data-[state=open]:ring-primary pointer-coarse:size-11"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-offset-2 ring-offset-bg transition-shadow outline-none hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-primary pointer-coarse:size-11"
         >
           <Avatar name={name} src={user.avatar_url} size="sm" />
         </button>
@@ -67,13 +53,12 @@ export function AccountMenu() {
             {user.role !== 'user' && <Badge tone="primary">{t(`roles.${user.role}`)}</Badge>}
           </div>
 
+          {/* Overview, Projects and Notifications live in the sidebar; only the profile is here. */}
           <nav aria-label={t('account.menu_label')} className="flex flex-col gap-0.5 py-1.5">
-            {links.map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to} className={ITEM} onClick={close}>
-                <Icon aria-hidden="true" className={ICON} />
-                {label}
-              </Link>
-            ))}
+            <Link to="/settings/profile" className={ITEM} onClick={close}>
+              <UserRound aria-hidden="true" className={ICON} />
+              {t('account.profile')}
+            </Link>
           </nav>
 
           <div className="flex flex-col gap-3 border-t border-border px-1.5 py-3 md:hidden">

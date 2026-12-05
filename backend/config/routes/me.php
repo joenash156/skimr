@@ -5,13 +5,14 @@ declare(strict_types=1);
 use App\Projects\OverviewController;
 use App\Projects\UsageController;
 use App\Security\Middleware\AuthMiddleware;
+use App\Users\Http\AvatarController;
+use App\Users\Http\DataExportController;
 use App\Users\Http\MeController;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 /*
  * /api/v1/me (P1). Contract: docs/api/openapi.yaml.
- * P2 adds /me/avatar, /me/usage and /me/export in their own routes file.
  *
  * Pending (unverified) users reach only GET /me; AuthMiddleware answers
  * 403 EMAIL_NOT_VERIFIED for the rest.
@@ -28,5 +29,8 @@ return static function (App $app): void {
         $me->post('/email', [MeController::class, 'changeEmail']);
         $me->get('/usage', [UsageController::class, 'show']);
         $me->get('/overview', [OverviewController::class, 'show']);
+        $me->post('/avatar', [AvatarController::class, 'upload']);
+        $me->delete('/avatar', [AvatarController::class, 'delete']);
+        $me->get('/export', [DataExportController::class, 'download']);
     })->add(AuthMiddleware::class);
 };

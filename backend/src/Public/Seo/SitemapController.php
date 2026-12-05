@@ -55,6 +55,10 @@ final class SitemapController
             '    <loc>' . $pagesUrl . '</loc>',
             '    <lastmod>' . $lastModified . '</lastmod>',
             '  </sitemap>',
+            // Published syntheses (F19) change at any time, so this entry has no lastmod (it is optional).
+            '  <sitemap>',
+            '    <loc>' . self::escapeXml($this->siteUrl . '/sitemap-syntheses.xml') . '</loc>',
+            '  </sitemap>',
             '</sitemapindex>',
             '',
         ]);
@@ -129,6 +133,7 @@ final class SitemapController
                 $this->templatesDirectory . '/home.html.twig',
                 $this->templatesDirectory . '/page.html.twig',
                 __DIR__ . '/PublicPageMap.php',
+                __FILE__,
             ],
             glob($this->templatesDirectory . '/pages/*.html.twig') ?: [],
             glob($this->translationsDirectory . '/*.json') ?: [],

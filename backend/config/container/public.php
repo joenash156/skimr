@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Projects\Sharing\PublishedSynthesisRepository;
 use App\Public\Contact\ContactController;
 use App\Public\Contact\ContactMessageRepository;
 use App\Public\Contact\ContactMessageService;
@@ -13,6 +14,8 @@ use App\Public\Seo\OgImageBuilder;
 use App\Public\Seo\RobotsController;
 use App\Public\Seo\SitemapController;
 use App\Public\Site\SiteProfiles;
+use App\Public\Synthesis\PublicSynthesisController;
+use App\Public\Synthesis\PublicSynthesisPage;
 use App\Public\Twig\AssetExtension;
 use App\Public\Twig\SessionHintExtension;
 use App\Public\Twig\TransExtension;
@@ -119,6 +122,16 @@ return [
             $settings['paths']['translations_public'],
         );
     },
+
+    // Published syntheses (F19): the page and sitemap-syntheses.xml.
+    PublicSynthesisController::class => static fn (ContainerInterface $container): PublicSynthesisController => new PublicSynthesisController(
+        $container->get(PublicSynthesisPage::class),
+        $container->get(PublishedSynthesisRepository::class),
+        $container->get(MetaBuilder::class),
+        $container->get(JsonLd::class),
+        $container->get(Translator::class . '.public'),
+        $container->get('settings')['app']['url'],
+    ),
 
     Twig::class . '.public' => static function (ContainerInterface $container): Twig {
         $settings = $container->get('settings');

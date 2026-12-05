@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Public\Seo;
 
+use App\Public\Seo\JsonLd\BreadcrumbList;
 use App\Public\Seo\JsonLd\FaqPage;
 use App\Public\Seo\JsonLd\Organization;
 use App\Public\Seo\JsonLd\SoftwareApplication;
+use App\Public\Seo\JsonLd\SynthesisArticle;
 use App\Public\Seo\JsonLd\WebSite;
 use App\Shared\Translator;
 use InvalidArgumentException;
@@ -52,6 +54,24 @@ final class JsonLd
                 $this->translator->trans('public.home.description', [], $locale),
             ),
             FaqPage::build($homeUrl, $locale, $faqItems),
+        ]);
+    }
+
+    /**
+     * A published synthesis (F19): `Article` with its citations, and the breadcrumb shown on the page.
+     *
+     * @param array<string, mixed> $page from PublicSynthesisPage::find()
+     */
+    public function forSynthesis(string $locale, string $url, string $image, array $page): string
+    {
+        $this->assertSupportedLocale($locale);
+
+        return $this->encode($locale, [
+            SynthesisArticle::build($this->siteUrl, $url, $image, $page),
+            BreadcrumbList::build([
+                ['name' => $this->siteName, 'url' => $this->siteUrl . '/' . $locale . '/'],
+                ['name' => (string) $page['title'], 'url' => $url],
+            ]),
         ]);
     }
 

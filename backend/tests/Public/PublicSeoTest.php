@@ -150,8 +150,9 @@ final class PublicSeoTest extends AppTestCase
             'http://www.sitemaps.org/schemas/sitemap/0.9',
             'loc',
         );
-        self::assertCount(1, $sitemapLocations);
+        self::assertCount(2, $sitemapLocations);
         self::assertSame('http://localhost/sitemap-pages.xml', $sitemapLocations->item(0)?->textContent);
+        self::assertSame('http://localhost/sitemap-syntheses.xml', $sitemapLocations->item(1)?->textContent);
 
         $pages = $this->request('GET', '/sitemap-pages.xml');
         self::assertSame(200, $pages->getStatusCode());

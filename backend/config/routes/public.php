@@ -10,6 +10,7 @@ use App\Public\Http\TrailingSlashMiddleware;
 use App\Public\Seo\PublicPageMap;
 use App\Public\Seo\RobotsController;
 use App\Public\Seo\SitemapController;
+use App\Public\Synthesis\PublicSynthesisController;
 use App\Security\RateLimit\RateLimit;
 use App\Security\RateLimit\RateLimiter;
 use App\Security\Turnstile\TurnstileVerifier;
@@ -32,6 +33,7 @@ return static function (App $app): void {
     $app->get('/robots.txt', [RobotsController::class, 'show']);
     $app->get('/sitemap.xml', [SitemapController::class, 'index']);
     $app->get('/sitemap-pages.xml', [SitemapController::class, 'pages']);
+    $app->get('/sitemap-syntheses.xml', [PublicSynthesisController::class, 'sitemap']);
 
     $container = $app->getContainer() ?? throw new RuntimeException('The app must be built with a container.');
     /** @var TurnstileVerifier $turnstile */
@@ -50,6 +52,8 @@ return static function (App $app): void {
     $public = $app->group('/{lang:(?:en|fr|es)}', function (RouteCollectorProxy $group): void {
         $group->get('/', [PublicController::class, 'home']);
         $group->get('/{page:' . PublicPageMap::routePattern() . '}', [PageController::class, 'show']);
+        // Published syntheses (F19): before the catch-all 404.
+        $group->get('/s/{slug:[a-zA-Z0-9-]{1,240}}', [PublicSynthesisController::class, 'show']);
         $group->get('/{path:.*}', [PublicController::class, 'notFound']);
     });
 

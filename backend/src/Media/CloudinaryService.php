@@ -41,9 +41,14 @@ final class CloudinaryService
         $this->assertResourceType($resourceType);
         $this->assertReadableFile($localPath);
         $publicId = $this->assetPublicId($publicId);
+        // Cloudinary names raw files after the uploaded file's extension. PHP's
+        // upload temp file ends in ".tmp" on Windows, which would store
+        // ".../file.tmp", so send the name the asset is meant to have.
+        $filename = basename($publicId) . '.' . $this->downloadDetails($publicId)[1];
 
         $response = $this->cloudinary->uploadApi()->upload($localPath, [
             'public_id' => $publicId,
+            'filename' => $filename,
             'type' => 'authenticated',
             'resource_type' => $resourceType,
             'upload_preset' => 'sources_private',
@@ -55,8 +60,14 @@ final class CloudinaryService
         $uploaded = $response->getArrayCopy();
         $uploadedPublicId = $uploaded['public_id'] ?? null;
         $bytes = $uploaded['bytes'] ?? null;
-        $format = $uploaded['format'] ?? null;
         $uploadedResourceType = $uploaded['resource_type'] ?? null;
+        // Cloudinary sends no `format` for raw files (PDFs, text snapshots):
+        // the asset's name tells us what it is.
+        $format = $uploaded['format'] ?? (
+            $uploadedResourceType === 'raw' && is_string($uploadedPublicId)
+                ? $this->downloadDetails($uploadedPublicId)[1]
+                : null
+        );
         if (
             !is_string($uploadedPublicId)
             || !is_int($bytes)

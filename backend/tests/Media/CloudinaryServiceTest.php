@@ -128,6 +128,8 @@ final class CloudinaryServiceTest extends TestCase
         self::assertStringContainsString('name="type"', $requestBody);
         self::assertStringContainsString('authenticated', $requestBody);
         self::assertStringContainsString('sources_private', $requestBody);
+        // Raw assets are named after the sent file name, never the ".tmp" upload temp file.
+        self::assertStringContainsString('filename="file.pdf"', $requestBody);
     }
 
     public function testUploadsAvatarsToThePublicPreset(): void

@@ -20,8 +20,8 @@ export interface TabsProps {
 }
 
 /**
- * In-page tabs (arrow keys move between tabs). The project workspace uses
- * URL-based tabs instead (B2). Below 640 px the list scrolls sideways (spec 14.3).
+ * In-page tabs (arrow keys move between tabs): a rounded pill bar like the
+ * project workspace's URL tabs. Below 640 px the list scrolls sideways (spec 14.3).
  */
 export function Tabs({ items, label, value, defaultValue, onValueChange, className }: TabsProps) {
   const controlled =
@@ -34,7 +34,7 @@ export function Tabs({ items, label, value, defaultValue, onValueChange, classNa
     >
       <RadixTabs.List
         aria-label={label}
-        className="-mx-4 flex overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0"
+        className="inline-flex max-w-full gap-0.5 self-start overflow-x-auto rounded-full border border-border bg-surface p-1 [scrollbar-width:none]"
       >
         {items.map((item) => (
           <RadixTabs.Trigger
@@ -42,8 +42,9 @@ export function Tabs({ items, label, value, defaultValue, onValueChange, classNa
             value={item.value}
             disabled={item.disabled}
             className={cn(
-              '-mb-px flex h-11 shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors',
-              'hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg',
+              'flex h-8 shrink-0 items-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-muted transition-colors pointer-coarse:h-11',
+              'hover:bg-surface-2 hover:text-fg',
+              'data-[state=active]:bg-bg data-[state=active]:text-fg data-[state=active]:shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
               'disabled:pointer-events-none disabled:opacity-50',
             )}
           >

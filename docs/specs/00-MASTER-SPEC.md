@@ -542,7 +542,8 @@ Use only the libraries listed here. To add one, open a pull request that also up
 | i18n | `i18next` + `react-i18next` |
 | Accessible primitives | `@radix-ui/react-*` (dialog, dropdown, tooltip, tabs, toast) |
 | Icons | `lucide-react` |
-| Charts (admin) | `recharts` |
+| Charts (admin, Overview) | `recharts` |
+| Page transitions | `motion` (Framer Motion), with `LazyMotion` + `domAnimation`; the main pane only (added by P1, December 2026) |
 | Citation map | `cytoscape` (driven directly from a ref and loaded only on the Citation map tab; `react-cytoscapejs` isn't needed) |
 | Turnstile | `@marsidev/react-turnstile` |
 | Quality | ESLint, Prettier, Vitest + Testing Library, Playwright (end-to-end) |

@@ -44,13 +44,13 @@ export function SidebarBody({ rail, onNavigate, headerAction }: SidebarBodyProps
 
       <nav
         aria-label={t('nav.main_label')}
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-5"
       >
         {groups.map((group) => (
           <div key={group.labelKey} className="mb-5 last:mb-0">
             <p
               className={cn(
-                'mb-1.5 px-3 text-[11px] font-semibold tracking-[0.12em] whitespace-nowrap text-subtle uppercase',
+                'mb-1 px-3 text-[11px] font-medium tracking-[0.08em] whitespace-nowrap text-subtle uppercase',
                 rail && FADE,
               )}
             >
@@ -81,7 +81,7 @@ export function SidebarBody({ rail, onNavigate, headerAction }: SidebarBodyProps
               aria-label={toggleLabel}
               aria-controls="app-sidebar"
               aria-expanded={!collapsed}
-              className={cn(ROW, 'text-muted hover:bg-surface-2/70 hover:text-fg')}
+              className={cn(ROW, 'text-muted hover:bg-surface hover:text-fg')}
             >
               <PanelLeftClose
                 aria-hidden="true"

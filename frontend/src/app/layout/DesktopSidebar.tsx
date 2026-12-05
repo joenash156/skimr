@@ -8,7 +8,7 @@ export function DesktopSidebar() {
   return (
     <aside
       id="app-sidebar"
-      className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-hidden border-e border-border bg-surface transition-[width] duration-300 ease-out lg:block in-data-[sidebar=collapsed]:w-16"
+      className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-hidden border-e border-border bg-bg transition-[width] duration-300 ease-out lg:block in-data-[sidebar=collapsed]:w-16"
     >
       <SidebarBody rail />
     </aside>

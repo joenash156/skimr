@@ -1,6 +1,6 @@
 import { ArrowLeft, FolderX, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -47,6 +47,7 @@ export function useWorkspace(): WorkspaceContext {
 export function ProjectWorkspace() {
   const { t } = useTranslation(['projects', 'common']);
   const { projectId = '' } = useParams();
+  const { pathname } = useLocation();
   const project = useProject(projectId);
   const warmup = useAiWarmup();
 
@@ -141,7 +142,10 @@ export function ProjectWorkspace() {
       </nav>
 
       <EvidencePanelProvider projectId={data.id}>
-        <Outlet context={context} />
+        {/* Each tab fades in on its own; the header above stays still. */}
+        <div key={pathname} className="animate-slide-in">
+          <Outlet context={context} />
+        </div>
       </EvidencePanelProvider>
     </div>
   );

@@ -65,7 +65,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose(); // the dimmed overlay
       }}
-      className="app-drawer fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(18rem,86vw)] max-w-none border-e border-border bg-surface p-0 text-fg shadow-popover backdrop:bg-black/50 lg:hidden"
+      className="app-drawer fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(18rem,86vw)] max-w-none border-e border-border bg-bg p-0 text-fg shadow-popover backdrop:bg-black/50 lg:hidden"
     >
       <SidebarBody
         rail={false}

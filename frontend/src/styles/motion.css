@@ -67,7 +67,7 @@
   .anim-host:hover .icon-redraw :is(path, circle, rect, line, polyline, polygon, ellipse),
   .anim-host:focus-visible .icon-redraw :is(path, circle, rect, line, polyline, polygon, ellipse) {
     stroke-dasharray: 100;
-    animation: icon-redraw 700ms var(--ease) both;
+    animation: icon-redraw 1200ms cubic-bezier(0.33, 1, 0.68, 1) both;
   }
 
   @media (prefers-reduced-motion: reduce) {

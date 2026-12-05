@@ -100,7 +100,7 @@ export function CitationsTab() {
           <div
             role="group"
             aria-label={t('citations.view_label')}
-            className="inline-flex h-10 items-center gap-0.5 rounded-control border border-border bg-surface p-1"
+            className="inline-flex h-10 items-center gap-0.5 rounded-full border border-border bg-surface p-1 pointer-coarse:h-11"
           >
             {(['map', 'table'] as const).map((value) => {
               const Icon = value === 'map' ? Network : Table2;
@@ -111,7 +111,7 @@ export function CitationsTab() {
                   aria-pressed={view === value}
                   onClick={() => setView(value)}
                   className={cn(
-                    'flex h-full items-center gap-1.5 rounded-[4px] px-3 text-sm font-medium',
+                    'flex h-full items-center gap-1.5 rounded-full px-3.5 text-sm font-medium',
                     view === value
                       ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--border)]'
                       : 'text-muted hover:text-fg',

@@ -1,7 +1,8 @@
-import { Bell, Menu, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { Logo } from '@/components/brand/Logo';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useAuth } from '@/lib/auth/useAuth';
 import { AccountMenu } from './AccountMenu';
 import { GlobalSearch } from './GlobalSearch';
@@ -57,7 +58,7 @@ export function Topbar({ drawerOpen, onOpenMenu }: TopbarProps) {
         <IconLink to="/projects" icon={Search} label={t('search.label')} className="md:hidden" />
         <LanguageSwitcher className="hidden sm:inline-flex" />
         <ThemeSwitcher className="hidden md:flex" />
-        <IconLink to="/notifications" icon={Bell} label={t('nav.notifications')} />
+        <NotificationBell />
         <AccountMenu />
       </div>
     </header>

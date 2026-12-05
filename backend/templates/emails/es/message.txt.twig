@@ -55,6 +55,24 @@ Te han invitado a un proyecto
 Inicia sesión (o crea una cuenta) con esta dirección de correo para aceptarla.
 
 {{ link }}
+{% elseif template == 'sources_ready' %}
+{% if failed == 0 %}Tus fuentes están listas{% else %}Tus fuentes terminaron de procesarse{% endif %}
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+Las fuentes que añadiste a «{{ project_title }}» terminaron de procesarse: {{ ready }} lista(s){% if failed > 0 %}, {{ failed }} no se pudieron leer{% endif %}.
+
+{% for source in sources %}- {{ source.title ?? 'Fuente sin título' }} · {% if source.ok %}lista{% else %}no se pudo leer{% endif %}
+{% endfor %}{% if more > 0 %}- y {{ more }} más
+{% endif %}{% if failed > 0 %}Puedes reintentar o reemplazar las fuentes que no se pudieron leer en la pestaña Fuentes.{% endif %}
+
+{{ link }}
+{% elseif template == 'synthesis_ready' %}
+Tu síntesis está lista
+
+{% if first_name %}Hola {{ first_name }},{% else %}Hola,{% endif %}
+La versión {{ version }} de la síntesis de «{{ project_title }}» está lista. Cada hallazgo cita su fuente, así que puedes comprobarlo antes de usarlo.
+
+{{ link }}
 {% elseif template == 'account_suspended' %}
 Tu cuenta fue suspendida
 

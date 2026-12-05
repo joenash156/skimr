@@ -46,6 +46,21 @@
         <p>{{ inviter_name }} vous a invité au projet Skimr « {{ project_title }} » en tant que {% if role == 'editor' %}éditeur{% else %}lecteur{% endif %}. Cette invitation expire dans {{ expires_days }} jours.</p>
         <p>Connectez-vous (ou créez un compte) avec cette adresse e-mail pour l’accepter.</p>
         <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Ouvrir l’invitation</a></p>
+    {% elseif template == 'sources_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">{% if failed == 0 %}Vos sources sont prêtes{% else %}Le traitement de vos sources est terminé{% endif %}</h1>
+        <p>{% if first_name %}Bonjour {{ first_name }},{% else %}Bonjour,{% endif %}</p>
+        <p>Les sources ajoutées à « {{ project_title }} » ont été traitées : {{ ready }} prête(s){% if failed > 0 %}, {{ failed }} illisible(s){% endif %}.</p>
+        <ul style="margin:0 0 16px;padding-left:20px;">
+            {% for source in sources %}<li>{{ source.title ?? 'Source sans titre' }} · {% if source.ok %}prête{% else %}<strong>illisible</strong>{% endif %}</li>{% endfor %}
+            {% if more > 0 %}<li>et {{ more }} de plus</li>{% endif %}
+        </ul>
+        {% if failed > 0 %}<p>{% if failed > 0 %}Vous pouvez relancer ou remplacer les sources illisibles dans l’onglet Sources.{% endif %}</p>{% endif %}
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Ouvrir vos sources</a></p>
+    {% elseif template == 'synthesis_ready' %}
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Votre synthèse est prête</h1>
+        <p>{% if first_name %}Bonjour {{ first_name }},{% else %}Bonjour,{% endif %}</p>
+        <p>La version {{ version }} de la synthèse de « {{ project_title }} » est prête. Chaque résultat cite sa source : vous pouvez le vérifier avant de l’utiliser.</p>
+        <p><a href="{{ link }}" style="display:inline-block;padding:12px 24px;background-color:#0a0a0a;color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Lire la synthèse</a></p>
     {% elseif template == 'account_suspended' %}
         <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-0.02em;">Votre compte a été suspendu</h1>
         <p>Bonjour {{ first_name }},</p>

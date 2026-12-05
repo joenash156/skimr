@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Projects\Sharing;
 
+use App\Notifications\Notifier;
 use App\Projects\Project;
 use App\Projects\ProjectRepository;
 use App\Shared\Clock\Clock;
@@ -34,6 +35,7 @@ final class MemberService
         private readonly Mailer $mailer,
         private readonly SharingLinks $links,
         private readonly Clock $clock,
+        private readonly Notifier $notifier,
     ) {
     }
 
@@ -85,7 +87,10 @@ final class MemberService
                 'role' => $role,
                 'link' => $link,
                 'expires_days' => self::INVITE_DAYS,
-            ]);
+            ], true);
+        }
+        if ($invitee !== null) {
+            $this->notifier->projectInvite($invitee, $project->title, self::name($owner), $role, $link);
         }
 
         $member = $this->members->findByUuid($project->id, $uuid) ?? throw new NotFoundException();
@@ -127,6 +132,7 @@ final class MemberService
         if (!$this->members->accept($member, $user->id, $hash)) {
             throw new InvalidTokenException();
         }
+        $this->notifier->memberJoined($project->ownerId, $project->uuid, $project->title, self::name($user), $member->role);
 
         return $this->projects->findByUuid($project->uuid, $user->id) ?? throw new InvalidTokenException();
     }

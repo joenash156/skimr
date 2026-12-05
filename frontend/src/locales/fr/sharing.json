@@ -1,6 +1,6 @@
 {
   "title": "Partage",
-  "description": "Invitez des personnes à travailler avec vous sur ce projet.",
+  "description": "Invitez des personnes à travailler avec vous sur ce projet, ou publiez votre synthèse sur une page publique.",
   "not_owner": {
     "title": "Seul le propriétaire gère le partage",
     "body_editor": "Vous êtes éditeur de ce projet. Demandez à son propriétaire d’inviter ou de retirer des personnes.",
@@ -54,5 +54,28 @@
     "action": "Accepter l’invitation",
     "switch_account": "Se connecter avec un autre compte",
     "not_now": "Plus tard"
+  },
+  "publish": {
+    "title": "Page publique",
+    "description": "Publiez une page en lecture seule de votre synthèse, lisible par toute personne ayant le lien et indexable par les moteurs de recherche.",
+    "none": "Générez d’abord une synthèse, puis publiez-la ici.",
+    "open_synthesis": "Ouvrir l’onglet Synthèse",
+    "switch": "Publier la synthèse",
+    "on": "La version {{version}} est publique.",
+    "off": "Seuls vous et les personnes invitées pouvez la voir.",
+    "version": "Version",
+    "version_option": "Version {{version}} · {{date}}",
+    "switch_version": "Publier plutôt la version {{version}}",
+    "link": "Lien public",
+    "open": "Ouvrir la page publique",
+    "new_tab": "(s’ouvre dans un nouvel onglet)",
+    "confirm_title": "Publier la version {{version}} ?",
+    "warning_public": "Toute personne ayant le lien pourra la lire, et les moteurs de recherche pourront l’indexer.",
+    "warning_contents": "La page affiche votre nom, le titre et la question de recherche du projet, les résultats avec de courtes citations de vos sources, les interprétations de l’IA et vos notes.",
+    "warning_private": "Vos fichiers et le texte intégral de vos sources restent privés.",
+    "confirm_action": "Publier",
+    "unpublish_title": "Retirer la page ?",
+    "unpublish_body": "Le lien ne fonctionnera plus et les moteurs de recherche retireront la page. Vous pourrez la republier plus tard avec le même lien.",
+    "unpublish_action": "Retirer"
   }
 }

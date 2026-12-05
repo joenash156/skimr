@@ -1,6 +1,6 @@
 {
   "title": "Compartir",
-  "description": "Invita a otras personas a trabajar contigo en este proyecto.",
+  "description": "Invita a otras personas a trabajar contigo en este proyecto o publica tu síntesis en una página pública.",
   "not_owner": {
     "title": "Solo el propietario gestiona el acceso",
     "body_editor": "Eres editor en este proyecto. Pide a su propietario que invite o quite personas.",
@@ -54,5 +54,28 @@
     "action": "Aceptar invitación",
     "switch_account": "Iniciar sesión con otra cuenta",
     "not_now": "Ahora no"
+  },
+  "publish": {
+    "title": "Página pública",
+    "description": "Publica una página de solo lectura de tu síntesis que cualquiera con el enlace puede leer y que los buscadores pueden indexar.",
+    "none": "Primero genera una síntesis y luego publícala aquí.",
+    "open_synthesis": "Abrir la pestaña Síntesis",
+    "switch": "Publicar la síntesis",
+    "on": "La versión {{version}} es pública.",
+    "off": "Solo tú y las personas que invites pueden verla.",
+    "version": "Versión",
+    "version_option": "Versión {{version}} · {{date}}",
+    "switch_version": "Publicar la versión {{version}} en su lugar",
+    "link": "Enlace público",
+    "open": "Abrir la página pública",
+    "new_tab": "(se abre en una pestaña nueva)",
+    "confirm_title": "¿Publicar la versión {{version}}?",
+    "warning_public": "Cualquiera con el enlace podrá leerla y los buscadores podrán indexarla.",
+    "warning_contents": "La página muestra tu nombre, el título y la pregunta de investigación del proyecto, los hallazgos con citas breves de tus fuentes, las interpretaciones de la IA y tus notas.",
+    "warning_private": "Tus archivos y el texto completo de tus fuentes siguen siendo privados.",
+    "confirm_action": "Publicar",
+    "unpublish_title": "¿Retirar la página?",
+    "unpublish_body": "El enlace dejará de funcionar y los buscadores retirarán la página. Podrás volver a publicarla más tarde con el mismo enlace.",
+    "unpublish_action": "Retirar"
   }
 }

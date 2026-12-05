@@ -1,4 +1,4 @@
-import { Check, Copy, Lock, Send, UserPlus, Users } from 'lucide-react';
+import { Lock, Send, UserPlus, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/Alert';
@@ -14,6 +14,8 @@ import { useWorkspace } from '@/features/projects/workspace/ProjectWorkspace';
 import { errorMessage, normalizeError } from '@/lib/api/errors';
 import { formatDate } from '@/lib/format';
 import type { MemberRole, ProjectMember } from './api';
+import { CopyLink } from './CopyLink';
+import { PublishCard } from './PublishCard';
 import { useInviteMember, useMembers, useRemoveMember } from './queries';
 
 const ROLES: readonly MemberRole[] = ['editor', 'viewer'];
@@ -33,7 +35,10 @@ export function SharingTab() {
         <p className="text-sm text-muted">{t('description')}</p>
       </div>
       {isOwner ? (
-        <OwnerSharing projectId={project.id} />
+        <>
+          <OwnerSharing projectId={project.id} />
+          <PublishCard projectId={project.id} />
+        </>
       ) : (
         <EmptyState
           icon={Lock}
@@ -229,38 +234,12 @@ function Person({ name, email }: { name: string | null; email: string }) {
 /** After sending: the link too, in case the email doesn't arrive (spam, budget, settings). */
 function InviteLink({ email, link }: { email: string; link: string }) {
   const { t } = useTranslation('sharing');
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // No clipboard access (old browser, permissions): the link stays selectable.
-    }
-  };
 
   return (
     <Alert tone="success" title={t('invite.sent', { email })}>
       <p>{t('invite.link_hint')}</p>
-      <div className="mt-2 flex items-center gap-2">
-        <Input
-          label={t('invite.link')}
-          hideLabel
-          readOnly
-          value={link}
-          onFocus={(event) => event.target.select()}
-          className="min-w-0 flex-1"
-        />
-        <Button size="sm" variant="secondary" onClick={() => void copy()}>
-          {copied ? (
-            <Check aria-hidden="true" className="size-4" />
-          ) : (
-            <Copy aria-hidden="true" className="size-4" />
-          )}
-          {copied ? t('invite.copied') : t('invite.copy')}
-        </Button>
+      <div className="mt-2">
+        <CopyLink label={t('invite.link')} link={link} />
       </div>
     </Alert>
   );

@@ -6,6 +6,7 @@ namespace App\Ai;
 
 use App\Discovery\DiscoveryRepository;
 use App\Media\CloudinaryService;
+use App\Notifications\Notifier;
 use App\Projects\Project;
 use App\Research\ResearchResultRepository;
 use App\Shared\Clock\Clock;
@@ -26,8 +27,11 @@ final class JobService
         private readonly CloudinaryService $cloudinary,
         private readonly Clock $clock,
         private readonly LoggerInterface $logger,
+        private readonly Notifier $notifier,
     ) {
     }
+
+    private const FINISHED = ['succeeded', 'failed', 'cancelled'];
 
     /** Job types this PHP side knows how to save (docs/api/ai-service.md §6). */
     public const TYPES = ['extract_source', 'cluster_project', 'compare_methods', 'synthesize', 'suggest_queries', 'citation_analysis'];
@@ -65,15 +69,32 @@ final class JobService
             ]);
             $this->results->markSourceFailed($job->sourceId ?? 0, 'ai_unavailable');
 
+            // No notification here: the user sees this error at once, and an AI outage
+            // must not send one email per upload. The next batch reports this source.
             return $this->jobs->fail($job, 'ai_unavailable');
         }
     }
 
     public function refresh(Job $job): Job
     {
-        if (in_array($job->status, ['succeeded', 'failed', 'cancelled'], true)) {
+        if (in_array($job->status, self::FINISHED, true)) {
             return $job;
         }
+        $after = $this->advance($job);
+
+        return in_array($after->status, self::FINISHED, true) ? $this->finished($after) : $after;
+    }
+
+    /** Tells the user (in-app, and by email if they want it) once a job is over. */
+    private function finished(Job $job): Job
+    {
+        $this->notifier->jobFinished($job);
+
+        return $job;
+    }
+
+    private function advance(Job $job): Job
+    {
 
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
         $startedAt = $job->startedAt ?? $job->createdAt;

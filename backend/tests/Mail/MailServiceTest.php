@@ -68,6 +68,8 @@ final class MailServiceTest extends TestCase
             'email_changed',
             'admin_invite',
             'project_invite',
+            'sources_ready',
+            'synthesis_ready',
             'account_suspended',
             'account_reactivated',
             'contact_message',
@@ -98,6 +100,11 @@ final class MailServiceTest extends TestCase
             'project_title' => 'AI adoption in Ghanaian SMEs',
             'role' => 'editor',
             'expires_days' => 7,
+            'ready' => 2,
+            'failed' => 1,
+            'sources' => [['title' => 'Mobile money and SMEs', 'ok' => true], ['title' => null, 'ok' => false]],
+            'more' => 3,
+            'version' => 2,
         ];
 
         foreach (['en', 'fr', 'es'] as $locale) {

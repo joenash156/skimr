@@ -55,6 +55,24 @@ You've been invited to a project
 Sign in (or create an account) with this email address to accept it.
 
 {{ link }}
+{% elseif template == 'sources_ready' %}
+{% if failed == 0 %}Your sources are ready{% else %}Your sources have finished processing{% endif %}
+
+{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}
+The sources you added to “{{ project_title }}” have finished processing: {{ ready }} ready{% if failed > 0 %}, {{ failed }} could not be read{% endif %}.
+
+{% for source in sources %}- {{ source.title ?? 'Untitled source' }} · {% if source.ok %}ready{% else %}could not be read{% endif %}
+{% endfor %}{% if more > 0 %}- and {{ more }} more
+{% endif %}{% if failed > 0 %}Sources that could not be read can be retried or replaced on the Sources tab.{% endif %}
+
+{{ link }}
+{% elseif template == 'synthesis_ready' %}
+Your synthesis is ready
+
+{% if first_name %}Hello {{ first_name }},{% else %}Hello,{% endif %}
+Version {{ version }} of the synthesis for “{{ project_title }}” is ready. Every finding quotes its source, so you can check it before you use it.
+
+{{ link }}
 {% elseif template == 'account_suspended' %}
 Your account was suspended
 

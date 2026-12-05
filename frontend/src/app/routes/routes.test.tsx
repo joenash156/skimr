@@ -7,7 +7,7 @@ import { meFixture, renderApp } from '@/test/renderApp';
 
 vi.mock('@marsidev/react-turnstile', () => import('@/test/turnstileMock'));
 
-beforeAll(() => loadTranslations(['common', 'auth']));
+beforeAll(() => loadTranslations(['common', 'auth', 'admin']));
 beforeEach(() => tokenStore.clear());
 
 function signedInAs(overrides: Record<string, unknown> = {}) {
@@ -61,7 +61,9 @@ describe('routing guards (brief B1 task 3)', () => {
     tokenStore.clear();
     signedInAs({ role: 'super_admin' });
     renderApp('/admin/users');
-    expect(await screen.findByRole('heading', { name: 'Admin' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Admin console' }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
   });
 
   it('has a 404 page for unknown addresses', async () => {

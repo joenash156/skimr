@@ -128,7 +128,7 @@ describe('Tabs', () => {
 });
 
 describe('Toast', () => {
-  it('shows queued toasts, and error toasts carry the request id (brief 3a)', async () => {
+  it('shows queued toasts; error toasts show only the message, not the request id', async () => {
     renderUi(<Toaster />);
     act(() => {
       toast({ title: 'Project saved', tone: 'success' });
@@ -143,6 +143,6 @@ describe('Toast', () => {
     });
     expect(await screen.findByText('Project saved')).toBeInTheDocument();
     expect(screen.getByText('Daily AI limit reached.')).toBeInTheDocument();
-    expect(screen.getByText('Reference: abc123')).toBeInTheDocument();
+    expect(screen.queryByText(/abc123/)).not.toBeInTheDocument();
   });
 });

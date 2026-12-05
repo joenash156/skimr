@@ -52,11 +52,7 @@ export function PendingVerification() {
         <p className="text-sm">{t('verify.pending_body', { email: user.email })}</p>
         <p className="text-sm text-muted">{t('verify.pending_hint')}</p>
         {resend.isSuccess && <Alert tone="success">{t('verify.resent')}</Alert>}
-        {alert && (
-          <Alert tone={alert.tone} requestId={alert.requestId}>
-            {alert.message}
-          </Alert>
-        )}
+        {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
         <Button size="lg" fullWidth loading={resend.isPending} onClick={() => resend.mutate()}>
           {t('verify.resend')}
         </Button>

@@ -68,11 +68,6 @@ export function LoginView() {
         </Alert>
       )}
       {flow.params.get('error') === 'google' && <Alert tone="danger">{t('google.failed')}</Alert>}
-      {alert && (
-        <Alert tone={alert.tone} requestId={alert.requestId}>
-          {alert.message}
-        </Alert>
-      )}
 
       <GoogleButton />
       <OrDivider />
@@ -108,6 +103,7 @@ export function LoginView() {
             if (value) setTurnstileError(undefined);
           }}
         />
+        {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={mutation.isPending}>
           {t('login.submit')}
         </Button>

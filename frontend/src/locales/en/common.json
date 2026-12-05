@@ -34,7 +34,8 @@
       "strong": "Strong",
       "too_long": "Too long"
     },
-    "phone_country": "Country code"
+    "phone_country": "Country code",
+    "remove_item": "Remove {{item}}"
   },
   "validation": {
     "required": "This field is required.",

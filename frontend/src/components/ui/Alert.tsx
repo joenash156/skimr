@@ -1,6 +1,5 @@
 import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 
 export type AlertTone = 'info' | 'success' | 'danger' | 'warning';
@@ -17,6 +16,7 @@ export interface AlertProps {
   title?: ReactNode;
   children?: ReactNode;
   /** Shown as "Reference: ..." under errors (brief 3a). */
+  /** Accepted for compatibility; not shown (the server log keeps it). */
   requestId?: string | null | undefined;
   className?: string;
 }
@@ -25,8 +25,7 @@ export interface AlertProps {
  * An inline message, e.g. above a form. Errors are announced immediately
  * (role="alert"); other tones politely (role="status").
  */
-export function Alert({ tone = 'info', title, children, requestId, className }: AlertProps) {
-  const { t } = useTranslation();
+export function Alert({ tone = 'info', title, children, className }: AlertProps) {
   const { box, icon, Icon } = STYLES[tone];
   return (
     <div
@@ -37,11 +36,6 @@ export function Alert({ tone = 'info', title, children, requestId, className }: 
       <div className="flex min-w-0 flex-col gap-1">
         {title && <p className="font-medium text-fg">{title}</p>}
         {children && <div className="text-muted">{children}</div>}
-        {requestId && (
-          <p className="font-mono text-xs text-muted select-all">
-            {t('errors.reference', { id: requestId })}
-          </p>
-        )}
       </div>
     </div>
   );

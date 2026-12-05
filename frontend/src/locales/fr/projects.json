@@ -62,12 +62,14 @@
     "title_placeholder": "ex. : Adoption de l'IA dans les PME ghanéennes",
     "question": "Question de recherche",
     "question_hint": "Skimr s'en sert pour classer les résultats et suggérer des articles.",
-    "discipline": "Discipline",
-    "discipline_placeholder": "ex. : Gestion, Santé publique",
+    "discipline_placeholder": "ex. : Santé publique",
     "language": "Langue de la revue",
     "language_hint": "Le texte généré est rédigé dans cette langue ; les citations restent dans leur langue d'origine.",
     "create": "Créer le projet",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "disciplines": "Disciplines",
+    "disciplines_hint": "Appuyez sur Entrée ou une virgule après chacune. Jusqu'à 5.",
+    "disciplines_invalid": "Indiquez au plus 5 disciplines de 80 caractères maximum."
   },
   "languages": {
     "en": "Anglais",
@@ -84,7 +86,12 @@
   "delete": {
     "title": "Supprimer « {{title}} » ?",
     "body": "Le projet est supprimé avec ses sources, ses thèmes et ses synthèses, pour tous les membres. Cette action est irréversible.",
-    "confirm": "Supprimer le projet"
+    "confirm": "Supprimer le projet",
+    "type_to_confirm": "Pour confirmer, saisissez le nom du projet ci-dessous.",
+    "name_label": "Nom du projet",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copy_name": "Copier le nom du projet"
   },
   "workspace": {
     "back": "Tous les projets",

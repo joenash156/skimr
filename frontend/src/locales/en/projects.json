@@ -62,12 +62,14 @@
     "title_placeholder": "e.g. AI adoption in Ghanaian SMEs",
     "question": "Research question",
     "question_hint": "Skimr uses it to rank search results and suggest papers.",
-    "discipline": "Discipline",
-    "discipline_placeholder": "e.g. Business, Public health",
+    "discipline_placeholder": "e.g. Public health",
     "language": "Language of the review",
     "language_hint": "Generated text is written in this language; quotes stay in their original language.",
     "create": "Create project",
-    "save": "Save changes"
+    "save": "Save changes",
+    "disciplines": "Disciplines",
+    "disciplines_hint": "Press Enter or a comma after each one. Up to 5.",
+    "disciplines_invalid": "Use up to 5 disciplines of at most 80 characters."
   },
   "languages": {
     "en": "English",
@@ -84,7 +86,12 @@
   "delete": {
     "title": "Delete “{{title}}”?",
     "body": "This deletes the project with its sources, themes and syntheses for every member. It can't be undone.",
-    "confirm": "Delete project"
+    "confirm": "Delete project",
+    "type_to_confirm": "To confirm, type the project's name below.",
+    "name_label": "Project name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_name": "Copy the project name"
   },
   "workspace": {
     "back": "All projects",

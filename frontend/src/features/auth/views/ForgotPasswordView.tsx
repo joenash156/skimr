@@ -71,11 +71,6 @@ export function ForgotPasswordView() {
       noValidate
       className="flex flex-col gap-4"
     >
-      {alert && (
-        <Alert tone={alert.tone} requestId={alert.requestId}>
-          {alert.message}
-        </Alert>
-      )}
       <Input
         label={t('fields.email')}
         type="email"
@@ -94,6 +89,7 @@ export function ForgotPasswordView() {
           if (value) setTurnstileError(undefined);
         }}
       />
+      {alert && <Alert tone={alert.tone}>{alert.message}</Alert>}
       <Button type="submit" size="lg" fullWidth loading={mutation.isPending}>
         {t('forgot.submit')}
       </Button>

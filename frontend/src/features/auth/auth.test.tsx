@@ -72,7 +72,7 @@ describe('LoginPage (spec 5.2)', () => {
     expect(screen.getByLabelText(/^Password/)).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('shows the API message with its reference, and resets Turnstile (tokens work once)', async () => {
+  it('shows only the API message (no reference id), above the submit button, and resets Turnstile (tokens work once)', async () => {
     api((config) =>
       config.url === '/auth/login'
         ? respond(config, 401, apiError('INVALID_CREDENTIALS', 'Wrong email or password.'))
@@ -86,7 +86,11 @@ describe('LoginPage (spec 5.2)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Wrong email or password.');
-    expect(alert).toHaveTextContent('Reference: req-test');
+    expect(alert).not.toHaveTextContent('Reference');
+    expect(
+      alert.compareDocumentPosition(screen.getByRole('button', { name: 'Log in' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(turnstileReset).toHaveBeenCalled();
   });
 

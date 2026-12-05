@@ -34,7 +34,8 @@
       "strong": "Fuerte",
       "too_long": "Demasiado larga"
     },
-    "phone_country": "Prefijo del país"
+    "phone_country": "Prefijo del país",
+    "remove_item": "Quitar {{item}}"
   },
   "validation": {
     "required": "Este campo es obligatorio.",

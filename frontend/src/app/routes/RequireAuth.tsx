@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { onApiEvent } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/useAuth';
 import { PageError } from './PageError';
+import { safeNext } from '@/features/auth/safeNext';
 import { PageLoader } from './PageLoader';
 
 export interface RequireAuthProps {
@@ -32,7 +33,9 @@ export function RequireAuth({ allowPending = false }: RequireAuthProps) {
   if (status === 'error') return <PageError onRetry={retry} onSignOut={() => void signOut()} />;
   if (status === 'unauthenticated' || !user) {
     const next = `${location.pathname}${location.search}`;
-    const search = next === '/' ? '' : `?next=${encodeURIComponent(next)}`;
+    // Pages that only make sense once (completing a new Google profile) aren't remembered.
+    const search =
+      next === '/' || safeNext(next) === '/' ? '' : `?next=${encodeURIComponent(next)}`;
     return <Navigate to={`/login${search}`} replace />;
   }
   if (user.status === 'pending_verification' && !allowPending) {

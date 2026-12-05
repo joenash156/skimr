@@ -50,8 +50,29 @@
     transform: translateX(3px);
   }
 
+  /*
+   * Lucide icons (the dashboard sidebar) can't take pathLength from CSS, so a
+   * dash of 100 units stands in: longer than any stroke in a 24 px icon, so
+   * every line redraws fully, like Resend's sidebar.
+   */
+  @keyframes icon-redraw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .anim-host:hover .icon-redraw :is(path, circle, rect, line, polyline, polygon, ellipse),
+  .anim-host:focus-visible .icon-redraw :is(path, circle, rect, line, polyline, polygon, ellipse) {
+    stroke-dasharray: 100;
+    animation: icon-redraw 700ms var(--ease) both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .anim-host .icon--draw :is(path, circle, rect) {
+    .anim-host .icon--draw :is(path, circle, rect),
+    .anim-host .icon-redraw * {
       animation: none !important;
     }
     .icon--sun .icon__rays,

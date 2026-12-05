@@ -20,13 +20,13 @@ export interface SetPasswordFormProps {
 /** New password + confirmation with the strength meter (reset password, accept invite). */
 export function SetPasswordForm({ submitLabel, pending, onSubmit }: SetPasswordFormProps) {
   const { t } = useTranslation('auth');
-  const fieldError = useFieldError();
   const [alert, setAlert] = useState<FormAlertState | null>(null);
   const { register, control, handleSubmit, setError, formState } = useForm<SetPasswordValues>({
     resolver: zodResolver(setPasswordSchema),
     defaultValues: { password: '', password_confirmation: '' },
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
   const password = useWatch({ control, name: 'password' });
 
   return (

@@ -33,5 +33,25 @@
     "links_added": "Enlaces añadidos hoy",
     "storage_value": "{{used}} de {{limit}}",
     "load_failed": "No pudimos cargar tu uso."
+  },
+  "stats": {
+    "label": "Tu investigación de un vistazo",
+    "projects": "Proyectos",
+    "sources": "Fuentes",
+    "ready_one": "{{count}} lista",
+    "ready_other": "{{count}} listas",
+    "findings": "Hallazgos",
+    "findings_hint": "Citas comprobadas con las fuentes",
+    "syntheses": "Síntesis",
+    "load_failed": "No pudimos cargar tus cifras."
+  },
+  "charts": {
+    "per_day_title": "Fuentes añadidas, últimos 30 días",
+    "per_day_total_one": "{{count}} en total",
+    "per_day_total_other": "{{count}} en total",
+    "by_type_title": "Fuentes por tipo",
+    "sources_one": "{{count}} fuente",
+    "sources_other": "{{count}} fuentes",
+    "empty": "Todavía no hay fuentes."
   }
 }

@@ -40,6 +40,7 @@ export const routes: RouteObject[] = [
     path: 'reset-password',
     ...page(() => import('@/features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage'),
   },
+  { path: 'logout', ...page(() => import('@/features/auth/pages/LogoutPage'), 'LogoutPage') },
   {
     path: 'accept-invite',
     ...page(() => import('@/features/auth/pages/AcceptInvitePage'), 'AcceptInvitePage'),

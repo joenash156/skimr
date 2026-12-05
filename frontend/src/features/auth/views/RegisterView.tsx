@@ -42,7 +42,6 @@ export function RegisterView() {
   const flow = useAuthFlow();
   const modal = useAuthModal();
   const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en';
-  const fieldError = useFieldError();
   const turnstile = useRef<TurnstileInstance | undefined>(undefined);
   const [token, setToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | undefined>();
@@ -63,6 +62,7 @@ export function RegisterView() {
     },
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
   const password = useWatch({ control, name: 'password' });
 
   const mutation = useMutation({

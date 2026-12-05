@@ -56,7 +56,7 @@ export function PasswordInput({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={described || undefined}
-          className={controlClass(Boolean(error), 'h-11 pe-12')}
+          className={controlClass(Boolean(error), 'h-10 pe-11 pointer-coarse:h-11')}
           {...props}
         />
         <button
@@ -64,7 +64,7 @@ export function PasswordInput({
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? t('ui.hide_password') : t('ui.show_password')}
           aria-controls={inputId}
-          className="absolute end-0 top-0 flex size-11 items-center justify-center rounded-control text-muted hover:text-fg"
+          className="absolute end-0 top-0 flex size-10 items-center justify-center rounded-control pointer-coarse:size-11 text-muted hover:text-fg"
         >
           {visible ? (
             <EyeOff aria-hidden="true" className="size-4" />

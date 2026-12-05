@@ -23,7 +23,6 @@ export function CompleteProfilePage() {
   const { t } = useTranslation('auth');
   const { user } = useAuth();
   const navigate = useNavigate();
-  const fieldError = useFieldError();
   const updateMe = useUpdateMe();
   const [alert, setAlert] = useState<FormAlertState | null>(null);
 
@@ -37,6 +36,7 @@ export function CompleteProfilePage() {
     },
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
 
   const onSubmit = handleSubmit(async (values) => {
     setAlert(null);

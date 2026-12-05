@@ -117,19 +117,19 @@ export function ProjectWorkspace() {
 
       <nav
         aria-label={t('workspace.tabs_label')}
-        className="-mx-4 overflow-x-auto overflow-y-hidden border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+        className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
       >
-        <ul className="flex min-w-max gap-1">
+        <ul className="inline-flex min-w-max gap-0.5 rounded-full border border-border bg-surface p-1">
           {WORKSPACE_TABS.map((tab) => (
             <li key={tab}>
               <NavLink
                 to={tab}
                 className={({ isActive }) =>
                   cn(
-                    '-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors',
+                    'flex h-8 items-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11',
                     isActive
-                      ? 'border-primary text-fg'
-                      : 'border-transparent text-muted hover:text-fg',
+                      ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]'
+                      : 'text-muted hover:bg-surface-2 hover:text-fg',
                   )
                 }
               >

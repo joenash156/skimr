@@ -16,3 +16,16 @@ export async function getUsage(): Promise<Usage> {
 export function useUsage() {
   return useQuery({ queryKey: usageKeys.all, queryFn: getUsage });
 }
+
+/** GET /me/overview: the Overview page's numbers and charts. */
+export type Overview = components['schemas']['Overview'];
+
+export const overviewKeys = { all: ['overview'] as const };
+
+export async function getOverview(): Promise<Overview> {
+  return (await api.get<{ data: Overview }>('/me/overview')).data.data;
+}
+
+export function useOverview() {
+  return useQuery({ queryKey: overviewKeys.all, queryFn: getOverview });
+}

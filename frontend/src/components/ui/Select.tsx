@@ -51,7 +51,10 @@ export function Select({
           id={selectId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(selectId, hint, error)}
-          className={controlClass(Boolean(error), 'h-11 cursor-pointer appearance-none pe-10')}
+          className={controlClass(
+            Boolean(error),
+            'h-10 cursor-pointer appearance-none pe-10 pointer-coarse:h-11',
+          )}
           {...props}
         >
           {placeholder !== undefined && <option value="">{placeholder}</option>}

@@ -828,6 +828,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers and charts for the Overview page
+         * @description Counts across every project the user owns or is a member of. `sources_per_day` covers the last
+         *     30 days (oldest first, every day present, zeros included), in UTC.
+         */
+        get: operations["getMyOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/usage": {
         parameters: {
             query?: never;
@@ -1180,6 +1201,56 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             finished_at: string | null;
+        };
+        /**
+         * @example {
+         *       "projects": 4,
+         *       "sources": 35,
+         *       "ready_sources": 31,
+         *       "findings": 214,
+         *       "syntheses": 6,
+         *       "sources_by_type": [
+         *         {
+         *           "kind": "journal_article",
+         *           "count": 22
+         *         },
+         *         {
+         *           "kind": "report",
+         *           "count": 6
+         *         },
+         *         {
+         *           "kind": "web_page",
+         *           "count": 4
+         *         }
+         *       ],
+         *       "sources_per_day": [
+         *         {
+         *           "day": "2026-11-05",
+         *           "count": 0
+         *         }
+         *       ]
+         *     }
+         */
+        Overview: {
+            /** @description Active projects. */
+            projects: number;
+            sources: number;
+            ready_sources: number;
+            /** @description Verified quote-backed findings. */
+            findings: number;
+            /** @description Synthesis versions generated. */
+            syntheses: number;
+            /** @description One entry per kind that has sources, largest first. */
+            sources_by_type: {
+                /** @enum {string} */
+                kind: "journal_article" | "book" | "chapter" | "report" | "web_page" | "thesis" | "other" | "text" | "abstract_only";
+                count: number;
+            }[];
+            sources_per_day: {
+                /** Format: date */
+                day: string;
+                count: number;
+            }[];
         };
         UsageMeter: {
             used: number;
@@ -3227,6 +3298,29 @@ export interface operations {
                         data: {
                             ready: boolean;
                         };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getMyOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Overview"];
                     };
                 };
             };

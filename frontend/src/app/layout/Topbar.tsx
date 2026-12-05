@@ -55,7 +55,7 @@ export function Topbar({ drawerOpen, onOpenMenu }: TopbarProps) {
 
       <div className="ms-auto flex items-center gap-1 sm:gap-2">
         <IconLink to="/projects" icon={Search} label={t('search.label')} className="md:hidden" />
-        <LanguageSwitcher className="hidden sm:block" />
+        <LanguageSwitcher className="hidden sm:inline-flex" />
         <ThemeSwitcher className="hidden md:flex" />
         <IconLink to="/notifications" icon={Bell} label={t('nav.notifications')} />
         <AccountMenu />

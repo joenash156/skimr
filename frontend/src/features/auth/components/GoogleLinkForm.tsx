@@ -26,7 +26,6 @@ export function GoogleLinkForm() {
   const { t } = useTranslation('auth');
   const { signIn } = useAuth();
   const flow = useAuthFlow();
-  const fieldError = useFieldError();
   const [alert, setAlert] = useState<FormAlertState | null>(null);
   const [expired, setExpired] = useState(false);
 
@@ -34,6 +33,7 @@ export function GoogleLinkForm() {
     resolver: zodResolver(googleLinkSchema),
     defaultValues: { password: '' },
   });
+  const fieldError = useFieldError(formState);
 
   const mutation = useMutation({
     mutationFn: async ({ password }: GoogleLinkValues) => signIn(await linkGoogle(password)),

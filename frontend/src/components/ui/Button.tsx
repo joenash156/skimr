@@ -14,10 +14,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  // sm is for dense desktop toolbars; it grows to 44 px on touch screens (spec 14.6).
-  sm: 'h-9 px-3 text-sm gap-1.5 pointer-coarse:h-11',
-  md: 'h-11 px-4 text-sm gap-2',
-  lg: 'h-12 px-5 text-base gap-2',
+  // Compact on desktop (32 / 36 / 40 px); every size grows to 44 px on touch screens (spec 14.6).
+  sm: 'h-8 px-3 text-sm gap-1.5 pointer-coarse:h-11',
+  md: 'h-9 px-3.5 text-sm gap-2 pointer-coarse:h-11',
+  lg: 'h-10 px-4 text-sm gap-2 pointer-coarse:h-11',
 };
 
 /** The button look, for links that must look like buttons (e.g. "Continue with Google"). */
@@ -27,7 +27,7 @@ export function buttonClass(
   extra?: string,
 ): string {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap',
+    'inline-flex shrink-0 items-center justify-center rounded-[0.625rem] font-medium whitespace-nowrap',
     'transition-colors select-none',
     'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
     VARIANTS[variant],

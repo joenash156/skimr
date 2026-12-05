@@ -44,7 +44,6 @@ export function ProjectFormDialog({
 }: ProjectFormDialogProps) {
   const { t } = useTranslation(['projects', 'common']);
   const { user } = useAuth();
-  const fieldError = useFieldError();
   const create = useCreateProject();
   const update = useUpdateProject(project?.id ?? '');
   const pending = create.isPending || update.isPending;
@@ -60,6 +59,7 @@ export function ProjectFormDialog({
     defaultValues: defaults(),
     mode: 'onTouched',
   });
+  const fieldError = useFieldError(formState);
 
   // Fresh values every time it opens (another project, or after a cancel).
   useEffect(() => {

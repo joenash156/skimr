@@ -33,5 +33,25 @@
     "links_added": "Liens ajoutés aujourd'hui",
     "storage_value": "{{used}} sur {{limit}}",
     "load_failed": "Impossible de charger votre utilisation."
+  },
+  "stats": {
+    "label": "Vos recherches en un coup d'œil",
+    "projects": "Projets",
+    "sources": "Sources",
+    "ready_one": "{{count}} prête",
+    "ready_other": "{{count}} prêtes",
+    "findings": "Constats",
+    "findings_hint": "Citations vérifiées dans les sources",
+    "syntheses": "Synthèses",
+    "load_failed": "Impossible de charger vos chiffres."
+  },
+  "charts": {
+    "per_day_title": "Sources ajoutées, 30 derniers jours",
+    "per_day_total_one": "{{count}} au total",
+    "per_day_total_other": "{{count}} au total",
+    "by_type_title": "Sources par type",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "empty": "Pas encore de sources."
   }
 }

@@ -27,7 +27,7 @@ export function Input({ label, hint, error, hideLabel, id, className, ...props }
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(inputId, hint, error)}
-        className={controlClass(Boolean(error), 'h-11')}
+        className={controlClass(Boolean(error), 'h-10 pointer-coarse:h-11')}
         {...props}
       />
     </Field>

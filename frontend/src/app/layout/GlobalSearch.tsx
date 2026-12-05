@@ -31,7 +31,7 @@ export function GlobalSearch({ className }: { className?: string }) {
         onChange={(event) => setQuery(event.target.value)}
         aria-label={t('search.label')}
         placeholder={t('search.placeholder')}
-        className="h-10 w-full rounded-control border border-border bg-surface ps-9 pe-3 text-sm text-fg placeholder:text-subtle hover:border-muted"
+        className="h-9 w-full rounded-[0.625rem] border border-border bg-surface ps-9 pe-3 text-sm text-fg transition-colors placeholder:text-subtle hover:border-muted focus-visible:border-primary focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-primary pointer-coarse:h-11"
       />
     </form>
   );

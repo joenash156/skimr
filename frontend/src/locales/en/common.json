@@ -54,6 +54,7 @@
     "find_sources": "Find sources",
     "shared": "Shared with me",
     "notifications": "Notifications",
+    "notifications_unread": "Notifications, {{count}} unread",
     "settings": "Settings",
     "admin": "Admin",
     "groups": {

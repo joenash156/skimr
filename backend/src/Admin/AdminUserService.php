@@ -97,7 +97,7 @@ final class AdminUserService
                 break;
             case 'reset-quota':
                 $this->policy->assertCanActOn($actor, $user, RolePolicy::ACTION_RESET_QUOTA, $ip);
-                $this->expect($user, [User::STATUS_ACTIVE, User::STATUS_PENDING_VERIFICATION, User::STATUS_SUSPENDED]);
+                $this->expect($user, [User::STATUS_ACTIVE, User::STATUS_PENDING_VERIFICATION, User::STATUS_SUSPENDED, User::STATUS_INVITED]);
                 $this->admin->resetDailyCounters($user->id, $now);
                 $this->audit->log($actor, AuditEvent::ADMIN_USER_QUOTA_RESET, 'user', $user->uuid, $reason, [], $ip);
                 break;

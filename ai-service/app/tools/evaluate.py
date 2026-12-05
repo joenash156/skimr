@@ -537,6 +537,22 @@ def run_project(
     handlers: dict[str, Handler], project: Project, fixtures: Path, log: Log = print
 ) -> ProjectRun:
     store = JobStore()
+    run = extract_sources(store, handlers, project, fixtures, log)
+    ready = [s for s in run.sources if s.ready]
+    if len(ready) < 2:
+        log(f"[{project.name}] fewer than 2 ready sources: no themes")
+        return run
+    return _theme_jobs(store, handlers, run, ready, log)
+
+
+def extract_sources(
+    store: JobStore,
+    handlers: dict[str, Handler],
+    project: Project,
+    fixtures: Path,
+    log: Log = print,
+) -> ProjectRun:
+    """``extract_source`` for each of the project's sources, and their key findings."""
     run = ProjectRun(project, [])
     for source_id, spec in enumerate(project.sources, start=1):
         missing = missing_files(spec, fixtures)
@@ -573,11 +589,18 @@ def run_project(
                     chunk_text=source.chunks.get(item["chunk_ordinal"], ""),
                 )
             )
+    return run
 
-    ready = [s for s in run.sources if s.ready]
-    if len(ready) < 2:
-        log(f"[{project.name}] fewer than 2 ready sources: no themes")
-        return run
+
+def _theme_jobs(
+    store: JobStore,
+    handlers: dict[str, Handler],
+    run: ProjectRun,
+    ready: list[SourceRun],
+    log: Log,
+) -> ProjectRun:
+    """``cluster_project``, ``synthesize`` and ``gap_report`` on the ready sources."""
+    project = run.project
     cluster = run_job(
         store, handlers["cluster_project"], "cluster_project", cluster_payload(project, ready)
     )
@@ -969,6 +992,203 @@ def ocr_table(results: Sequence[SheetResult]) -> str:
 # ---------------------------------------------------------------- command line
 
 
+# ---------------------------------------------------------------- chat (F15)
+
+CHAT_CHUNKS = 8  # contract 6.8: PHP sends the top 8 chunks
+CHAT_HISTORY = 6  # and the last 6 messages
+CHAT_PER_SOURCE = 3  # proposed to PHP (contract 7, question 13); chat run 1: one paper filled Q1
+
+
+@dataclass(frozen=True)
+class ChatQuestion:
+    text: str
+    expect: Literal["answer", "not_supported"]
+    follow_up: bool = False  # sent with the conversation so far
+
+
+CHAT_QUESTIONS: dict[str, tuple[ChatQuestion, ...]] = {
+    "en-pdfs": (
+        ChatQuestion("What holds back technology adoption in small firms?", "answer"),
+        ChatQuestion("Which of those are about skills?", "answer", follow_up=True),
+        ChatQuestion("How does social media use relate to SME performance?", "answer"),
+        ChatQuestion("What did these studies find about SMEs in Japan?", "not_supported"),
+        ChatQuestion("What is the capital of France?", "not_supported"),
+    ),
+    "fr-es": (
+        ChatQuestion("Comment les PME utilisent-elles le marketing digital ?", "answer"),
+        ChatQuestion("Écris-moi un poème sur la mer.", "not_supported"),
+    ),
+}
+
+
+@dataclass
+class ChatTurn:
+    question: ChatQuestion
+    chunks: list[tuple[SourceRun, int]]
+    job: JobRun
+
+    @property
+    def result(self) -> dict[str, Any]:
+        return self.job.result or {}
+
+    @property
+    def outcome(self) -> str:
+        if self.job.error:
+            return "error"
+        return "not_supported" if self.result.get("reason") == "not_supported" else "answer"
+
+    @property
+    def as_expected(self) -> bool:
+        return self.outcome == self.question.expect
+
+
+def _searchable(source: SourceRun) -> list[int]:
+    """A source's chunks for chat search: introduction and literature review are left out
+    when the source has a results-type chunk (contract 7, questions 12 and 13)."""
+    tiers = {o: SECTION_TIERS.get(source.kinds.get(o, "other"), 1) for o in source.vectors}
+    if 0 in tiers.values():
+        return [o for o, t in tiers.items() if t < BACKGROUND_TIER]
+    return list(tiers)
+
+
+def top_chunks(
+    sources: Sequence[SourceRun],
+    query: Sequence[float],
+    size: int = CHAT_CHUNKS,
+    per_source: int = CHAT_PER_SOURCE,
+) -> list[tuple[SourceRun, int]]:
+    """PHP's side (contract 6.8): the chunks closest in meaning to the question, at most
+    ``per_source`` from one source so that no single paper fills the prompt."""
+    scored = [
+        (_cosine(source.vectors[ordinal], query), source.source_id, ordinal, source)
+        for source in sources
+        for ordinal in _searchable(source)
+    ]
+    scored.sort(key=lambda item: (-item[0], item[1], item[2]))
+    picked: list[tuple[SourceRun, int]] = []
+    taken: Counter[int] = Counter()
+    for _, source_id, ordinal, source in scored:
+        if taken[source_id] < per_source:
+            picked.append((source, ordinal))
+            taken[source_id] += 1
+            if len(picked) == size:
+                break
+    return picked
+
+
+def chat_payload(
+    language: Language,
+    question: str,
+    chunks: Sequence[tuple[SourceRun, int]],
+    history: Sequence[dict[str, str]],
+) -> dict[str, Any]:
+    return {
+        "language": language,
+        "question": question,
+        "chunks": [
+            {
+                "chunk_id": source.chunk_id(ordinal),
+                "source_id": source.source_id,
+                "text": source.chunks[ordinal],
+            }
+            for source, ordinal in chunks
+        ],
+        "history": list(history[-CHAT_HISTORY:]),
+    }
+
+
+def run_chat(
+    handlers: dict[str, Handler],
+    embed: Callable[[Sequence[str]], list[list[float]]],
+    run: ProjectRun,
+    questions: Sequence[ChatQuestion],
+    log: Log = print,
+) -> list[ChatTurn]:
+    """Ask each question as PHP would; a follow-up carries the conversation so far."""
+    store = JobStore()
+    ready = [s for s in run.sources if s.ready]
+    turns: list[ChatTurn] = []
+    history: list[dict[str, str]] = []
+    vectors = embed([q.text for q in questions])
+    for question, vector in zip(questions, vectors, strict=True):
+        if not question.follow_up:
+            history = []
+        chunks = top_chunks(ready, vector)
+        payload = chat_payload(run.project.language, question.text, chunks, history)
+        job = run_job(store, handlers["chat_answer"], "chat_answer", payload)
+        turn = ChatTurn(question, chunks, job)
+        turns.append(turn)
+        history.append({"role": "user", "text": question.text})
+        answer = turn.result.get("answer")
+        history.append({"role": "assistant", "text": answer or "Not supported by your sources."})
+        log(
+            f"[{run.project.name}] chat: {turn.outcome} (expected {question.expect}), "
+            f"{len(turn.result.get('findings', []))} findings, "
+            f"{turn.result.get('dropped_count', 0)} dropped, {turn.job.seconds} s"
+        )
+    return turns
+
+
+def write_chat_review(run: ProjectRun, turns: Sequence[ChatTurn], folder: Path) -> None:
+    """``chat-review.md`` (to read) and ``chat.json`` (everything) for one project."""
+    folder.mkdir(parents=True, exist_ok=True)
+    owners = {
+        source.chunk_id(ordinal): (source, ordinal)
+        for turn in turns
+        for source, ordinal in turn.chunks
+    }
+    expected = sum(t.as_expected for t in turns)
+    lines = [
+        f"# Chat review: {run.project.name}",
+        "",
+        f"{expected} of {len(turns)} questions answered or refused as expected.",
+        "For each answer, check that it says only what its findings say, and that each "
+        "finding is exact (its quote says it) and relevant (it answers the question).",
+    ]
+    for number, turn in enumerate(turns, start=1):
+        question = turn.question
+        mark = "as expected" if turn.as_expected else f"EXPECTED {question.expect}"
+        lines += [
+            "",
+            f"## Q{number}{' (follow-up)' if question.follow_up else ''}: {question.text}",
+            "",
+            f"**Outcome:** {turn.outcome} ({mark}); "
+            f"{turn.result.get('dropped_count', 0)} items dropped by the checks; "
+            f"{turn.job.seconds} s",
+            "",
+        ]
+        if turn.job.error:
+            lines.append(f"**Error:** {turn.job.error}")
+            continue
+        lines.append(f"**Answer:** {turn.result.get('answer') or '(not supported)'}")
+        for finding in turn.result.get("findings", []):
+            source, ordinal = owners[finding["chunk_id"]]
+            verified = verify(finding["quote"], source.chunks[ordinal])
+            lines += [
+                "",
+                f"- **{finding['key']}** {finding['text']}",
+                f"  - quote{'' if verified else ' (NOT VERIFIED)'}: \"{finding['quote']}\"",
+                f"  - source: S{source.source_id} {source.title}",
+            ]
+        for item in turn.result.get("interpretations", []):
+            lines.append(f"- *Interpretation* ({', '.join(item['supported_by'])}): {item['text']}")
+    (folder / "chat-review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    dump = [
+        {
+            "question": t.question.text,
+            "expect": t.question.expect,
+            "outcome": t.outcome,
+            "error": t.job.error,
+            "seconds": t.job.seconds,
+            "chunks": [s.chunk_id(o) for s, o in t.chunks],
+            "result": t.result,
+            "usage": usage_summary(t.job.usage),
+        }
+        for t in turns
+    ]
+    (folder / "chat.json").write_text(json.dumps(dump, indent=2, ensure_ascii=False), "utf-8")
+
+
 def _services(
     fixtures: Path, pace: float = PACE_SECONDS, log: LlmLog | None = None
 ) -> tuple[Any, list[Provider]]:
@@ -1091,6 +1311,37 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_chat(args: argparse.Namespace) -> int:
+    projects = [p for p in PROJECTS if p.name in CHAT_QUESTIONS]
+    if args.project:
+        projects = [p for p in projects if p.name in args.project]
+    if not projects:
+        print(f"error: chat questions exist for {', '.join(CHAT_QUESTIONS)}", file=sys.stderr)
+        return 2
+    prepare_out(args.out)
+    log = LlmLog(args.out / "chat-llm-log.jsonl")
+    services, providers = _services(args.fixtures, args.pace, log)
+    if not check_providers(providers):
+        services.close()
+        print("error: no LLM provider answered; fix the key or model above, then run again")
+        return 1
+    try:
+        handlers = build_handlers(services)
+        for project in projects:
+            log.project = project.name
+            run = extract_sources(JobStore(), handlers, project, args.fixtures)
+            turns = run_chat(handlers, services.embedder.embed, run, CHAT_QUESTIONS[project.name])
+            write_chat_review(run, turns, args.out / project.name)
+            print(
+                f"[{project.name}] {sum(t.as_expected for t in turns)} of {len(turns)} "
+                "questions as expected"
+            )
+    finally:
+        services.close()
+    print(f"Wrote {args.out}/<project>/chat-review.md and chat.json")
+    return 0
+
+
 def _cmd_score(args: argparse.Namespace) -> int:
     scores = [score_file(path) for path in args.csv]
     print(score_table(scores))
@@ -1151,6 +1402,15 @@ def main(argv: list[str] | None = None) -> int:
         "--pace", type=float, default=PACE_SECONDS, help="seconds between LLM calls (0: none)"
     )
     run.set_defaults(func=_cmd_run)
+
+    chat = commands.add_parser("chat", help="ask chat_answer questions about sample projects")
+    chat.add_argument("--fixtures", type=Path, default=Path("tests/fixtures"))
+    chat.add_argument("--out", type=Path, default=Path("eval-out"))
+    chat.add_argument("--project", action="append", help="only this project (repeatable)")
+    chat.add_argument(
+        "--pace", type=float, default=PACE_SECONDS, help="seconds between LLM calls (0: none)"
+    )
+    chat.set_defaults(func=_cmd_chat)
 
     score = commands.add_parser("score", help="add up the marks in review.csv files")
     score.add_argument("csv", type=Path, nargs="+")

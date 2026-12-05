@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Projects\OverviewController;
 use App\Projects\UsageController;
 use App\Security\Middleware\AuthMiddleware;
 use App\Users\Http\MeController;
@@ -26,5 +27,6 @@ return static function (App $app): void {
         $me->post('/password', [MeController::class, 'changePassword']);
         $me->post('/email', [MeController::class, 'changeEmail']);
         $me->get('/usage', [UsageController::class, 'show']);
+        $me->get('/overview', [OverviewController::class, 'show']);
     })->add(AuthMiddleware::class);
 };

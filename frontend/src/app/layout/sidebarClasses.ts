@@ -8,6 +8,6 @@
 export const FADE =
   'transition-opacity in-data-[sidebar=collapsed]:pointer-events-none in-data-[sidebar=collapsed]:opacity-0';
 
-/** One row: 40 px tall (44 px on touch), icon centred in the 64 px rail. */
+/** One row: 36 px tall (44 px on touch), icon centred in the 64 px rail. */
 export const ROW =
-  'group relative flex h-10 w-full items-center gap-3 rounded-control px-3 text-sm font-medium whitespace-nowrap transition-colors pointer-coarse:h-11';
+  'group relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap transition-colors duration-200 pointer-coarse:h-11';

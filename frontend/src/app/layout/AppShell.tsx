@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router';
 import { DesktopSidebar } from './DesktopSidebar';
 import { MobileDrawer } from './MobileDrawer';
+import { PageTransition } from './PageTransition';
 import { Topbar } from './Topbar';
 
 /**
@@ -32,7 +32,7 @@ export function AppShell() {
           tabIndex={-1}
           className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
         >
-          <Outlet />
+          <PageTransition />
         </main>
       </div>
     </div>
